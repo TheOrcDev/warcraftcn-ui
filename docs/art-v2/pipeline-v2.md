@@ -134,7 +134,8 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 | Kind | Format | Settings |
 | --- | --- | --- |
 | Alpha parts (runs, caps, ornaments, sprites, plaques) | WebP | Lossy RGB q 88 (q 90 caps and ornaments), lossless alpha, `-sharp_yuv`, `-m 6` |
-| Fills and faces | WebP | q 84. AVIF q 60 measured in the pilot and adopted if ≥ 25% smaller at equal rubric score |
+| Fills | WebP | q 92, 512 × 512 px at 2×, ≤ 48 KiB per tile |
+| Faces | WebP | q 84. AVIF q 60 measured in the pilot and adopted if ≥ 25% smaller at equal rubric score |
 | Glows and shades | WebP | q 80, no alpha |
 | Everything | — | Strip metadata. Record the source hash, crop map, key and tolerance, script and encoder versions, output hash, size, DPR and cap |
 
@@ -282,7 +283,8 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Check | Applies to | Pass | Fail |
 | --- | --- | --- | --- |
 | Source density | M, F, Face | Clean native source ≥ **2× the CSS target** on the part's governing dimension (cap width, band thickness, tile width, plaque height, finial width). 4× preferred. Never upscaled | Below 2× |
-| Encode sharpness | M, F, Face | Laplacian variance of the encoded 2× file ≥ 0.90 × that of the same 2× image before encoding (Lanczos-3 in linear light from the master, §4.3). Measures encoder loss only | Below |
+| Encode sharpness | M, Face | Laplacian variance of the encoded 2× file ≥ 0.90 × that of the same 2× image before encoding (Lanczos-3 in linear light from the master, §4.3). Measures encoder loss only | Below |
+| Fill retention | F-dark, F-light | Compare the wrapped 2× tile immediately before WebP encoding with the decoded image at the same size. Mean RGB SSIM ≥ 0.95 across the three sRGB channels (7 × 7 windows, range 0–1). Per-pixel ΔE00 in Lab D65 must have mean ≤ 1.5 and p95 ≤ 3.0 | Any miss |
 | Hard-edge acutance | M, hard-edged materials only (stone, metal, timber, bone, gems) | Silhouette 10–90% alpha rise ≤ 2 device px at 2×. Soft-edged pieces (leaves, moss, cloth, chain, fur, vines) are excluded | Wider |
 | Halo: hue ring | M | 0 pixels with alpha ≥ 0.1 within 3 px of the silhouette, hue within ±25° of the part's key and saturation > 0.3 | Any |
 | Halo: fringe colour | M | On straight-alpha RGB, compare each rim pixel (alpha 0.1–0.99, plus opaque pixels within 2 px of the silhouette) with the nearest fully opaque pixel 3–5 px inward. Mean ΔE00 ≤ 10, and the mean a\*b\* shift toward the key's a\*b\* direction ≤ 2 | Above |
@@ -294,7 +296,8 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Text zone, light fill | F-light | Text zone mean L\* ≥ 78, p5–p95 L\* spread ≤ 12. Body ink `#281C12` ≥ 4.5:1 and dark gold `#774100` headings (large text, ≥ 24 px) ≥ 3:1 against the Y of the 5th-percentile **darkest** pixel | Above or below |
 | Label zone | Face | Central 60% × 50% of the face. Rest (P02): `#FFCC00` and `#FFFFFF` ≥ 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L\* spread ≤ 20 (sheen allowed), no feature > 12% local contrast. Pressed (P04): `#FFFFFF` ≥ 4.5:1, mean Y 55–65% of P02. Disabled (P05): `#8B929E` ≥ 3:1, mean chroma C\*ab ≤ 8 | Any miss |
 | Hardware | M runs (P10, P11) | No discrete bumps in the alpha profile along the run | Any |
-| Light direction | P01 (whole frame), the UL piece of P08 and P09, the lit band of P10 (upper) and P11 (left), P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Shadowed bands, the UR, BL and BR caps, fills, faces and plates are judged visually, not by this number | Under |
+| Light direction | P01 (whole frame), the UL piece of P08 and P09, P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Judge the UR, BL and BR caps, fills, faces and plates visually | Under |
+| Run light direction | P10 and P11 pairs | Compare the same outer material across the pair. Average L\* over the outer 3 CSS px at each density, for pixels with alpha > 0.5. Top ÷ bottom for horizontal runs and left ÷ right for vertical runs must each be ≥ 1.20 | Under or missing partner |
 | Highlights | M, Face | ≤ 2% of pixels with L\* > 92, and no clipped 2×2 white plateaus (existing check) | Over |
 | Alignment | P04, P05 | Key-mask bounding box within 2 source px of P02 on every side | Off |
 | Bytes | Every shipped file | Within the §5.2 caps | Over |
