@@ -429,10 +429,12 @@ function checkWc2Rule(relFile, rule, legacySets, errors) {
       );
     }
   }
-  for (const url of rule.remoteUrls) {
-    errors.push(
-      `[wc2 network ban] ${relFile} rule "${rule.selector}" contains forbidden remote URL "${url}"`
-    );
+  for (const token of rule.animationTokens) {
+    if (legacySets.keyframes.has(token)) {
+      errors.push(
+        `[wc2 collision] ${relFile} rule "${rule.selector}" references legacy v1 @keyframes "${token}"`
+      );
+    }
   }
 }
 
@@ -441,6 +443,13 @@ function checkWc2StyleFile(relFile, fullPath, legacySets, errors) {
     readFileSync(fullPath, "utf8"),
     relFile
   );
+
+  for (const entry of inspected.remoteUrls) {
+    errors.push(
+      `[network ban] ${relFile} ${entry.location} contains forbidden remote URL "${entry.url}"`
+    );
+  }
+
   if (inspected.wc2Rules.length === 0) {
     return 0;
   }
@@ -448,17 +457,18 @@ function checkWc2StyleFile(relFile, fullPath, legacySets, errors) {
   for (const rule of inspected.wc2Rules) {
     checkWc2Rule(relFile, rule, legacySets, errors);
   }
-  for (const keyframe of inspected.keyframes) {
-    if (legacySets.keyframes.has(keyframe)) {
-      errors.push(
-        `[wc2 collision] ${relFile} reuses legacy v1 @keyframes "${keyframe}"`
-      );
+
+  const isDedicatedWc2Sheet =
+    relFile.startsWith("wc2") ||
+    inspected.wc2Rules.length === inspected.totalRules;
+  if (isDedicatedWc2Sheet) {
+    for (const keyframe of inspected.keyframes) {
+      if (legacySets.keyframes.has(keyframe)) {
+        errors.push(
+          `[wc2 collision] ${relFile} reuses legacy v1 @keyframes "${keyframe}"`
+        );
+      }
     }
-  }
-  for (const url of inspected.remoteImports) {
-    errors.push(
-      `[wc2 network ban] ${relFile} @import references forbidden remote URL "${url}"`
-    );
   }
 
   return inspected.wc2Rules.length;

@@ -73,10 +73,16 @@ jobs:
           pnpm exec next start -H 127.0.0.1 -p 38476 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
           for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:38476/preview/button >/dev/null; then
+              READY=1
               break
             fi
             sleep 1
           done
+          if [ "$READY" -ne 1 ]; then
+            echo "Preview server failed to respond at http://127.0.0.1:38476/preview/button within 30s" >&2
+            exit 1
+          fi
           A11Y_BASE_URL=http://127.0.0.1:38476 pnpm test:a11y

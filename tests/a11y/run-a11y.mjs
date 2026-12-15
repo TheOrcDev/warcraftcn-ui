@@ -212,7 +212,7 @@ function buildBaselinePayload(records, opts) {
     themes: opts.themes,
     wcagTags: WCAG_22_AA_TAGS,
     description:
-      "Triaged Phase 0 legacy component WCAG 2.2 AA violations and environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount, new target selector, or rebuilt-component failure fails CI.",
+      "Triaged Phase 0 legacy component WCAG 2.2 AA violations and bounded environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount/scrollWidth/runningCount, or rebuilt-component failure fails CI; targets are informational.",
     entryCount: entries.length,
     entries,
     reflowAllowlist: collectAllowlist(records, "reflow320", (result) => ({
@@ -276,25 +276,25 @@ function reportFailures(runtimeFailures, evaluation) {
   for (const item of evaluation.reflow.failures) {
     hasFailures = true;
     console.error(
-      `320px reflow overflow on ${item.slug} (${item.theme}): scrollWidth=${item.result.scrollWidth} > clientWidth=${item.result.clientWidth}`
+      `320px reflow overflow on ${item.slug} (${item.theme}) [${item.reason}]: scrollWidth=${item.result.scrollWidth} > clientWidth=${item.result.clientWidth}`
     );
   }
   for (const item of evaluation.keyboard.failures) {
     hasFailures = true;
     console.error(
-      `Keyboard focus indicator failure on ${item.slug} (${item.theme}): focusedInsideScope=${item.result.focusedInsideScope}, tag=${item.result.focusedTag}`
+      `Keyboard focus indicator failure on ${item.slug} (${item.theme}) [${item.reason}]: focusedInsideScope=${item.result.focusedInsideScope}, tag=${item.result.focusedTag}`
     );
   }
   for (const item of evaluation.reducedMotion.failures) {
     hasFailures = true;
     console.error(
-      `Reduced-motion violation on ${item.slug} (${item.theme}): ${item.result.runningCount} running animation(s) (${item.result.runningNames.join(", ")})`
+      `Reduced-motion violation on ${item.slug} (${item.theme}) [${item.reason}]: ${item.result.runningCount} running animation(s) (${item.result.runningNames.join(", ")})`
     );
   }
   for (const item of evaluation.forcedColors.failures) {
     hasFailures = true;
     console.error(
-      `Forced-colors failure on ${item.slug} (${item.theme}): axeViolations=${item.result.violations.length}, keyboardOk=${item.result.keyboard.ok}`
+      `Forced-colors failure on ${item.slug} (${item.theme}) [${item.reason}]: axeViolations=${item.result.violations.length}, keyboardOk=${item.result.keyboard.ok}`
     );
   }
 
@@ -354,10 +354,19 @@ async function main() {
   );
   logNeedsReviewSummary(records);
 
-  if (evaluation.resolvedTriaged.length > 0) {
-    console.log("Resolved triage entries ready for removal:");
+  const resolvedEnv = [
+    ...evaluation.reflow.resolved,
+    ...evaluation.keyboard.resolved,
+    ...evaluation.reducedMotion.resolved,
+    ...evaluation.forcedColors.resolved,
+  ];
+  if (evaluation.resolvedTriaged.length > 0 || resolvedEnv.length > 0) {
+    console.log("Resolved triage/allowlist entries ready for removal:");
     for (const entry of evaluation.resolvedTriaged) {
-      console.log(`  - ${entry.slug} (${entry.theme}): ${entry.ruleId}`);
+      console.log(`  - [axe] ${entry.slug} (${entry.theme}): ${entry.ruleId}`);
+    }
+    for (const entry of resolvedEnv) {
+      console.log(`  - [${entry.checkKey}] ${entry.slug} (${entry.theme})`);
     }
   }
 

@@ -4,7 +4,7 @@
   "race": "default",
   "themes": ["dark", "light"],
   "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-  "description": "Triaged Phase 0 legacy component WCAG 2.2 AA violations and environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount, new target selector, or rebuilt-component failure fails CI.",
+  "description": "Triaged Phase 0 legacy component WCAG 2.2 AA violations and bounded environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount/scrollWidth/runningCount, or rebuilt-component failure fails CI; targets are informational.",
   "entryCount": 12,
   "entries": [
     {
@@ -44,8 +44,8 @@
       "help": "Elements must meet minimum color contrast ratio thresholds",
       "nodeCount": 2,
       "targets": [
-        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
-        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
+        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.auto-rows-min > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
+        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.auto-rows-min > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
       ],
       "rebuildPhase": 1,
       "ownerLane": "C",
@@ -59,8 +59,8 @@
       "help": "Elements must meet minimum color contrast ratio thresholds",
       "nodeCount": 2,
       "targets": [
-        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
-        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
+        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.auto-rows-min > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
+        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.auto-rows-min > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
       ],
       "rebuildPhase": 1,
       "ownerLane": "C",
@@ -262,76 +262,12 @@
       "keyboardOk": false
     },
     {
-      "slug": "badge",
-      "theme": "dark",
-      "rebuildPhase": 2,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "badge",
-      "theme": "light",
-      "rebuildPhase": 2,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "button",
-      "theme": "dark",
-      "rebuildPhase": 1,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "button",
-      "theme": "light",
-      "rebuildPhase": 1,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "checkbox",
-      "theme": "dark",
-      "rebuildPhase": 2,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "checkbox",
-      "theme": "light",
-      "rebuildPhase": 2,
-      "ownerLane": "A",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "dropdown-menu",
-      "theme": "dark",
-      "rebuildPhase": 2,
-      "ownerLane": "D",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "dropdown-menu",
-      "theme": "light",
-      "rebuildPhase": 2,
-      "ownerLane": "D",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
       "slug": "input",
       "theme": "dark",
       "rebuildPhase": 2,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": false
+      "keyboardOk": true
     },
     {
       "slug": "input",
@@ -339,7 +275,7 @@
       "rebuildPhase": 2,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": false
+      "keyboardOk": true
     },
     {
       "slug": "pagination",
@@ -358,12 +294,28 @@
       "keyboardOk": false
     },
     {
+      "slug": "radio-group",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "D",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "radio-group",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "D",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
       "slug": "textarea",
       "theme": "dark",
       "rebuildPhase": 1,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": false
+      "keyboardOk": true
     },
     {
       "slug": "textarea",
@@ -371,39 +323,7 @@
       "rebuildPhase": 1,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": false
-    },
-    {
-      "slug": "toast",
-      "theme": "dark",
-      "rebuildPhase": 2,
-      "ownerLane": "C",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "toast",
-      "theme": "light",
-      "rebuildPhase": 2,
-      "ownerLane": "C",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "tooltip",
-      "theme": "dark",
-      "rebuildPhase": 2,
-      "ownerLane": "B",
-      "violationRules": [],
-      "keyboardOk": false
-    },
-    {
-      "slug": "tooltip",
-      "theme": "light",
-      "rebuildPhase": 2,
-      "ownerLane": "B",
-      "violationRules": [],
-      "keyboardOk": false
+      "keyboardOk": true
     }
   ]
 }

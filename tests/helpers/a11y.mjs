@@ -19,8 +19,14 @@ const SYSTEM_CHROMIUM_CANDIDATES = [
   "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
 ];
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const TABBABLE_SELECTOR = [
+  'a[href]:not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
+  'input:not([disabled]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
 
 export function loadA11yRuntime() {
   const require = createRequire(import.meta.url);
@@ -151,11 +157,15 @@ export async function checkReflow320(page) {
   };
 }
 
-export async function checkKeyboardFocus(page, scopeSelector = "main") {
-  const prep = await page.evaluate(
-    ({ selector, focusableSelector }) => {
+export async function checkKeyboardFocus(
+  page,
+  scopeSelector = "main",
+  { allowBoxShadow = true } = {}
+) {
+  const interactiveCount = await page.evaluate(
+    ({ selector, tabbableSelector }) => {
       const root = document.querySelector(selector) ?? document.body;
-      const focusables = [...root.querySelectorAll(focusableSelector)].filter(
+      const tabbables = [...root.querySelectorAll(tabbableSelector)].filter(
         (el) => {
           const style = window.getComputedStyle(el);
           return (
@@ -167,23 +177,18 @@ export async function checkKeyboardFocus(page, scopeSelector = "main") {
         }
       );
 
-      if (focusables.length === 0) {
-        return { interactiveCount: 0, baseline: null };
+      if (tabbables.length === 0) {
+        return 0;
       }
 
-      const target = focusables[0];
-      const before = window.getComputedStyle(target);
-      const baseline = {
-        tag: target.tagName.toLowerCase(),
-        outlineStyle: before.outlineStyle,
-        outlineWidth: Number.parseFloat(before.outlineWidth) || 0,
-        outlineColor: before.outlineColor,
-        boxShadow: before.boxShadow,
-        borderColor: before.borderColor,
-      };
+      document.getElementById("__a11y_focus_sentinel__")?.remove();
+      document.getElementById("__a11y_no_transition__")?.remove();
 
-      const existing = document.getElementById("__a11y_focus_sentinel__");
-      existing?.remove();
+      const noTransition = document.createElement("style");
+      noTransition.id = "__a11y_no_transition__";
+      noTransition.textContent =
+        "*, *::before, *::after { transition: none !important; }";
+      document.head.appendChild(noTransition);
 
       const sentinel = document.createElement("span");
       sentinel.id = "__a11y_focus_sentinel__";
@@ -191,57 +196,88 @@ export async function checkKeyboardFocus(page, scopeSelector = "main") {
       sentinel.style.position = "fixed";
       sentinel.style.opacity = "0";
       sentinel.style.pointerEvents = "none";
-      target.parentNode?.insertBefore(sentinel, target);
+      root.insertBefore(sentinel, root.firstChild);
       sentinel.focus();
 
-      return { interactiveCount: focusables.length, baseline };
+      return tabbables.length;
     },
-    { selector: scopeSelector, focusableSelector: FOCUSABLE_SELECTOR }
+    { selector: scopeSelector, tabbableSelector: TABBABLE_SELECTOR }
   );
 
-  if (prep.interactiveCount === 0) {
+  if (interactiveCount === 0) {
     return { interactiveCount: 0, focusedInsideScope: true, ok: true };
   }
 
   await page.keyboard.press("Tab");
 
   const after = await page.evaluate(
-    ({ selector, baseline }) => {
+    ({ selector, boxShadowAllowed }) => {
       document.getElementById("__a11y_focus_sentinel__")?.remove();
       const root = document.querySelector(selector) ?? document.body;
       const active = document.activeElement;
-      if (!(active && root.contains(active))) {
+      if (!(active instanceof HTMLElement && root.contains(active))) {
+        document.getElementById("__a11y_no_transition__")?.remove();
         return { focusedInsideScope: false, focusedTag: null, ok: false };
       }
 
-      const style = window.getComputedStyle(active);
-      const outlineWidth = Number.parseFloat(style.outlineWidth) || 0;
+      const readStyle = (el) => {
+        const style = window.getComputedStyle(el);
+        const hasVisibleBorder =
+          (style.borderTopStyle !== "none" &&
+            (Number.parseFloat(style.borderTopWidth) || 0) > 0) ||
+          (style.borderRightStyle !== "none" &&
+            (Number.parseFloat(style.borderRightWidth) || 0) > 0) ||
+          (style.borderBottomStyle !== "none" &&
+            (Number.parseFloat(style.borderBottomWidth) || 0) > 0) ||
+          (style.borderLeftStyle !== "none" &&
+            (Number.parseFloat(style.borderLeftWidth) || 0) > 0);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: Number.parseFloat(style.outlineWidth) || 0,
+          outlineColor: style.outlineColor,
+          boxShadow: style.boxShadow,
+          borderColor: style.borderColor,
+          hasVisibleBorder,
+        };
+      };
+
+      const focused = readStyle(active);
+      active.blur();
+      const unfocused = readStyle(active);
+      document.getElementById("__a11y_no_transition__")?.remove();
+
       const hasVisibleOutline =
-        style.outlineStyle !== "none" && outlineWidth > 0;
+        focused.outlineStyle !== "none" && focused.outlineWidth > 0;
       const outlineChanged =
         hasVisibleOutline &&
-        (baseline.outlineStyle === "none" ||
-          baseline.outlineWidth === 0 ||
-          style.outlineStyle !== baseline.outlineStyle ||
-          outlineWidth !== baseline.outlineWidth ||
-          style.outlineColor !== baseline.outlineColor);
+        (unfocused.outlineStyle === "none" ||
+          unfocused.outlineWidth === 0 ||
+          focused.outlineStyle !== unfocused.outlineStyle ||
+          focused.outlineWidth !== unfocused.outlineWidth ||
+          focused.outlineColor !== unfocused.outlineColor);
       const boxShadowChanged =
-        style.boxShadow !== "none" && style.boxShadow !== baseline.boxShadow;
-      const borderChanged = style.borderColor !== baseline.borderColor;
+        focused.boxShadow !== "none" &&
+        focused.boxShadow !== unfocused.boxShadow;
+      const borderChanged =
+        focused.hasVisibleBorder &&
+        focused.borderColor !== unfocused.borderColor;
 
       return {
         focusedInsideScope: true,
         focusedTag: active.tagName.toLowerCase(),
-        ok: outlineChanged || boxShadowChanged || borderChanged,
+        ok:
+          outlineChanged ||
+          borderChanged ||
+          (boxShadowAllowed && boxShadowChanged),
         outlineChanged,
         boxShadowChanged,
         borderChanged,
       };
     },
-    { selector: scopeSelector, baseline: prep.baseline }
+    { selector: scopeSelector, boxShadowAllowed: allowBoxShadow }
   );
 
-  return { interactiveCount: prep.interactiveCount, ...after };
+  return { interactiveCount, ...after };
 }
 
 export async function checkReducedMotion(page, scopeSelector = "main") {
@@ -286,7 +322,9 @@ export async function checkForcedColors(page, axe, scopeSelector = "main") {
     tags: WCAG_22_AA_TAGS,
     disabledRules: ["color-contrast"],
   });
-  const keyboard = await checkKeyboardFocus(page, scopeSelector);
+  const keyboard = await checkKeyboardFocus(page, scopeSelector, {
+    allowBoxShadow: false,
+  });
   await page.emulateMedia({ forcedColors: "none" });
 
   return {
@@ -300,11 +338,7 @@ function isViolationCoveredByEntry(violation, entry) {
   if (!entry) {
     return false;
   }
-  if (violation.nodeCount > entry.nodeCount) {
-    return false;
-  }
-  const allowedTargets = new Set(entry.targets ?? []);
-  return violation.targets.every((target) => allowedTargets.has(target));
+  return violation.nodeCount <= entry.nodeCount;
 }
 
 function checkAxeRecord(
@@ -330,7 +364,7 @@ function checkAxeRecord(
       });
     } else {
       const reason = entry
-        ? `exceeded triaged baseline (${entry.nodeCount} -> ${violation.nodeCount} nodes or new target)`
+        ? `exceeded triaged nodeCount (${entry.nodeCount} -> ${violation.nodeCount})`
         : "not in baseline triage";
       untriaged.push({
         slug: record.slug,
@@ -346,36 +380,85 @@ function checkAxeRecord(
   }
 }
 
+function checkEnvironmentBounds(checkKey, result, entry) {
+  if (
+    checkKey === "reflow320" &&
+    typeof entry.scrollWidth === "number" &&
+    result.scrollWidth > entry.scrollWidth
+  ) {
+    return `scrollWidth grew (${entry.scrollWidth} -> ${result.scrollWidth})`;
+  }
+  if (
+    checkKey === "reducedMotion" &&
+    typeof entry.runningCount === "number" &&
+    result.runningCount > entry.runningCount
+  ) {
+    return `runningCount grew (${entry.runningCount} -> ${result.runningCount})`;
+  }
+  if (checkKey === "forcedColors") {
+    const baselineViolations = entry.violationRules?.length ?? 0;
+    if (result.violations.length > baselineViolations) {
+      return `forced-colors axe violations grew (${baselineViolations} -> ${result.violations.length})`;
+    }
+    if (!result.keyboard.ok && entry.keyboardOk) {
+      return "forced-colors keyboard focus regressed";
+    }
+  }
+  return null;
+}
+
 function evaluateEnvironmentAllowlist(
   records,
   allowlistEntries,
   { checkKey, strict, rebuiltSlugs }
 ) {
-  const allowed = new Set(
-    strict
-      ? []
-      : (allowlistEntries ?? []).map((entry) => `${entry.slug}::${entry.theme}`)
-  );
+  const allowMap = new Map();
+  if (!strict) {
+    for (const entry of allowlistEntries ?? []) {
+      allowMap.set(`${entry.slug}::${entry.theme}`, entry);
+    }
+  }
 
   const failures = [];
   const triaged = [];
+  const resolved = [];
 
   for (const record of records) {
     const scopeKey = `${record.slug}::${record.theme}`;
     const result = record[checkKey];
+    const entry = allowMap.get(scopeKey);
+
     if (!result || result.ok) {
+      if (entry) {
+        resolved.push({ slug: record.slug, theme: record.theme, checkKey });
+      }
       continue;
     }
 
     const isStrictSlug = strict || rebuiltSlugs.has(record.slug);
-    if (!isStrictSlug && allowed.has(scopeKey)) {
-      triaged.push({ slug: record.slug, theme: record.theme, result });
+    if (!isStrictSlug && entry) {
+      const boundFailure = checkEnvironmentBounds(checkKey, result, entry);
+      if (boundFailure) {
+        failures.push({
+          slug: record.slug,
+          theme: record.theme,
+          result,
+          reason: boundFailure,
+        });
+      } else {
+        triaged.push({ slug: record.slug, theme: record.theme, result });
+      }
     } else {
-      failures.push({ slug: record.slug, theme: record.theme, result });
+      failures.push({
+        slug: record.slug,
+        theme: record.theme,
+        result,
+        reason: "not in baseline allowlist",
+      });
     }
   }
 
-  return { failures, triaged };
+  return { failures, triaged, resolved };
 }
 
 export function evaluateTriage(

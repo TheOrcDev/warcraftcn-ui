@@ -66,7 +66,8 @@ const CSS_REMOTE_URL_RE = /https?:\/\/[^\s"'()]+/g;
 const CSS_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
 const CSS_URL_CONTENT_RE = /url\(([^)]+)\)/g;
 const NON_NETWORK_URLS = new Set(["http://www.w3.org/2000/svg"]);
-const WC2_SELECTOR_RE = /(?:^|[\s>+~,(])\.wc2(?:[-_a-zA-Z0-9]|$)|\[data-wc2/;
+const WC2_SELECTOR_RE = /\.wc2(?:\b|_)|\[data-wc2/;
+const ANIMATION_NAME_TOKEN_RE = /[a-zA-Z_-][a-zA-Z0-9_-]*/g;
 
 export function sha256(bufferOrString) {
   return createHash("sha256").update(bufferOrString).digest("hex");
@@ -227,15 +228,29 @@ export function extractCssContract(cssText) {
   };
 }
 
+function describeCssContainer(node) {
+  if (!node) {
+    return "root";
+  }
+  if (node.type === "rule") {
+    return `rule "${node.selector}"`;
+  }
+  if (node.type === "atrule") {
+    return `@${node.name}${node.params ? ` ${node.params}` : ""}`;
+  }
+  return node.type;
+}
+
 export function inspectCssRulesWithPostcss(cssText, from = "style.css") {
   const root = postcss.parse(cssText, { from });
   const wc2Rules = [];
   const keyframes = [];
-  const remoteImports = [];
+  const remoteUrls = [];
+  let totalRules = 0;
 
   root.walkAtRules("import", (atRule) => {
     for (const url of extractRemoteUrls(atRule.params)) {
-      remoteImports.push(url);
+      remoteUrls.push({ location: `@import ${atRule.params}`, url });
     }
   });
 
@@ -243,20 +258,40 @@ export function inspectCssRulesWithPostcss(cssText, from = "style.css") {
     keyframes.push(atRule.params.trim());
   });
 
+  root.walkDecls((decl) => {
+    for (const url of extractRemoteUrls(decl.value)) {
+      remoteUrls.push({
+        location: `${describeCssContainer(decl.parent)} (${decl.prop})`,
+        url,
+      });
+    }
+  });
+
   root.walkRules((rule) => {
+    totalRules += 1;
     const customProps = [];
-    const remoteUrls = [];
+    const animationTokens = [];
     rule.walkDecls((decl) => {
       if (decl.prop.startsWith("--")) {
         customProps.push(decl.prop);
       }
-      for (const url of extractRemoteUrls(decl.value)) {
-        remoteUrls.push(url);
+      if (decl.prop === "animation" || decl.prop === "animation-name") {
+        for (const match of decl.value.matchAll(ANIMATION_NAME_TOKEN_RE)) {
+          animationTokens.push(match[0]);
+        }
       }
     });
 
+    const selectorChain = [rule.selector];
+    for (let p = rule.parent; p; p = p.parent) {
+      if (p.type === "rule") {
+        selectorChain.unshift(p.selector);
+      }
+    }
+    const fullSelector = selectorChain.join(" ");
+
     const isWc2Rule =
-      WC2_SELECTOR_RE.test(rule.selector) ||
+      WC2_SELECTOR_RE.test(fullSelector) ||
       customProps.some((prop) => prop.startsWith("--wc2-"));
 
     if (!isWc2Rule) {
@@ -264,24 +299,25 @@ export function inspectCssRulesWithPostcss(cssText, from = "style.css") {
     }
 
     const classes = [];
-    for (const match of rule.selector.matchAll(CSS_CLASS_RE)) {
+    for (const match of fullSelector.matchAll(CSS_CLASS_RE)) {
       if (!HOST_THEME_CLASSES.has(match[1])) {
         classes.push(match[1]);
       }
     }
 
     wc2Rules.push({
-      selector: rule.selector,
+      selector: fullSelector,
       classes: [...new Set(classes)].sort(),
       customProps: [...new Set(customProps)].sort(),
-      remoteUrls: [...new Set(remoteUrls)].sort(),
+      animationTokens: [...new Set(animationTokens)].sort(),
     });
   });
 
   return {
+    totalRules,
     wc2Rules,
     keyframes: [...new Set(keyframes)].sort(),
-    remoteImports: [...new Set(remoteImports)].sort(),
+    remoteUrls,
   };
 }
 
