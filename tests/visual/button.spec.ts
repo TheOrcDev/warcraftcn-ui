@@ -53,3 +53,18 @@ test("button inherits four distinct frames and the elf alias", async ({
   expect(new Set(frames).size).toBe(4);
   expect(frames[3]).toBe(frames[4]);
 });
+
+test("Button demos leave room for adjacent Orc spikes", async ({ page }) => {
+  for (const [path, name] of [
+    ["/preview/rebuild/button?race=orc", "Campaign"],
+    ["/docs/components/button", "Orc"],
+    ["/docs/components/tooltip", "Left"],
+  ] as const) {
+    await page.goto(path);
+    const button = page.getByRole("button", { exact: true, name });
+    const gap = await button
+      .locator("..")
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).columnGap));
+    expect(gap).toBeGreaterThanOrEqual(12);
+  }
+});
