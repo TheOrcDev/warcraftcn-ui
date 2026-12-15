@@ -3,14 +3,32 @@ from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageColor, ImageFilter
+from scipy.ndimage import distance_transform_edt
 
 from .frames import key_cast, matte, require, resize
 from .tiles import heal_axis
 
 
+def clean_edges(image, key=None):
+    """Replace straight RGB only. Keep coverage and opaque paint intact."""
+    data = np.array(image)
+    alpha = data[..., 3]
+    edge = (alpha > 0) & (alpha < 250)
+    if not edge.any():
+        return image
+    solid = alpha >= 250
+    if key:
+        solid &= ~key_cast(data[..., :3].astype(float), np.array(ImageColor.getrgb(key)))
+    require(solid.any(), "no clean opaque paint")
+    nearest = distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    data[edge, :3] = data[tuple(nearest[:, edge])][:, :3]
+    return Image.fromarray(data)
+
+
 def scaled(image, size, wrap=""):
     require(all(a >= b > 0 for a, b in zip(image.size, size)), f"upscale {image.size} -> {size}")
-    return resize(image, size, wrap)
+    # Lanczos lobes can drive green negative at gold-to-transparent edges.
+    return clean_edges(resize(image, size, wrap))
 
 
 def linear(image):
@@ -113,6 +131,7 @@ def source(path, key, tolerance, holes, hard):
     if hard:
         alpha = image.getchannel("A")
         image.putalpha(Image.blend(alpha, alpha.filter(ImageFilter.MinFilter(3)), .5))
+    image = clean_edges(image, key)
     alpha = image.getchannel("A")
     ring = (np.asarray(alpha) >= 26) & (np.asarray(alpha.filter(ImageFilter.MinFilter(7))) < 26)
     hue, sat, _ = np.asarray(image.convert("RGB").convert("HSV"))[ring].T

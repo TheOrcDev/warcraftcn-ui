@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
 # ///
 """Ingest a private JSON array of v2 parts into a private staging directory."""
 import argparse
