@@ -1,0 +1,150 @@
+import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === baseURL
+      ? route.continue()
+      : route.abort()
+  );
+});
+
+for (const path of ["/preview/card", "/preview/rebuild/card"]) {
+  test(`card rail and tile inset on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const card = page.locator(".wc2-card").first();
+    await expect(card).toHaveCSS("border-width", "12px");
+    const rect = (el: Element) => el.getBoundingClientRect().toJSON();
+    const box = await card.evaluate(rect);
+    const tile = await card.locator(".wc2-face").evaluate(rect);
+    expect([tile.x - box.x, tile.y - box.y]).toEqual([6, 6]);
+  });
+}
+
+test("card keeps intrinsic sections and native controls", async ({ page }) => {
+  await page.goto("/docs/components/card");
+  await page.evaluate(() => document.fonts.ready);
+  for (const tile of ["stone", "paper"]) {
+    const card = page.locator(`article .wc2-card[data-tile="${tile}"]`);
+    await expect(card).toHaveAttribute("data-recipe", "keep");
+    await expect(card).toHaveAttribute("data-rule", "surface");
+    const control = card.getByRole("checkbox", { name: "Track quest" });
+    await control.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect(control).toHaveCSS("outline-width", "2px");
+    await expect(control).toHaveCSS("outline-offset", "2px");
+    const frame = card.locator("label");
+    await frame.evaluate((label) => {
+      label.classList.add("wc2", "wc2-frame");
+      label.dataset.recipe = "well";
+    });
+    await expect(frame).toHaveCSS("outline-width", "2px");
+    const focus = tile === "paper" ? "rgb(0, 89, 131)" : "rgb(135, 222, 255)";
+    await expect(frame).toHaveCSS("outline-color", focus);
+    await page.keyboard.press("Space");
+    await expect(control).toBeChecked();
+    await control.evaluate((input: HTMLInputElement) => {
+      input.disabled = true;
+    });
+    await card.locator("label").click({ force: true });
+    await expect(control).toBeChecked();
+
+    const height = () => card.evaluate((el) => el.clientHeight);
+    const before = await height();
+    const body = card.locator('[data-slot="card-content"]');
+    const fits = await body.evaluate((el) => {
+      el.textContent = "Northwatch".repeat(60);
+      return el.scrollWidth === el.clientWidth;
+    });
+    expect(fits).toBe(true);
+    expect(await height()).toBeGreaterThan(before);
+  }
+});
+
+test("card race inheritance and forced colors", async ({ page }) => {
+  await page.goto("/docs/components/card");
+  const card = page.locator("article .wc2-card").first();
+  const face = card.locator(".wc2-face");
+  for (const [race, color] of [
+    ["human", "rgb(18, 23, 33)"],
+    ["orc", "rgb(24, 18, 14)"],
+    ["night-elf", "rgb(15, 23, 22)"],
+    ["elf", "rgb(15, 23, 22)"],
+    ["undead", "rgb(13, 15, 20)"],
+  ]) {
+    await page.locator("article").evaluate((root, kit) => {
+      root.dataset.wc2Race = kit;
+    }, race);
+    await expect(face).toHaveCSS("background-color", color);
+  }
+  await card.evaluate((root) => {
+    root.dataset.wc2Race = "human";
+  });
+  await expect(face).toHaveCSS("background-color", "rgb(18, 23, 33)");
+  await expect(face).toHaveCSS("transition-duration", "0s");
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(face).toBeHidden();
+  await expect(card).toHaveCSS("border-style", "solid");
+});
+
+test("card contrast across every decoded tile pixel", async ({ page }) => {
+  await page.goto("/preview/rebuild/card");
+  await page.waitForSelector("main[data-ready=true]");
+  for (const race of ["human", "orc", "night-elf", "undead"]) {
+    await page.locator("main").evaluate((root, kit) => {
+      root.dataset.wc2Race = kit;
+    }, race);
+    for (const tile of ["stone", "paper"]) {
+      const card = page.locator(`.wc2-card[data-tile="${tile}"]`);
+      const scheme = tile === "paper" ? "light" : "dark";
+      await expect(card).toHaveCSS("color-scheme", scheme);
+      const control = card.getByRole("checkbox");
+      await control.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(control).toHaveCSS("outline-width", "2px");
+      const contrast = await card.evaluate(async (root) => {
+        const style = (selector: string, pseudo?: string) =>
+          getComputedStyle(root.querySelector(selector) as Element, pseudo);
+        const image = new Image();
+        image.src = style(".wc2-face").backgroundImage.slice(5, -2);
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          throw new Error("Missing canvas context");
+        }
+        ctx.drawImage(image, 0, 0);
+        ctx.fillStyle = style(".wc2-face", "::before").backgroundColor;
+        ctx.fillRect(0, 0, image.width, image.height);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        const linear = Array.from({ length: 256 }, (_, i) => {
+          const v = i / 255;
+          return v <= 0.040_45 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        const luminance = (r: number, g: number, b: number) =>
+          0.05 + 0.2126 * linear[r] + 0.7152 * linear[g] + 0.0722 * linear[b];
+        const minimum = (color: string) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+          const fg = luminance(r, g, b);
+          let ratio = 21;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const bg = luminance(pixels[i], pixels[i + 1], pixels[i + 2]);
+            ratio = Math.min(ratio, Math.max(fg / bg, bg / fg));
+          }
+          return ratio;
+        };
+        return {
+          body: minimum(getComputedStyle(root).color),
+          title: minimum(style("h2").color),
+          focus: minimum(style("input").outlineColor),
+        };
+      });
+      const label = `${race} ${tile}`;
+      expect(contrast.body, label).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.title, label).toBeGreaterThanOrEqual(3);
+      expect(contrast.focus, label).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
