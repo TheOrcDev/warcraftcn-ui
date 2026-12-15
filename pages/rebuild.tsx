@@ -1,6 +1,7 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { samples } from "@/.source/rebuild";
 import { Sample } from "@/components/rebuild-sample";
 import { catalog, kits, phases, resolveRace } from "@/lib/rebuild";
 
@@ -66,12 +67,17 @@ export default function Rebuild() {
                 {catalog
                   .filter((item) => item.phase === index + 1)
                   .map((item) => (
-                    <li key={item.slug}>
+                    <li
+                      className="relative flex flex-col gap-5 bg-(--wc2-obsidian) p-5 hover:bg-(--wc2-slate)"
+                      key={item.slug}
+                    >
+                      {(index === 0 || samples[item.slug]) && (
+                        <Sample decorative slug={item.slug} />
+                      )}
                       <a
-                        className="group flex flex-col gap-5 bg-(--wc2-obsidian) p-5 hover:bg-(--wc2-slate) focus-visible:outline-(--wc2-focus) focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="group after:absolute after:inset-0 focus-visible:after:outline-(--wc2-focus) focus-visible:after:outline-2 focus-visible:after:outline-offset-2"
                         href={`/preview/rebuild/${item.slug}?race=${race}`}
                       >
-                        {index === 0 && <Sample decorative slug={item.slug} />}
                         <span>
                           <span className="block text-2xl [font-family:var(--wc2-command)] group-hover:underline">
                             {item.name}

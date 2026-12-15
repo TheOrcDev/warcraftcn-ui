@@ -4,54 +4,51 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
 import postcss from "postcss";
 import ts from "typescript";
+import { registration } from "../../registry/rebuild.mjs";
 
 export const BASELINE_COMMIT = "67dfa8e30442ae042b3d63030c17cb00590542ff";
 export const BASELINE_SHORT_SHA = "67dfa8e";
 
 export const LEGACY_COMPONENTS = [
-  { slug: "accordion", rebuildPhase: 2, lane: "C", issue: 6, rebuilt: false },
-  { slug: "avatar", rebuildPhase: 2, lane: "C", issue: null, rebuilt: false },
-  { slug: "badge", rebuildPhase: 2, lane: "A", issue: null, rebuilt: false },
-  { slug: "button", rebuildPhase: 1, lane: "A", issue: null, rebuilt: false },
-  { slug: "card", rebuildPhase: 1, lane: "C", issue: null, rebuilt: false },
-  { slug: "checkbox", rebuildPhase: 2, lane: "A", issue: null, rebuilt: false },
-  { slug: "cursor", rebuildPhase: 2, lane: "B", issue: null, rebuilt: false },
+  { slug: "accordion", rebuildPhase: 2, lane: "C", issue: 6 },
+  { slug: "avatar", rebuildPhase: 2, lane: "C", issue: null },
+  { slug: "badge", rebuildPhase: 2, lane: "A", issue: null },
+  { slug: "button", rebuildPhase: 1, lane: "A", issue: null },
+  { slug: "card", rebuildPhase: 1, lane: "C", issue: null },
+  { slug: "checkbox", rebuildPhase: 2, lane: "A", issue: null },
+  { slug: "cursor", rebuildPhase: 2, lane: "B", issue: null },
   {
     slug: "dropdown-menu",
     rebuildPhase: 2,
     lane: "D",
     issue: 2,
-    rebuilt: false,
   },
-  { slug: "input", rebuildPhase: 2, lane: "B", issue: null, rebuilt: false },
-  { slug: "label", rebuildPhase: 2, lane: "B", issue: null, rebuilt: false },
+  { slug: "input", rebuildPhase: 2, lane: "B", issue: null },
+  { slug: "label", rebuildPhase: 2, lane: "B", issue: null },
   {
     slug: "pagination",
     rebuildPhase: 2,
     lane: "A",
     issue: null,
-    rebuilt: false,
   },
   {
     slug: "radio-group",
     rebuildPhase: 2,
     lane: "D",
     issue: 37,
-    rebuilt: false,
   },
-  { slug: "skeleton", rebuildPhase: 2, lane: "C", issue: null, rebuilt: false },
-  { slug: "spinner", rebuildPhase: 2, lane: "D", issue: null, rebuilt: false },
-  { slug: "tabs", rebuildPhase: 1, lane: "D", issue: null, rebuilt: false },
+  { slug: "skeleton", rebuildPhase: 2, lane: "C", issue: null },
+  { slug: "spinner", rebuildPhase: 2, lane: "D", issue: null },
+  { slug: "tabs", rebuildPhase: 1, lane: "D", issue: null },
   {
     slug: "textarea",
     rebuildPhase: 1,
     lane: "B",
     issue: 58,
-    rebuilt: false,
   },
-  { slug: "toast", rebuildPhase: 2, lane: "C", issue: null, rebuilt: false },
-  { slug: "tooltip", rebuildPhase: 2, lane: "B", issue: null, rebuilt: false },
-];
+  { slug: "toast", rebuildPhase: 2, lane: "C", issue: null },
+  { slug: "tooltip", rebuildPhase: 2, lane: "B", issue: null },
+].map((entry) => ({ ...entry, rebuilt: registration(entry.slug).rebuilt }));
 
 export const LEGACY_COMPONENT_SLUGS = LEGACY_COMPONENTS.map(
   (entry) => entry.slug

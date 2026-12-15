@@ -3,12 +3,7 @@ import { hash } from "node:crypto";
 import fs from "node:fs";
 import { dirname } from "node:path";
 import sharp from "sharp";
-import {
-  manifestPath,
-  readManifest,
-  resolveArchive,
-  store,
-} from "./baselines.mjs";
+import { readManifest, resolveArchive, store } from "./baselines.mjs";
 
 const manifest = readManifest();
 const maxBuffer = 128 * 1024 * 1024;
@@ -76,6 +71,9 @@ for (const name of fs
     input: tar,
     maxBuffer,
   });
-  manifest.components[slug] = store(bytes);
+  fs.mkdirSync("tests/visual/pins", { recursive: true });
+  fs.writeFileSync(
+    `tests/visual/pins/${slug}.json`,
+    `${JSON.stringify(store(bytes), null, 2)}\n`
+  );
 }
-fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

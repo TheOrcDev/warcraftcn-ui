@@ -1,5 +1,8 @@
 import { createMDX } from "fumadocs-mdx/next";
 
+import { generateSamples } from "./registry/rebuild.mjs";
+
+generateSamples();
 const withMDX = createMDX();
 
 /** @type {import('next').NextConfig} */
