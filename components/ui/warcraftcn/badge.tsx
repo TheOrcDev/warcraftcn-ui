@@ -4,7 +4,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/badge.css";
 
 const badgeVariants = cva(
   "fantasy inline-flex items-center gap-1.5 border-solid transition-all duration-100 [border-image-repeat:stretch] focus:outline-none focus:ring-2 focus:ring-amber-500/50",

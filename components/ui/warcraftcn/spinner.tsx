@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { SPINNER_PATH } from "@/components/ui/warcraftcn/assets/spinner-path";
 import { cn } from "@/lib/utils";
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/spinner.css";
 
 const SPINNER_VIEW_BOX = "14 15.946284 187.21483 333.9404";
 const SPINNER_CENTER_X = 107.607_415;

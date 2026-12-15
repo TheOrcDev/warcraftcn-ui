@@ -8,10 +8,16 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 5.3.2
+        version: 5.3.2
       '@fontsource/alegreya-sans':
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/cinzel':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/jetbrains-mono':
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/marcellus':
@@ -524,11 +530,17 @@ packages:
   '@floating-ui/utils@0.2.10':
     resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
 
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
   '@fontsource/alegreya-sans@5.3.1':
     resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
 
   '@fontsource/cinzel@5.3.1':
     resolution: {integrity: sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==}
+
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
 
   '@fontsource/marcellus@5.3.1':
     resolution: {integrity: sha512-Fb/9aP5tbrWsHyv7NtNsxFsISNGzYqDREtQgB3OXTT//gtr6tZoNl9+PD0keraTcuQfClmKYypz56MDn3PZMTg==}
@@ -3754,9 +3766,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.10': {}
 
+  '@fontsource-variable/inter@5.3.2': {}
+
   '@fontsource/alegreya-sans@5.3.1': {}
 
   '@fontsource/cinzel@5.3.1': {}
+
+  '@fontsource/jetbrains-mono@5.3.1': {}
 
   '@fontsource/marcellus@5.3.1': {}
 

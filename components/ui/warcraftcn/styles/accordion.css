@@ -1,0 +1,60 @@
+@import "./core.css";
+
+/* ============================================
+   ACCORDION
+   ============================================ */
+
+.wc-accordion-medieval-icon--sword {
+  background-image: url("../assets/svg/sword.svg");
+  filter: brightness(0) saturate(100%) invert(83%) sepia(38%) saturate(1148%)
+    hue-rotate(349deg) brightness(102%) contrast(101%);
+}
+
+.wc-accordion-medieval-icon--shield {
+  background-image: url("../assets/svg/shield.svg");
+  filter: brightness(0) saturate(100%) invert(66%) sepia(30%) saturate(965%)
+    hue-rotate(171deg) brightness(92%) contrast(88%);
+}
+
+.wc-accordion-medieval-icon--rune-stone {
+  background-image: url("../assets/svg/rune-stone.svg");
+  filter: brightness(0) saturate(100%) invert(66%) sepia(18%) saturate(951%)
+    hue-rotate(253deg) brightness(94%) contrast(91%);
+}
+
+@keyframes wc-light-sweep {
+  from {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes wc-accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes wc-accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+.wc-accordion-content-border {
+  border-image-source: url("../assets/accordion-content-bg.webp");
+}
+
+.wc-accordion-header-border {
+  border-image-source: url("../assets/accordion-header.webp");
+}

@@ -1,0 +1,69 @@
+@import "./core.css";
+
+/* checkbox.css */
+.wc-checkbox {
+  all: unset;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  transition: border-color 0.15s ease;
+}
+
+.wc-checkbox:focus-visible {
+  outline: none;
+  border-color: hsl(45 100% 60%);
+  box-shadow: 0 0 0 3px hsl(45 100% 60% / 0.4);
+}
+
+.wc-checkbox[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.wc-checkbox-default {
+  background-image: url("../assets/checkbox-default.webp");
+}
+.wc-checkbox-default[data-state="checked"] {
+  background-image: url("../assets/checkbox-default-checked.webp");
+}
+
+/* Human faction */
+.wc-checkbox-human {
+  background-image: url("../assets/checkbox-human.webp");
+}
+.wc-checkbox-human[data-state="checked"] {
+  background-image: url("../assets/checkbox-human-checked.webp");
+}
+
+/* Orc faction */
+.wc-checkbox-orc {
+  background-image: url("../assets/checkbox-orc.webp");
+}
+.wc-checkbox-orc[data-state="checked"] {
+  background-image: url("../assets/checkbox-orc-checked.webp");
+}
+
+/* Elf faction */
+.wc-checkbox-elf {
+  background-image: url("../assets/checkbox-elf.webp");
+}
+.wc-checkbox-elf[data-state="checked"] {
+  background-image: url("../assets/checkbox-elf-checked.webp");
+}
+
+/* Undead faction */
+.wc-checkbox-undead {
+  background-image: url("../assets/checkbox-undead.webp");
+}
+.wc-checkbox-undead[data-state="checked"] {
+  background-image: url("../assets/checkbox-undead-checked.webp");
+}

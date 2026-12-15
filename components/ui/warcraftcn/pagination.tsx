@@ -3,7 +3,7 @@ import { type ComponentProps, forwardRef } from "react";
 import { buttonVariants } from "@/components/ui/warcraftcn/button";
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/pagination.css";
 
 const Pagination = ({ className, ...props }: ComponentProps<"nav">) => (
   <nav

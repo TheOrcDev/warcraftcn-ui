@@ -6,7 +6,7 @@ import { type ComponentProps, createContext } from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/accordion.css";
 
 const accordionRootVariants = cva("flex w-full flex-col", {
   variants: {

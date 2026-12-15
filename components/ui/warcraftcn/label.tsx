@@ -6,7 +6,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/label.css";
 
 const labelVariants = cva(
   "fantasy select-none font-medium text-sm leading-none",

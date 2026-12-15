@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/warcraftcn/radio-group";
 import { triggerScrollToast } from "@/components/ui/warcraftcn/toast";
 
+import texture from "../assets/textarea-bg.png";
+
 type Faction = "default" | "human" | "orc" | "undead" | "elf";
 type Variant = "default" | "success" | "error" | "warning" | "info";
 type Position =
@@ -115,7 +117,7 @@ const ToastExample = () => {
     <div
       className="w-[90vw] p-8 md:w-full md:p-2"
       style={{
-        backgroundImage: "url('/warcraftcn/textarea-bg.webp')",
+        backgroundImage: `url(${texture.src})`,
         backgroundSize: "100% 100%",
       }}
     >

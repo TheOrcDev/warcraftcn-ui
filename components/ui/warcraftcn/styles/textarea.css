@@ -1,0 +1,5 @@
+@import "./core.css";
+
+.wc-textarea-border {
+  border-image-source: url("../assets/textarea-bg.png");
+}

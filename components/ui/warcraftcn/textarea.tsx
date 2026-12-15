@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/textarea.css";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
