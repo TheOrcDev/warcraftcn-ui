@@ -18,7 +18,7 @@
   .wc2-frame {
     --wc2-face-inset: initial;
   }
-  .wc2-frame[data-recipe] {
+  .wc2-frame[data-recipe]:where(:not([data-art="v2"])) {
     --wc2-face-x: var(--wc2-face-inset, var(--wc2-x));
     --wc2-face-y: var(--wc2-face-inset, var(--wc2-y));
     position: relative;
@@ -84,7 +84,7 @@
 
 /* State and accessibility rules compete with component rules on specificity. */
 @layer components {
-  .wc2-frame[data-recipe] {
+  .wc2-frame[data-recipe]:where(:not([data-art="v2"])) {
     &:focus-visible,
     &:has(> :focus-visible) {
       z-index: 1;
