@@ -115,6 +115,20 @@ def audit(rows):
                 check(image.size == tuple(n*file["dpr"] for n in row["size"]), path)
                 if row["kind"] in {"glow", "shade", "fill", "face"}:
                     check("A" not in image.getbands(), f"expected opaque {path}")
+    # Once the registry has been built, verify the installed offline leaves
+    # independently of the generator, including both DPRs and every race.
+    directory = Path("public/r/local")
+    if directory.exists():
+        for slug in {row["component"] for row in rows}:
+            leaf = directory / f"style-v2-{slug}.json"
+            css = json.loads(leaf.read_text())["files"][0]["content"]
+            check("https:" not in css and len(css.encode()) <= 1.6*1024**2, leaf)
+            payloads = re.findall(r'data:image/webp;base64,([^"]+)', css)
+            actual = Counter(hashlib.sha256(base64.b64decode(v, validate=True)).hexdigest()
+                             for v in payloads)
+            expected = Counter(f["sha256"] for row in rows if row["component"] == slug
+                               for f in row["files"])
+            check(actual == expected, f"offline hash mismatch {leaf}")
     # Historical URLs remain valid even after their manifest entries retire.
     for path in ROOT.rglob("*"):
         if path.is_file():

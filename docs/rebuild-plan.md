@@ -12,15 +12,23 @@ old fixed count of 148 and batch-1 insets apply only to legacy inventory.
 
 | Component | Paint | CSS dimensions | Per race 1× / 2× |
 | --- | --- | --- | --- |
-| Button | Key with Crest, faces, jewels and light plates | 7 px band, 18 px corners | 45 / 100 KiB |
+| Button | Key with Crest, faces, jewels and light plates | 7 px band, 18 px corners, two 44 px shoulders | 45 / 100 KiB |
 | Card | Keep, shade, caps, hardware, ornaments, Stone and Paper | 20 px band, 48 px caps, 256 px tiles | 80 / 200 KiB |
 
-Use one native 1K NB3 painting per request. Never upscale. Key magenta stock
-only. Keep black light and white shadow plates opaque for additive and
+Use one native 1K NB3 painting per request. Never upscale. Use magenta for matted
+stock, hot rose (#FF0080) for Night Elf and green (#00FF00) for Undead
+jewels. Crop opaque faces and fills inside their painted outlines. Keep black light and white shadow plates opaque for additive and
 multiply blending. Preserve directional paint, find repeat periods and blend
 seams in linear light. Place hardware separately between caps. Flatten and
 heal fills. Export both densities directly from the master and retain private
 proofs. Never assemble new edges from a single cross-section.
+
+For the pilot, name the four caps `keep-cap-ul`, `keep-cap-ur`, `keep-cap-bl`
+and `keep-cap-br`. Export P08 as `crest-shoulder-left` and `crest-shoulder-right`
+(kind cap), P07 as `jewel-rest` and `jewel-lit`, and the hardware as `rhythm`.
+Use `keep-frame` for the P10 and P11 assembly. Match the size and bleed
+variables to the measured anchors. Keep the 1 px stripe path isolated to
+reproduction of archived batch-1 builds.
 
 ## Delivery
 
