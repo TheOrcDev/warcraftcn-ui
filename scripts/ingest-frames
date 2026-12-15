@@ -75,6 +75,9 @@ roles = {
     "tab": ("Action", ["tabs"]),
     "keep": ("Surface", ["card", "dialog", "alert-dialog", "sheet"]),
     "enamel": ("Base", ["button", "tabs", "select"]),
+    "stone": ("Base", ["card", "tabs", "badge", "skeleton", "dropdown-menu", "tooltip",
+                       "dialog", "slider", "toggle", "alert", "popover", "collapsible",
+                       "select", "table", "alert-dialog", "sheet"]),
     "grain": ("Base", ["textarea", "input", "native-select"]),
 }
 tables = Path(__file__).parent / "assets"
@@ -111,10 +114,12 @@ for row in rows:
             audit_frame(result, inset)
         else:
             require(image.size == (1024, 1024), str(master))
-            job = dict(box=list(map(int, row["outer"].split())), bleed=96 if name == "enamel" else 32)
+            bleed = {"enamel": 96, "stone": 56 if race != "orc" else 32}.get(name, 32)
+            job = dict(box=list(map(int, row["outer"].split())), bleed=bleed)
             working, result = swatch(image, job["box"], size, row["key"], job["bleed"])
     working.save(folder / (name + ".png"))
-    encoded = export(result, "WEBP", int(contract["kib"]))
+    quality = 79 if (race, name) == ("night-elf", "stone") else 82
+    encoded = export(result, "WEBP", int(contract["kib"]), quality=quality)
     with Image.open(BytesIO(encoded)) as decoded:
         if any(inset):
             audit_frame(decoded, inset)
@@ -128,7 +133,7 @@ for row in rows:
         version=2, recipe=row, **job, contract=contract,
         state=state, consumers=consumers,
         model="gemini-nano-banana-3", source=record, prompt=prompt, webp=features.version("webp"),
-        pillow=Image.__version__, quality=82, bytes=len(encoded),
+        pillow=Image.__version__, quality=quality, bytes=len(encoded),
         scripts={p.name: digest(p.read_bytes()) for p in (Path(__file__), tables / "frames.py", tables / "tiles.py")},
     )
     (folder / f"{name}.receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
