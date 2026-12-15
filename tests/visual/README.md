@@ -24,42 +24,13 @@ pnpm visual-check
 
 ## Reference storage
 
-The manifest pins a release tag, byte length and SHA-256 per component. The runner reads `coverage/visual-cache/<sha256>.tar.zst` or downloads that filename anonymously from the project's GitHub Release. It verifies both length and digest on every read before extraction. A corrupt cache entry is deleted and fetched again. The runner rejects a conflicting Content-Length before reading the body and checks the actual bytes even when that header is absent. A missing or invalid download fails the run. After migration, Actions restores only the exact manifest's cache.
+The manifest pins a release tag, byte length and SHA-256 per component. The runner reads `coverage/visual-cache/<sha256>.tar.zst` or downloads that filename anonymously from the [visual-baselines-v1 prerelease](https://github.com/TheOrcDev/warcraftcn-ui/releases/tag/visual-baselines-v1). It verifies both length and digest on every read before extraction. A corrupt cache entry is deleted and fetched again. The runner rejects a conflicting Content-Length before reading the body and checks the actual bytes even when that header is absent. A missing or invalid download fails the run. Actions restores only the exact manifest's cache.
 
-During migration only, `"bootstrap": true` permits a release 404 to use the original archives at commit `d0569a7e67df1917ea193b0b73d13887611b30c9` from local Git or the public raw URL for shallow clones. The same verification applies. This cannot supply changed baselines.
+To verify public downloads from the repository root, run `rm -rf coverage/visual-cache` followed by `pnpm visual-check`. This clears unpublished archives too, so use a checkout with no pending baseline changes.
 
-### One-time migration after owner approval
+### Publishing baseline changes
 
-Run these commands from the **repository root of a reviewed checkout containing PR #69**. Use an authenticated GitHub CLI with repository contents write access. The first command creates the fixed tag and a public prerelease excluded from Latest. Keep the release open for new assets and never move the tag.
-
-```sh
-gh release create visual-baselines-v1 --repo TheOrcDev/warcraftcn-ui \
-  --target d0569a7e67df1917ea193b0b73d13887611b30c9 --prerelease --latest=false \
-  --title "Visual baselines v1" --notes "SHA-256-pinned visual regression references."
-node tests/visual/upload.mjs
-node tests/visual/upload.mjs --upload
-```
-
-After all 18 uploads, make the following changes together in the switch commit.
-
-1. Remove `bootstrap` from `tests/visual/manifest.json`.
-2. Delete the `seed` constant and the entire 404 fallback branch (Git and raw URL) from `tests/visual/baselines.mjs`. Download directly from the release. Remove the bootstrap test and its `seed` import from `tests/visual/storage.test.mjs`.
-3. Delete the `storage` step and the cache step's `if:` in `.github/workflows/visual.yml`. Keep the manifest-keyed cache step.
-4. Remove the migration instructions and bootstrap note from this guide.
-
-Before committing, verify a cold run from the same repository root. Clearing the cache also deletes unpublished local archives, so use a checkout with no pending baseline changes.
-
-```sh
-rm -rf coverage/visual-cache
-node --test tests/visual/storage.test.mjs
-pnpm visual-check
-```
-
-All archives must now download from the public release. Retain earlier assets for historical checkouts.
-
-### Later changes
-
-Run `node tests/visual/upload.mjs` for a read-only dry run. It requires the release to exist, checks all pages of assets and reports matching and missing files. Have a trusted maintainer reproduce and review the changed references locally, then run the uploader with `--upload` before submitting the new manifest. It requires an existing release, skips matching assets and never replaces an asset. Keep write credentials out of PR jobs. Commit only the manifest alongside the code changes.
+Run `node tests/visual/upload.mjs` from the repository root for a read-only dry run. The authenticated GitHub CLI checks every page of release assets and reports matching and missing files. A trusted maintainer with repository contents write access should reproduce and review changes locally, then run `node tests/visual/upload.mjs --upload` before submitting the new manifest. Keep the tag fixed and retain all earlier assets for historical checkouts. The uploader skips matching assets and never replaces an asset. Keep write credentials out of PR jobs. Commit only the manifest alongside code changes.
 
 ## Known legacy issues
 

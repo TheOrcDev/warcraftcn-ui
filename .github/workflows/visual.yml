@@ -29,10 +29,7 @@ jobs:
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: node --test tests/visual/storage.test.mjs
-      - id: storage
-        run: node -p '`bootstrap=${require("./tests/visual/manifest.json").bootstrap === true}`' >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v5
-        if: steps.storage.outputs.bootstrap == 'false'
         with:
           path: coverage/visual-cache
           key: visual-v1-${{ hashFiles('tests/visual/manifest.json') }}

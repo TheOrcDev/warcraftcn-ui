@@ -6,7 +6,6 @@ import { join } from "node:path";
 export const repo = "TheOrcDev/warcraftcn-ui";
 export const manifestPath = "tests/visual/manifest.json";
 export const cache = "coverage/visual-cache";
-export const seed = "d0569a7e67df1917ea193b0b73d13887611b30c9";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const digestPattern = /^[a-f0-9]{64}$/;
 
@@ -46,9 +45,7 @@ function matches(bytes, entry) {
 async function download(url, size) {
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`, {
-      cause: response.status,
-    });
+    throw new Error(`HTTP ${response.status} for ${url}`);
   }
   const length = response.headers.get("content-length");
   if (length !== null && Number(length) !== size) {
@@ -69,26 +66,7 @@ export async function resolveArchive(manifest, slug) {
     fs.unlinkSync(path);
   }
   const url = `https://github.com/${repo}/releases/download/${manifest.tag}/${name}`;
-  let bytes;
-  try {
-    bytes = await download(url, entry.size);
-  } catch (error) {
-    if (!(manifest.bootstrap === true && error.cause === 404)) {
-      throw error;
-    }
-    const file = `tests/visual/baseline/${slug}.tar.zst`;
-    try {
-      bytes = execFileSync("git", ["show", `${seed}:${file}`], {
-        maxBuffer: entry.size,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      bytes = await download(
-        `https://raw.githubusercontent.com/${repo}/${seed}/${file}`,
-        entry.size
-      );
-    }
-  }
+  const bytes = await download(url, entry.size);
   if (!matches(bytes, entry)) {
     throw new Error(`Size or SHA-256 mismatch for ${entry.sha256}`);
   }

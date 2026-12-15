@@ -8,7 +8,6 @@ import {
   manifestPath,
   readManifest,
   resolveArchive,
-  seed,
   store,
 } from "./baselines.mjs";
 
@@ -60,54 +59,6 @@ test("Verify downloads, repair corrupt cache entries and reject bad responses", 
   assert.equal(fs.existsSync(path), false);
   request.mock.mockImplementation(() => new Response(null, { status: 404 }));
   await assert.rejects(load, missing);
-});
-
-test("Bootstrap tries git show before the pinned raw URL on a release 404", async (t) => {
-  const dir = sandbox(t);
-  const bytes = Buffer.from("fixture");
-  const button = { sha256: hash("sha256", bytes), size: bytes.length };
-  const manifest = { tag: "test-v1", bootstrap: true, components: { button } };
-  const file = "tests/visual/baseline/button.tar.zst";
-  const path = process.env.PATH;
-  t.after(() => {
-    process.env.PATH = path;
-  });
-  process.env.PATH = `${dir}:${path}`;
-  fs.writeFileSync(
-    "git",
-    `#!/bin/sh
-echo "$*" >> calls
-test -f local || exit 1
-printf fixture
-`,
-    { mode: 0o755 }
-  );
-  const request = t.mock.method(globalThis, "fetch", (url) => {
-    if (url.startsWith("https://github.com/")) {
-      return new Response(null, { status: 404 });
-    }
-    assert.equal(
-      url,
-      `https://raw.githubusercontent.com/TheOrcDev/warcraftcn-ui/${seed}/${file}`
-    );
-    return new Response(bytes, {
-      headers: { "Content-Length": String(bytes.length) },
-    });
-  });
-  fs.writeFileSync("local", "");
-  const archive = await resolveArchive(manifest, "button");
-  assert.equal(request.mock.callCount(), 1);
-  fs.unlinkSync(archive);
-  fs.unlinkSync("local");
-  assert.deepEqual(
-    fs.readFileSync(await resolveArchive(manifest, "button")),
-    bytes
-  );
-  assert.equal(request.mock.callCount(), 3);
-  assert.equal(
-    fs.readFileSync("calls", "utf8"),
-    `show ${seed}:${file}\n`.repeat(2)
-  );
 });
 
 test("Dry run checks every release asset page and lists only missing uploads", (t) => {

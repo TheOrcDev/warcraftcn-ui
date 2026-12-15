@@ -1,6 +1,5 @@
 {
   "tag": "visual-baselines-v1",
-  "bootstrap": true,
   "components": {
     "accordion": {
       "size": 1041380,
