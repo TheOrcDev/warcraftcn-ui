@@ -59,12 +59,13 @@ def frame(crops, size, inset):
         out.paste(run, pos)
         # Mode B continues real horizontal paint under the detached caps.
         if not vertical:
-            require(run.width >= x, "run too narrow for joint")
+
             for side, left in (("L", 0), ("R", w-x)):
                 corner = ("U" if edge == "T" else "B") + side
                 if corner in crops:
                     joint = scaled(crops[corner], (x, y))
                 else:
+                    require(run.width >= x, "run too narrow for joint")
                     offset = run.width - x if side == "L" else 0
                     joint = run.crop((offset, 0, offset+x, y))
                 out.paste(joint, (left, pos[1]))
@@ -110,9 +111,10 @@ def master(job, root):
         image = period(image, job.get("vertical", False))
     if kind == "fill":
         image = tile(image)
-        # A padded 1K swatch cannot yield 1024 clean pixels plus bleed.
+    if min(image.width / w, image.height / h) < 4:
+        # Keep the largest native master with integral quarter dimensions.
         size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
-        require(size[0]*h == size[1]*w, "fill aspect")
+        require(size[0] >= 2*w and size[1] >= 2*h, "stock below 2x")
     if kind == "shade":
         rgb = np.asarray(image)[..., :3]
         white = np.percentile(rgb, 99, axis=(0, 1))
@@ -120,4 +122,13 @@ def master(job, root):
         image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
     if kind in {"fill", "face"}:
         require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
+    if kind in {"divider", "plaque"} and "cuts" in job:
+        a, b = job["cuts"]
+        cap = job["inset"][0] * 4
+        require(0 < a < b < image.width and 0 < 2*cap < size[0], "invalid end caps")
+        out = Image.new("RGBA", size)
+        for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
+                               (b,image.width,size[0]-cap,cap)]:
+            out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
+        return out
     return scaled(image, size)

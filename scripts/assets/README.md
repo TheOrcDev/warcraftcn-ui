@@ -95,7 +95,7 @@ to meet the 14 KiB cap.
 
 ## Pipeline v2
 
-Use `scripts/ingest-parts jobs.json /private/stage` with uv and cwebp. Run
+Use `scripts/ingest-frames --v2 jobs.json /private/stage` with uv and cwebp. Run
 `scripts/test-parts` for a disposable example. Batch 1 remains reproducible
 through the old tools. Never use its profile assembler for new parts.
 
@@ -117,6 +117,7 @@ through the old tools. Never use its profile assembler for new parts.
 
 - Use one record per export. Supply CSS width and height in size, horizontal
   and vertical slice widths in inset (zero vertical for plaque and divider).
+  Optional cuts are two horizontal offsets within a three-slice crop.
   Boxes are source left, top, right and bottom. Paths resolve beside the job.
 - For frame replace part with T, B, L and R, optionally UL, UR, BL and BR.
   Give each run extra length for seam selection. For a separate run set
@@ -128,5 +129,5 @@ through the old tools. Never use its profile assembler for new parts.
   white shade plates. Yellow stock requires a separate matte decision.
 - For fill use a clean even square with 32 px bleed on every side. Masters
   target 4× except when native swatch stock limits them. Never enlarge.
-- Inspect private proofs and receipts before copying parts.json and public
+- Inspect private proofs and receipts before copying parts-v2.csv and public
   files. Keep the staging directory outside the repository.
