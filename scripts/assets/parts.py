@@ -160,6 +160,31 @@ def wrap_axes(job):
     return "xy" if job["kind"] == "fill" else ""
 
 
+def export_part(image, job, dpr):
+    """Filter each slice independently. Never sample a cap in a repeating run."""
+    w, h = job["size"]
+    size = (w*dpr, h*dpr)
+    kind = job["kind"]
+    if kind not in {"frame", "divider", "plaque"} or not job.get("inset"):
+        return scaled(image, size, wrap_axes(job))
+
+    x, y = job["inset"]
+    require(0 < 2*x < w and 0 <= 2*y < h and (y > 0) == (kind == "frame"), "bad inset")
+    xs = (0, x, w-x, w)
+    ys = (0, y, h-y, h) if y else (0, h)
+    out = Image.new("RGBA", size)
+    for i, (l, r) in enumerate(zip(xs, xs[1:])):
+        for j, (t, b) in enumerate(zip(ys, ys[1:])):
+            if i == j == 1:  # transparent frame aperture
+                continue
+            box = (round(l*image.width/w), round(t*image.height/h),
+                   round(r*image.width/w), round(b*image.height/h))
+            wrap = "x" if i == 1 else "y" if j == 1 else ""
+            piece = scaled(image.crop(box), ((r-l)*dpr, (b-t)*dpr), wrap)
+            out.paste(piece, (l*dpr, t*dpr))
+    return out
+
+
 def master(job, root):
     kind = job["kind"]
     if job.get("key"):
@@ -235,14 +260,18 @@ def master(job, root):
         image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
     if kind in {"fill", "face"}:
         require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
-    if kind in {"divider", "plaque"} and "cuts" in job:
-        a, b = job["cuts"]
+    if kind in {"divider", "plaque"} and job.get("inset"):
+        end = round(job["inset"][0] * image.width / w)
+        a, b = job.get("cuts", (end, image.width-end))
         cap = round(job["inset"][0] * size[0] / w)
         require(0 < a < b < image.width and 0 < 2*cap < size[0], "invalid end caps")
         out = Image.new("RGBA", size)
         for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
                                (b,image.width,size[0]-cap,cap)]:
-            out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
+            piece = image.crop((l,0,r,image.height))
+            if l == a:
+                piece = period(piece)
+            out.paste(scaled(piece, (width,size[1]), "x" if l == a else ""), (x,0))
         return out
     out = scaled(image, size, wrap_axes(job))
     if kind == "shade":

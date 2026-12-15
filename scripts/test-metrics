@@ -10,6 +10,7 @@ from PIL import Image
 from pathlib import Path
 import numpy as np
 from assets import metrics as m
+from assets.parts import export_part, scaled
 
 stock = np.zeros((64, 64, 4))
 stock[8:-8,8:-8] = [.2, .2, .2, 1]
@@ -25,6 +26,33 @@ assert m.silhouette(stock[:, 10:50]) == 8
 assert m.seam(stock)["jump"] == 0
 stock[:,0] = 1
 assert m.seam(stock)["jump"] > 100
+
+# A gold joint contaminates the short stone strips if the whole frame is filtered.
+frame = Image.new("RGBA", (336,176), "#353535")
+frame.paste((0,0,0,0), (72,72,264,104))
+frame.paste("#ffcc44", (0,0,72,72))
+job = dict(kind="frame", size=[84,44], inset=[18,18])
+for dpr in (1, 2):
+    pieces = export_part(frame, job, dpr)
+    flat = scaled(frame, pieces.size)
+    old = m.edges(np.asarray(flat)/255, job["inset"], dpr)
+    new = m.edges(np.asarray(pieces)/255, job["inset"], dpr)
+    for strip in old[:2]:
+        assert m.seam(strip)["gradient"] > 1.5
+    for strip in new:
+        assert m.seam(strip) == dict(jump=0, gradient=0)
+    assert pieces.getpixel((42*dpr,22*dpr))[3] == 0
+
+# Only the outer quarter of the painted area faces the light. The dark
+# inner lip and the transparent overhang must stay outside the sample.
+lit = np.full((8, 24, 4), [.1, .1, .1, 1.])
+lit[:2,:,:3] = .7
+shade = np.full_like(lit, [.4, .4, .4, 1.])
+bands = [lit, lit, shade, shade]
+padded = [np.pad(b, ((6, 12),(0,0),(0,0))) for b in bands]
+assert m.light_ratio(padded, .25) == m.light_ratio(bands, .25) > 1.2
+assert m.light_ratio([lit, lit, shade, np.zeros_like(shade)], .25) == 0
+
 for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
     flat = np.full((32,32,3), color)
     values, _ = m.text_metrics(flat, "light" if light else "dark", {"contrast":ink})
@@ -56,7 +84,12 @@ for dpr in (1, 2, 4):
     bottom[-3*dpr:,:,:3] = .3
     minimum = policy["bounds"]["lighting"][0]
     assert m.bevels(top, dpr) < minimum
-    assert m.run_lighting(top, bottom, dpr) >= minimum
+    ratio = m.run_lighting(top, bottom, dpr)
+    assert ratio >= minimum
+    overhang = ((4*dpr, 5*dpr), (0,0), (0,0))
+    padded_top, padded_bottom = (np.pad(b, overhang) for b in (top, bottom))
+    assert m.run_lighting(padded_top, padded_bottom, dpr) == ratio
+    assert np.isnan(m.run_lighting(padded_top, np.zeros_like(padded_bottom), dpr))
     assert m.run_lighting(top, top[::-1], dpr) < minimum
     assert m.run_lighting(bottom, top, dpr) < minimum
     frame = np.zeros((168*dpr, 168*dpr, 4))
