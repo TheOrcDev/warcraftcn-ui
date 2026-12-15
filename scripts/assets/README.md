@@ -70,3 +70,16 @@ must decode at alpha 245 or higher. It writes the full-size matte,
 private receipt and verified WebP per image. Keep the originals and job records
 out of git. After reviewing replacements, update both hashes and copy only
 the approved WebPs to the library. Rebuild the CSS with `scripts/index-art`.
+
+### Keep and repeat tiles
+
+The same command processes Keep and the opaque tiles. For tiles, `outer` is a
+2× source rectangle and the corner and strip fields are empty. Leave clean
+paint outside it on all four sides (96 source pixels for Enamel, 32 for Grain).
+The processor checks this margin for the recorded key, half-offsets each axis
+and blends overlapping paint from that swatch across the centre cut in linear
+light. It undoes the offset and wraps the filter margin before resizing once.
+
+Check the decoded 3×3 mosaics in the private work directory and the actual
+CSS repeats at both densities. Run `scripts/test-assets` to exercise the
+offset, unmodified centre pixels, opacity and both key colours.
