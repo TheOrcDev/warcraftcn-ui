@@ -1,0 +1,123 @@
+"""Art v2 stock. All source boxes are left, top, right, bottom."""
+from functools import lru_cache
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+from .frames import matte, require, resize
+from .tiles import heal_axis
+
+
+def scaled(image, size):
+    require(all(a >= b > 0 for a, b in zip(image.size, size)), f"upscale {image.size} -> {size}")
+    return resize(image, size)
+
+
+def linear(image):
+    p = np.asarray(image, dtype=np.float32) / 255
+    rgb, a = p[..., :3], p[..., 3:]
+    return np.dstack((np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055)**2.4) * a, a))
+
+
+def straight(p):
+    a = p[..., 3:]
+    rgb = p[..., :3] / np.maximum(a, 1e-6)
+    rgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * rgb**(1 / 2.4) - .055)
+    return Image.fromarray(np.rint(np.dstack((rgb, a)) * 255).clip(0, 255).astype("uint8"))
+
+
+def period(image, vertical=False):
+    """Match two seam columns, then blend 32 source pixels across the cut."""
+    axis = 0 if vertical else 1
+    stock = linear(image).swapaxes(0, axis)
+    n = len(stock)
+    require(n >= 100, "short run")
+    samples = stock.reshape(n, -1)
+    pairs = ((i, j) for i in range(16, min(64, n//4))
+             for j in range(max(n - 64, 3*n//4), n - 15) if (j-i) % 2 == 0)
+    start, end = min(pairs, key=lambda ij: abs(samples[ij[0]] - samples[ij[1]]).mean())
+    return straight(heal_axis(stock[start-16:end+16], 16).swapaxes(0, axis))
+
+
+def tile(image):
+    require(image.getchannel("A").getextrema() == (255, 255), "key inside fill crop")
+    blur = linear(image.filter(ImageFilter.GaussianBlur(min(image.size) / 12)))
+    p = linear(image)
+    p *= (blur.mean(axis=(0, 1)) / np.maximum(blur, 1e-6)).clip(.96, 1.04)
+    return straight(heal_axis(heal_axis(p, 32).swapaxes(0, 1), 32).swapaxes(0, 1))
+
+
+def frame(crops, size, inset):
+    w, h = size
+    x, y = inset
+    require(0 < 2*x < w and 0 < 2*y < h, "bad slice")
+    out = Image.new("RGBA", size)
+    for edge, pos in (("T", (x, 0)), ("B", (x, h-y)), ("L", (0, y)), ("R", (w-x, y))):
+        vertical = edge in "LR"
+        target = (x, h-2*y) if vertical else (w-2*x, y)
+        run = scaled(period(crops[edge], vertical), target)
+        out.paste(run, pos)
+        # Mode B continues real horizontal paint under the detached caps.
+        if not vertical:
+            require(run.width >= x, "run too narrow for joint")
+            for side, left in (("L", 0), ("R", w-x)):
+                corner = ("U" if edge == "T" else "B") + side
+                if corner in crops:
+                    joint = scaled(crops[corner], (x, y))
+                else:
+                    offset = run.width - x if side == "L" else 0
+                    joint = run.crop((offset, 0, offset+x, y))
+                out.paste(joint, (left, pos[1]))
+    return out
+
+
+@lru_cache(maxsize=4)
+def source(path, key, tolerance, holes, hard):
+    image = Image.open(path).convert("RGB")
+    if not key:
+        return image.convert("RGBA")
+    require(key == "#ff00ff", "only magenta stock is keyed")
+    image = matte(image, key, tolerance, holes)
+    if hard:
+        alpha = image.getchannel("A")
+        image.putalpha(Image.blend(alpha, alpha.filter(ImageFilter.MinFilter(3)), .5))
+    return image
+
+
+def master(job, root):
+    kind = job["kind"]
+    crops = {}
+    for name, spec in job["crops"].items():
+        key = job.get("key")
+        if kind in {"shade", "glow"}:
+            require(not key, "never key a light plate")
+        image = source(root / spec["file"], key, job.get("tolerance", 96),
+                       tuple(map(tuple, spec.get("holes", []))), job.get("hard", False))
+        l, t, r, b = spec["box"]
+        require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
+        crops[name] = image.crop((l, t, r, b))
+    w, h = job["size"]
+    size = (4*w, 4*h)
+    if kind == "frame":
+        return frame(crops, size, [4*i for i in job["inset"]])
+    image = crops["part"]
+    if kind in {"cap", "ornament", "rhythm", "jewel"}:
+        bounds = image.getbbox()
+        require(bounds, "empty sprite")
+        l, t, r, b = bounds
+        image = image.crop((l-4, t-4, r+4, b+4))
+    if kind == "run":
+        image = period(image, job.get("vertical", False))
+    if kind == "fill":
+        image = tile(image)
+        # A padded 1K swatch cannot yield 1024 clean pixels plus bleed.
+        size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
+        require(size[0]*h == size[1]*w, "fill aspect")
+    if kind == "shade":
+        rgb = np.asarray(image)[..., :3]
+        white = np.percentile(rgb, 99, axis=(0, 1))
+        require(white.min() >= 230, "missing white plate")
+        image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
+    if kind in {"fill", "face"}:
+        require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
+    return scaled(image, size)

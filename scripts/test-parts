@@ -1,0 +1,50 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Exercise transport with existing paint without checking in any placeholders."""
+import hashlib
+import json
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
+    paint.save(root / "paint.png")
+    part = dict(file="paint.png", box=[0, 0, 256, 256])
+    jobs = []
+    for kind in "frame run fill face glow shade cap rhythm ornament jewel plaque divider".split():
+        job = dict(kind=kind, id=f"keep-{kind}", race="orc", component="card",
+                   size=[32, 32], crops=dict(part=part))
+        job["class"] = "surface"
+        if kind == "frame":
+            job.update(inset=[8, 8], crops=dict.fromkeys("TBLR", part))
+        if kind == "shade":
+            Image.new("RGB", (256, 256), "white").save(root / "white.png")
+            job["crops"] = dict(part=dict(part, file="white.png"))
+        jobs.append(job)
+    recipe = root / "jobs.json"
+    recipe.write_text(json.dumps(jobs))
+    cmd = ["scripts/ingest-parts", recipe, root]
+    run(cmd, check=True)
+    for row in json.loads((root / "parts.json").read_text()):
+        for file in row["files"]:
+            dpr = file["dpr"]
+            path, = root.glob(f"public/art/v2/orc/{row['id']}@{dpr}x.*.webp")
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
+            image = Image.open(path)
+            assert image.size == (32*dpr,)*2
+            if row["kind"] == "frame":
+                assert row["slice"] == "25% 25%"
+                assert np.asarray(image)[3, 8*dpr:24*dpr, 0].std() > 0
+            if row["kind"] in {"glow", "shade"}:
+                assert image.mode == "RGB"
+    for job in [dict(jobs[4], key="#ff00ff"), dict(jobs[2], size=[128, 128])]:
+        recipe.write_text(json.dumps([job]))
+        assert run(cmd, capture_output=True).returncode

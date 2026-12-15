@@ -92,3 +92,41 @@ outer boards. The Orc repeat spans five 128px board intervals, with the
 wrap midway through a board. Human source coordinates 136 through 887
 including bleed exclude the bevel. Night Elf Stone uses WebP quality 79
 to meet the 14 KiB cap.
+
+## Pipeline v2
+
+Use `scripts/ingest-parts jobs.json /private/stage` with uv and cwebp. Run
+`scripts/test-parts` for a disposable example. Batch 1 remains reproducible
+through the old tools. Never use its profile assembler for new parts.
+
+```json
+[
+  {
+    "race": "human",
+    "component": "button",
+    "class": "control",
+    "kind": "face",
+    "id": "key-face-pressed",
+    "size": [96, 32],
+    "inset": [24, 8],
+    "key": "#ff00ff",
+    "crops": { "part": { "file": "pressed.jpg", "box": [100, 200, 1060, 520] } }
+  }
+]
+```
+
+- Use one record per export. Supply CSS width and height in size, horizontal
+  and vertical slice widths in inset (zero vertical for plaque and divider).
+  Boxes are source left, top, right and bottom. Paths resolve beside the job.
+- For frame replace part with T, B, L and R, optionally UL, UR, BL and BR.
+  Give each run extra length for seam selection. For a separate run set
+  vertical to true for side paint. Keep lit profiles distinct.
+- For cap, ornament, rhythm and jewel isolate one sprite per box. Record
+  anchor in final master coordinates including padding and bleed in CSS px.
+  Use hard only for rigid pieces. Optional holes are source point pairs on
+  each crop. Magenta tolerance defaults to 96. Omit key on black glow and
+  white shade plates. Yellow stock requires a separate matte decision.
+- For fill use a clean even square with 32 px bleed on every side. Masters
+  target 4× except when native swatch stock limits them. Never enlarge.
+- Inspect private proofs and receipts before copying parts.json and public
+  files. Keep the staging directory outside the repository.

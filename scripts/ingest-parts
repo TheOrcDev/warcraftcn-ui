@@ -1,0 +1,81 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Ingest a private JSON array of v2 parts into a private staging directory."""
+import argparse
+import hashlib
+import json
+import re
+from io import BytesIO
+from pathlib import Path
+from subprocess import check_output
+
+from assets.frames import require
+from assets.parts import master, scaled
+from PIL import Image
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("jobs", type=Path)
+parser.add_argument("stage", type=Path)
+args = parser.parse_args()
+root, stage = args.jobs.parent, args.stage
+encoder = check_output(["cwebp", "-version"], text=True).strip()
+quality = dict(frame=88, run=88, cap=90, ornament=90, jewel=90, rhythm=90,
+               plaque=88, divider=88, fill=84, face=84, glow=80, shade=80)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def encode(image, q):
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    return check_output(["cwebp", "-quiet", "-sharp_yuv", "-m", "6", "-q", str(q),
+                         "-alpha_q", "100", "-o", "-", "--", "-"], input=buf.getvalue())
+
+
+def proof(image, directory, label):
+    for grey in (0, 128, 255):
+        bg = Image.new("RGB", image.size, (grey,)*3)
+        bg.paste(image, mask=image.getchannel("A"))
+        bg.save(directory / f"{label}-{grey}.png")
+
+
+rows, seen = [], set()
+for job in json.loads(args.jobs.read_text()):
+    race, name, kind = job["race"], job["id"], job["kind"]
+    require(race in {"human", "orc", "night-elf", "undead"}, race)
+    require(re.fullmatch("[a-z0-9-]+", name) and (race, name) not in seen, name)
+    seen.add((race, name))
+    private = stage / "private" / race / name
+    public = stage / "public/art/v2" / race
+    private.mkdir(parents=True, exist_ok=True)
+    public.mkdir(parents=True, exist_ok=True)
+    image = master(job, root)
+    image.save(private / "master.png")
+    proof(image, private, "master")
+    row = {k: v for k, v in job.items() if k != "crops"}
+    row.update(files=[], master=list(image.size))
+    if "inset" in job:
+        x, y = (100*i/n for i, n in zip(job["inset"], job["size"]))
+        row["slice"] = f"{y:.8g}% {x:.8g}%"
+    for dpr in (1, 2):
+        result = scaled(image, tuple(n*dpr for n in job["size"]))
+        data = encode(result, quality[kind])
+        sha = hashlib.sha256(data).hexdigest()
+        path = public / f"{name}@{dpr}x.{sha[:10]}.webp"
+        require(not path.exists() or digest(path) == sha, "hash collision")
+        path.write_bytes(data)
+        if dpr == 1:
+            proof(Image.open(path).convert("RGBA"), private, "1x")
+        row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data)))
+    sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
+    scripts = {str(p): digest(p) for p in (Path(__file__), *Path("scripts/assets").glob("*.py"))}
+    receipt = dict(job=job, sources=sources, scripts=scripts, encoder=encoder,
+                   quality=quality[kind], output=row)
+    (private / "receipt.json").write_text(json.dumps(receipt, indent=2))
+    rows.append(row)
+(stage / "parts.json").write_text(json.dumps(rows, indent=2) + "\n")
