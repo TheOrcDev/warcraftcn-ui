@@ -8,9 +8,9 @@ from .frames import key_cast, matte, require, resize
 from .tiles import heal_axis
 
 
-def scaled(image, size):
+def scaled(image, size, wrap=""):
     require(all(a >= b > 0 for a, b in zip(image.size, size)), f"upscale {image.size} -> {size}")
-    return resize(image, size)
+    return resize(image, size, wrap)
 
 
 def linear(image):
@@ -30,6 +30,11 @@ def period(image, vertical=False):
     """Match two seam columns, then blend 32 source pixels across the cut."""
     axis = 0 if vertical else 1
     stock = linear(image).swapaxes(0, axis)
+    alpha = stock[...,3] >= .5
+    require(alpha.any(axis=1).all(), "broken run")
+    tolerance = max(2, round(alpha.shape[1]*.1))
+    for side in (alpha, alpha[:,::-1]):
+        require(np.ptp(side.argmax(axis=1)) <= tolerance, "hardware bump in run")
     n = len(stock)
     require(n >= 100, "short run")
     samples = stock.reshape(n, -1)
@@ -63,7 +68,7 @@ def frame(crops, size, inset):
     for edge, pos in (("T", (x, 0)), ("B", (x, h-y)), ("L", (0, y)), ("R", (w-x, y))):
         vertical = edge in "LR"
         target = (x, h-2*y) if vertical else (w-2*x, y)
-        run = scaled(runs[edge], target)
+        run = scaled(runs[edge], target, "y" if vertical else "x")
         out.paste(run, pos)
         # Mode B continues real horizontal paint under the detached caps.
         if not vertical:
@@ -108,11 +113,26 @@ def source(path, key, tolerance, holes, hard):
     if hard:
         alpha = image.getchannel("A")
         image.putalpha(Image.blend(alpha, alpha.filter(ImageFilter.MinFilter(3)), .5))
+    alpha = image.getchannel("A")
+    ring = (np.asarray(alpha) >= 26) & (np.asarray(alpha.filter(ImageFilter.MinFilter(7))) < 26)
+    hue, sat, _ = np.asarray(image.convert("RGB").convert("HSV"))[ring].T
+    target = Image.new("RGB",(1,1),key).convert("HSV").getpixel((0,0))[0]
+    distance = abs(hue.astype(float)-target)
+    require(not ((np.minimum(distance,255-distance)*360/255 <= 25) & (sat > .3*255)).any(),
+            "key hue on silhouette")
     return image
+
+
+def wrap_axes(job):
+    if job["kind"] == "run":
+        return "y" if job.get("vertical") else "x"
+    return "xy" if job["kind"] == "fill" else ""
 
 
 def master(job, root):
     kind = job["kind"]
+    if job.get("key"):
+        job["key"] = job["key"].lower()
     crops = {}
     for name, spec in job["crops"].items():
         key = job.get("key")
@@ -143,6 +163,9 @@ def master(job, root):
         require(bounds, "empty sprite")
         l, t, r, b = bounds
         image = image.crop((l-4, t-4, r+4, b+4))
+        if job.get("anchor") is not None:
+            ax, ay = job["anchor"]
+            job["anchor"] = [(ax-l+4)/image.width, (ay-t+4)/image.height]
     if kind == "run":
         image = period(image, job.get("vertical", False))
     if kind == "fill":
@@ -157,11 +180,19 @@ def master(job, root):
         require(factor >= 2, "short rhythm stock")
         out = Image.new("RGBA", (w*factor,h*factor))
         out.paste(scaled(image, ((w-gap)*factor,h*factor)), (gap*factor//2,0))
+        if job.get("anchor"):
+            ax,ay = job["anchor"]
+            job["anchor"] = [round(ax*(w-gap)*factor)+gap*factor//2, round(ay*h*factor)]
         return out
     if min(image.width / w, image.height / h) < 4:
         # Keep the largest native master with integral quarter dimensions.
         size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
         require(size[0] >= 2*w and size[1] >= 2*h, "stock below 2x")
+    if kind in {"cap","ornament","rhythm","jewel"} and job.get("anchor"):
+        job["anchor"] = [round(a*n) for a,n in zip(job["anchor"],size,strict=True)]
+    if kind == "glow":
+        rgb = np.asarray(image)[...,:3]
+        require(np.percentile(rgb.max(axis=-1),5) <= 2 and rgb.max() > 2, "missing black plate")
     if kind == "shade":
         rgb = np.asarray(image)[..., :3]
         white = np.percentile(rgb, 99, axis=(0, 1))
@@ -178,4 +209,9 @@ def master(job, root):
                                (b,image.width,size[0]-cap,cap)]:
             out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
         return out
-    return scaled(image, size)
+    out = scaled(image, size, wrap_axes(job))
+    if kind == "shade":
+        data = np.array(out)
+        data[[0,-1],:,:3] = data[:,[0,-1],:3] = 255
+        return Image.fromarray(data)
+    return out

@@ -65,7 +65,8 @@ def digest(data):
 
 
 if sys.argv[1:2] == ["--v2"]:
-    os.execv("scripts/ingest-parts", ["scripts/ingest-parts", *sys.argv[2:]])
+    binary = Path(__file__).resolve().with_name("ingest-parts")
+    os.execv(binary, [str(binary), *sys.argv[2:]])
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("batch", type=Path)

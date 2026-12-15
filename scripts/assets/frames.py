@@ -80,7 +80,7 @@ def matte(source, key, tolerance, holes):
     return Image.fromarray(rgba)
 
 
-def resize(image, size):
+def resize(image, size, wrap=""):
     """One linear-light Lanczos pass on premultiplied planes."""
     if image.size == size:
         out = np.array(image.convert("RGBA"))
@@ -90,9 +90,16 @@ def resize(image, size):
     rgb, alpha = pixels[:, :, :3], pixels[:, :, 3:]
     linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
     planes = np.concatenate((linear * alpha, alpha), axis=2)
+    box = None
+    if wrap:
+        # Keep the source rectangle exact even for a fractional reduction.
+        x, y = (int(np.ceil(3*n/d)) if a in wrap else 0
+                for a,n,d in zip("xy",image.size,size))
+        planes = np.pad(planes, ((y,y),(x,x),(0,0)), mode="wrap")
+        box = (x,y,x+image.width,y+image.height)
     result = np.stack(
         [
-            np.asarray(Image.fromarray(p).resize(size, Image.Resampling.LANCZOS))
+            np.asarray(Image.fromarray(p).resize(size, Image.Resampling.LANCZOS, box=box))
             for p in planes.transpose(2, 0, 1)
         ],
         axis=2,
