@@ -56,11 +56,13 @@ jobs:
         run: |
           pnpm registry:build
           git diff --exit-code -- registry.json
-          sha256sum public/r/*.json > "$RUNNER_TEMP/first"
+          sha256sum public/r/*.json public/r/local/*.json > "$RUNNER_TEMP/first"
           pnpm registry:build
-          sha256sum public/r/*.json > "$RUNNER_TEMP/second"
+          sha256sum public/r/*.json public/r/local/*.json > "$RUNNER_TEMP/second"
           diff -u "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
       - if: matrix.check == 'build'
         run: pnpm build
       - if: matrix.check == 'install'
-        run: pnpm registry:smoke
+        run: |
+          pnpm exec playwright-core install --with-deps chromium
+          pnpm registry:smoke

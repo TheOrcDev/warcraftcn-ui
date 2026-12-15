@@ -35,6 +35,25 @@ try {
     css += `[data-race="${race}"]{--paint:image-set(${pair.join(",")})}`;
   }
   assert.throws(() => localPaint(css.replace("www.", "cdn."), root));
+  for (const quote of ["", "'", '"']) {
+    const token = (url) => `URL(  ${quote}${url}${quote}  )`;
+    assert.equal(
+      localPaint(token(urls.human1), root),
+      localPaint(`url("${urls.human1}")`, root)
+    );
+    for (const bad of ["http://x", "HTTPS://x", "//x", "/x", "data:,x"]) {
+      assert.throws(() => localPaint(token(bad), root));
+    }
+  }
+  for (const bad of [
+    'image-set("//x" 1x)',
+    '@import "http://x"',
+    "url(var(--path))",
+    'url("https://x)',
+    String.raw`u\72l(x)`,
+  ]) {
+    assert.throws(() => localPaint(bad, root));
+  }
   for (const local of [false, true]) {
     const source = local ? localPaint(css, root) : css;
     for (const dpr of [1, 2]) {

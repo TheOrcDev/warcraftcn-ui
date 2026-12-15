@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -15,8 +16,10 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import { localPaint } from "./art.mjs";
+import { artURL, localPaint } from "./art.mjs";
 import { registration, verifyArt } from "./rebuild.mjs";
+
+import { checkConsumer, paintFixture } from "./runtime.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "wc-consumer-"));
 const seed = join(temp, "seed");
@@ -28,6 +31,15 @@ const bin = (name) => resolve("node_modules/.bin", name);
 const run = promisify(execFile);
 const route = /^\/r\/(?:local\/)?[a-z0-9-]+\.json$/;
 const server = createServer(({ url }, res) => {
+  if (artURL.test(`https://www.warcraftcn.com${url}`)) {
+    const path = join(url.includes("/probe@") ? temp : "public", url);
+    if (existsSync(path)) {
+      res
+        .writeHead(200, { "Content-Type": "image/webp" })
+        .end(readFileSync(path));
+      return;
+    }
+  }
   const file = join(temp, url);
   if (!(route.test(url) && existsSync(file))) {
     res.writeHead(404).end();
@@ -240,6 +252,9 @@ async function install(names, all = false, local = false) {
   const urls = names.map((name) =>
     local ? `@warcraftcn/local/${name}` : `${origin}/r/${name}.json`
   );
+  if (local || all) {
+    urls.push(`@warcraftcn/${prefix}style-v2-probe`);
+  }
   await command(app, bin("shadcn"), "add", ...urls, "-y");
   if (!all) {
     const installed = join(app, root, `${names[0]}.tsx`);
@@ -281,7 +296,11 @@ async function install(names, all = false, local = false) {
   );
 }
 try {
+  mkdirSync(join(temp, "r/local"), { recursive: true });
+  const stale = join(temp, "r/local/stale.json");
+  writeFileSync(stale, "{}");
   await command(process.cwd(), process.execPath, "registry/build.mjs");
+  assert(!existsSync(stale), "stale offline leaf");
   const { items } = await (await fetch(`${origin}/r/registry.json`)).json();
   assert.equal((await fetch(`${origin}/r/unknown.json`)).status, 404);
   for (const file of readdirSync(join(temp, "r"))) {
@@ -332,19 +351,34 @@ try {
     }
   }
   await initialize();
+  const expected = await paintFixture(temp, origin);
   await install(["button"], false, true);
+  writeFileSync(
+    join(app, "app/page.tsx"),
+    `
+    import "@/components/ui/warcraftcn/styles/v2/probe.css";
+    import {Button} from "@/components/ui/warcraftcn/button";
+    export default function Page(){return <><Button>Test</Button><div data-probe="human"/></>}`
+  );
+  await command(app, "node_modules/.bin/next", "build");
+  const localRenders = await checkConsumer(app, origin, expected, true);
   await install(names, true);
   writeFileSync(
     join(app, "app/page.tsx"),
     `"use client";
  ${names.map((name) => `import "@/components/ui/warcraftcn/${name}";`).join("\n")}
+ import "@/components/ui/warcraftcn/styles/v2/probe.css";
  import {Button} from "@/components/ui/warcraftcn/button";
  import {Tabs,TabsList,TabsTrigger,TabsContent} from "@/components/ui/warcraftcn/tabs";
  import {triggerScrollToast} from "@/components/ui/warcraftcn/toast";
  import {Toaster} from "sonner";
- export default function Page(){return <Tabs defaultValue="one"><TabsList><TabsTrigger value="one">One</TabsTrigger></TabsList><TabsContent value="one"><Button onClick={()=>triggerScrollToast({message:"Ready"})}>Test</Button></TabsContent><Toaster/></Tabs>}`
+ export default function Page(){return <Tabs defaultValue="one"><TabsList><TabsTrigger value="one">One</TabsTrigger></TabsList><TabsContent value="one"><Button onClick={()=>triggerScrollToast({message:"Ready"})}>Test</Button></TabsContent><Toaster/><div data-probe="human"/></Tabs>}`
   );
   await command(app, "node_modules/.bin/next", "build");
+  assert.deepEqual(
+    await checkConsumer(app, origin, expected, false),
+    localRenders
+  );
   for (const name of names) {
     await install([name]);
   }

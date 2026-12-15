@@ -19,7 +19,7 @@ import ts from "typescript";
 import meta from "../content/docs/components/meta.json" with { type: "json" };
 import pkg from "../package.json" with { type: "json" };
 
-import { artURL, localGraph } from "./art.mjs";
+import { artURL, localGraph, rewriteUrls } from "./art.mjs";
 import shipped from "./shipped-v1.json" with { type: "json" };
 
 const homepage = "https://www.warcraftcn.com";
@@ -158,13 +158,11 @@ function stylesheet(parent, path) {
   });
   const imports = new Set();
   css.walkDecls((decl) => {
-    decl.value = decl.value.replace(
-      /url\(\s*["']?([^"')]+)["']?\s*\)/g,
-      (url, id) =>
-        id.startsWith("data:") ||
-        (path.startsWith("styles/v2/") && artURL.test(id))
-          ? url
-          : asset(entry, join(dirname(path), id), imports)
+    decl.value = rewriteUrls(decl.value, (url, id) =>
+      id.startsWith("data:") ||
+      (path.startsWith("styles/v2/") && artURL.test(id))
+        ? url
+        : asset(entry, join(dirname(path), id), imports)
     );
   });
   for (const file of imports) {
@@ -236,10 +234,12 @@ try {
     stdio: "inherit",
   });
   const out = join(stage, "public/r");
-  for (const name of items.keys()) {
-    registryItemSchema.parse(JSON.parse(read(join(out, `${name}.json`))));
-  }
   localGraph(out, items.keys(), origin);
+  for (const name of items.keys()) {
+    for (const dir of [out, join(out, "local")]) {
+      registryItemSchema.parse(JSON.parse(read(join(dir, `${name}.json`))));
+    }
+  }
   registry.items = names.map((name) => items.get(name));
   const index = `${JSON.stringify(registry, null, 2)}\n`;
   writeFileSync(join(out, "registry.json"), index);
@@ -256,14 +256,14 @@ try {
   const publicDir = process.env.REGISTRY_OUTPUT ?? "public";
   publishLegacyAssets(publicDir);
   const output = join(publicDir, "r");
-  mkdirSync(output, { recursive: true });
-  for (const file of readdirSync(output)) {
-    if (
-      file.endsWith(".json") &&
-      file !== "registry.json" &&
-      !items.has(file.slice(0, -5))
-    ) {
-      rmSync(join(output, file));
+  for (const prefix of ["", "local"]) {
+    const dir = join(output, prefix);
+    mkdirSync(dir, { recursive: true });
+    const current = new Set(readdirSync(join(out, prefix)));
+    for (const file of readdirSync(dir)) {
+      if (file.endsWith(".json") && !current.has(file)) {
+        rmSync(join(dir, file));
+      }
     }
   }
   cpSync(out, output, { recursive: true });

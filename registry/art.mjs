@@ -5,10 +5,21 @@ import { join } from "node:path";
 
 export const artURL =
   /^https:\/\/www\.warcraftcn\.com(\/art\/v2\/(?:human|orc|night-elf|undead)\/[a-z0-9-]+@[12]x\.([a-f0-9]{10})\.webp)$/;
-const urlToken = /url\("([^"]+)"\)/g;
+const urlToken = /\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/gi;
+
+const unconverted = /url\s*\(|https?:|\/\/|\\/i;
+
+export function rewriteUrls(css, replace) {
+  return css.replace(urlToken, (token, double, single, bare) =>
+    replace(token, double ?? single ?? bare)
+  );
+}
 
 export function localPaint(css, root = "public") {
-  const text = css.replace(urlToken, (token, url) => {
+  // Check the generated CSS before embedding. Base64 can itself contain //.
+  const rest = css.replace(urlToken, "");
+  assert(!unconverted.test(rest), "unconverted paint");
+  const text = rewriteUrls(css, (token, url) => {
     const [, path, hash] = artURL.exec(url) ?? [];
     assert(path, token);
     const bytes = readFileSync(join(root, path));
@@ -18,14 +29,13 @@ export function localPaint(css, root = "public") {
     );
     return `url("data:image/webp;base64,${bytes.toString("base64")}")`;
   });
-  assert(!text.includes("https:"), "unconverted paint");
   assert(Buffer.byteLength(text) <= 1.6 * 1024 ** 2, "local art budget");
   return text;
 }
 
 // Keep the same install targets. Redirect every dependency, including
 // composite components, so a local install never pulls a remote art leaf.
-export function localGraph(out, names, origin) {
+export function localGraph(out, names, origin, root = "public") {
   const dir = join(out, "local");
   mkdirSync(dir, { recursive: true });
   for (const name of names) {
@@ -46,7 +56,7 @@ export function localGraph(out, names, origin) {
     );
     for (const asset of entry.files) {
       if (asset.path.includes("/styles/v2/")) {
-        asset.content = localPaint(asset.content);
+        asset.content = localPaint(asset.content, root);
       }
     }
     writeFileSync(join(dir, file), JSON.stringify(entry));
