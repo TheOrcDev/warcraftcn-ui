@@ -62,11 +62,22 @@ export function SiteHeader() {
 }
 
 export async function StarsCount() {
-  const data = await fetch(
-    "https://api.github.com/repos/TheOrcDev/warcraftcn-ui"
-  );
-  const json = await data.json();
-  const stars = json.stargazers_count;
+  let stars: number;
+  try {
+    const data = await fetch(
+      "https://api.github.com/repos/TheOrcDev/warcraftcn-ui"
+    );
+    if (!data.ok) {
+      return null;
+    }
+    const json = await data.json();
+    if (typeof json?.stargazers_count !== "number") {
+      return null;
+    }
+    stars = json.stargazers_count;
+  } catch {
+    return null;
+  }
 
   return (
     <span className="w-4 text-muted-foreground text-xs tabular-nums">
