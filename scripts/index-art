@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate the recipe index after importing a four-race set."""
+from assets.delivery import inventory, render
 import base64
 import csv
 import sys
@@ -60,9 +61,24 @@ with Path("scripts/assets/budgets.csv").open() as table:
                 css.append(f'.wc2-frame[data-recipe][data-tile="{name}"] {{ --wc2-pending:initial; }}')
         outputs[styles / "art" / f"{name}.css"] = "\n".join([*css, "}"])
 outputs[styles / "art.css"] = "\n".join(index)
+parts = inventory()
+v2 = styles / "v2"
+for slug, source in render(parts, races):
+    outputs[v2 / f"{slug}.css"] = source
+for slug, source in render(parts, races, local=True):
+    if len(source.encode()) > 1.6 * 1024**2:
+        raise SystemExit(f"Local budget: {slug}")
+    if "--local" in sys.argv:
+        directory = Path(sys.argv[sys.argv.index("--local") + 1])
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{slug}.css").write_text(source)
+for path in set(v2.glob("*.css")) - outputs.keys():
+    raise SystemExit(f"Remove obsolete generated file {path}")
 for path, source in outputs.items():
-    text = run(["node_modules/.bin/biome", "format", f"--stdin-file-path={path}"],
+    text = source + "\n" if path.parent == v2 else run(["node_modules/.bin/biome", "format", f"--stdin-file-path={path}"],
                input=source, text=True, capture_output=True, check=True).stdout
+    if path.parent == v2 and len(text.encode()) > 10 * 1024:
+        raise SystemExit(f"Remote budget: {path}")
     if "--check" not in sys.argv:
         path.parent.mkdir(exist_ok=True)
         path.write_text(text)

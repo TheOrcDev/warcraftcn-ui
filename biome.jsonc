@@ -12,6 +12,10 @@
   },
   "overrides": [
     {
+      "includes": ["components/ui/warcraftcn/styles/v2/*.css"],
+      "formatter": { "enabled": false }
+    },
+    {
       // Preserve legacy PascalCase filename referenced by content/docs/components/toast.mdx
       // until Phase 2 replaces it with components/ui/warcraftcn/example/toast/.
       "includes": ["components/ui/warcraftcn/example/ToastExample.tsx"],

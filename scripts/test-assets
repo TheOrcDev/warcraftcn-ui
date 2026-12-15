@@ -226,4 +226,5 @@ with TemporaryDirectory() as tmp:
     frame.save(site / "favicon.png")
     (tables / "budgets.csv").write_text("file,width,height,y,x,kib\nfavicon.png,320,144,0,8,64\n")
     rejected(root, "invalid aperture")
+run(["scripts/test-delivery"], check=True)
 print("Matte, transparent RGB, recipe, inset and reference regressions passed")

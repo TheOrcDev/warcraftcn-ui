@@ -1,0 +1,141 @@
+"""One reviewed manifest for both v2 transports. Keep index-art stdlib-only."""
+import base64
+import csv
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ORIGIN = "https://www.warcraftcn.com/art/v2/"
+RACES = ("human", "orc", "night-elf", "undead")
+LIMITS = {"button": (45, 100), "card": (80, 200)}
+PARTS = dict(frame=(16, 40), run=(16, 40), cap=(4, 10), ornament=(4, 10),
+             rhythm=(4, 10), jewel=(1.5, 3), face=(4, 10), fill=(16, 48),
+             glow=(3, 8), shade=(3, 8), plaque=(6, 16), divider=(6, 16))
+CONTROL = dict(frame=(6, 14), cap=(1.5, 3), run=(6, 14))
+MANIFEST = Path("scripts/assets/parts-v2.csv")
+ROOT = Path("public/art/v2")
+
+
+def check(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def inventory():
+    if not MANIFEST.exists():
+        return []
+    with MANIFEST.open() as stream:
+        rows = list(csv.DictReader(stream))
+    for row in rows:
+        for key in ("size", "inset", "anchor", "bleed", "vertical", "files", "master", "sources", "stock"):
+            row[key] = json.loads(row[key])
+        check(row["sources"] and all(re.fullmatch("[0-9a-f]{64}", s) for s in row["sources"]), "source")
+    return rows
+
+
+def location(row, file):
+    name, race = row["id"], row["race"]
+    sha, dpr = file["sha256"], file["dpr"]
+    check(re.fullmatch("[a-z0-9-]+", name) and race in RACES, "invalid part")
+    check(re.fullmatch("[0-9a-f]{64}", sha) and dpr in (1, 2), "invalid hash or DPR")
+    return f"{race}/{name}@{dpr}x.{sha[:10]}.webp"
+
+
+def render(rows, races, local=False):
+    totals, library = Counter(), Counter()
+    races = {k:v.replace('"', "").replace(", ", ",") for k,v in races.items()}
+    groups = defaultdict(lambda: defaultdict(list))
+    slices = defaultdict(lambda: defaultdict(dict))
+    seen = set()
+    for row in rows:
+        slug, race, name = row["component"], row["race"], row["id"]
+        check(slug in LIMITS and (slug, race, name) not in seen, "unknown or duplicate part")
+        seen.add((slug, race, name))
+        kind = row["kind"]
+        caps = PARTS[kind]
+        if row["class"] in {"micro", "control"}:
+            caps = CONTROL.get(kind, caps)
+        urls = []
+        check([f["dpr"] for f in row["files"]] == [1, 2], "expected 1x and 2x")
+        for i, file in enumerate(row["files"]):
+            path = location(row, file)
+            data = (ROOT / path).read_bytes()
+            check(hashlib.sha256(data).hexdigest() == file["sha256"], path)
+            check(file.get("kib") == caps[i], f"wrong cap {path}")
+            check(len(data) == file["bytes"] <= caps[i]*1024, f"part budget {path}")
+            totals[slug, race, i] += len(data)
+            check(totals[slug, race, i] <= LIMITS[slug][i]*1024, f"{slug} budget {race}")
+            if i:
+                library[race] += len(data)
+                check(library[race] <= 4*1024**2, f"library budget {race}")
+            url = ORIGIN + path
+            if local:
+                url = "data:image/webp;base64," + base64.b64encode(data).decode()
+            urls.append(f'url("{url}")')
+        var = "--wc2-" + name
+        base = groups[slug][race, 1]
+        if row.get("inset"):
+            x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
+            check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
+            # Percent slices on image-set lose edges at 2x in Firefox and WebKit.
+            base.append(f"{var}:{urls[0]};")
+            slices[slug][var][race] = row["slice"]
+            groups[slug][race, 2].append(f"{var}:{urls[1]};")
+        else:
+            # Tailwind parses the second density as a path without the space after the comma.
+            base.append(f"{var}:image-set({urls[0]} 1x, {urls[1]} 2x);")
+    for slug, group in groups.items():
+        chunks = []
+        common = []
+        for var, values in slices[slug].items():
+            if len(set(values.values())) == 1:
+                if next(iter(values.values())) == "25% 25%" and var in {"--wc2-key-frame", "--wc2-key-face-rest", "--wc2-key-glow", "--wc2-keep-shade", "--wc2-keep-frame"}:
+                    continue
+                common.append(f"{var}-slice:{next(iter(values.values()))};")
+            else:
+                for race, value in values.items():
+                    group[race, 1].append(f"{var}-slice:{value};")
+        if common:
+            chunks.append(":where(.wc2,[data-wc2-race]){" + "".join(common) + "}")
+        for density in (1, 2):
+            css = "".join(f'{selector}{{{"".join(group[race, density])}}}'
+                          for race, selector in races.items() if (race, density) in group)
+            if density == 2 and css:
+                css = "@media(min-resolution:1.5dppx){" + css + "}"
+            chunks.append(css)
+        yield slug, "@layer components.wc2-recipes{" + "".join(chunks) + "}"
+
+
+def audit(rows):
+    from PIL import Image
+    for row in rows:
+        for file in row["files"]:
+            path = ROOT / location(row, file)
+            with Image.open(path) as image:
+                image.load()
+                check(image.format == "WEBP", path)
+                check(image.size == tuple(n*file["dpr"] for n in row["size"]), path)
+                if row["kind"] in {"glow", "shade", "fill", "face"}:
+                    check("A" not in image.getbands(), f"expected opaque {path}")
+    # Once the registry has been built, verify the installed offline leaves
+    # independently of the generator, including both DPRs and every race.
+    directory = Path("public/r/local")
+    if directory.exists():
+        for slug in {row["component"] for row in rows}:
+            leaf = directory / f"style-v2-{slug}.json"
+            css = json.loads(leaf.read_text())["files"][0]["content"]
+            check("https:" not in css and len(css.encode()) <= 1.6*1024**2, leaf)
+            payloads = re.findall(r'data:image/webp;base64,([^"]+)', css)
+            actual = Counter(hashlib.sha256(base64.b64decode(v, validate=True)).hexdigest()
+                             for v in payloads)
+            expected = Counter(f["sha256"] for row in rows if row["component"] == slug
+                               for f in row["files"])
+            check(actual == expected, f"offline hash mismatch {leaf}")
+    # Historical URLs remain valid even after their manifest entries retire.
+    for path in ROOT.rglob("*"):
+        if path.is_file():
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+            check(path.parent.parent == ROOT and path.parent.name in RACES and
+                  re.fullmatch(rf"[a-z0-9-]+@[12]x\.{sha}\.webp", path.name), path)
