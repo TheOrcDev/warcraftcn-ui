@@ -1,0 +1,108 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
+# ///
+"""Ingest the private batch-1 keyed originals. All coordinates are source pixels."""
+
+import argparse
+import csv
+import hashlib
+import json
+from io import BytesIO
+from pathlib import Path
+
+import numpy as np
+from assets.frames import assemble, audit_frame, export, require
+from PIL import Image, features
+from scipy.ndimage import binary_propagation
+
+
+def matte(image, key):
+    # Sample actual JPEG chroma, including the yellow key’s nonzero blue floor.
+    rgb = np.asarray(image, dtype=np.float32)
+    high, low = (1, 2) if key == "ffff00" else (2, 1)
+    screen = np.median(rgb[300:450, 480:864], axis=(0, 1))
+    require(screen[low] < 20 and min(screen[0], screen[high]) > 220, "wrong key")
+    cast = np.minimum(rgb[:, :, 0], rgb[:, :, high]) - rgb[:, :, low]
+    strength = cast / (min(screen[0], screen[high]) - screen[low])
+    # Seed exterior, opening and isolated key holes. Unmix only connected spill.
+    connected = binary_propagation(strength > .90, mask=strength > .055)
+    alpha = np.where(connected, np.clip(1 - strength, 0, 1), 1)
+    alpha[alpha < .045] = 0
+    alpha = alpha[:, :, None]
+    clean = screen + (rgb - screen) / np.maximum(alpha, .001)
+    clean[alpha[:, :, 0] == 0] = 0
+    rgba = np.concatenate((clean.clip(0, 255), alpha * 255), axis=2)
+    return Image.fromarray(np.rint(rgba).astype("uint8")), screen.tolist()
+
+
+def crops(row):
+    x, y, right, bottom = map(int, row["outer"].split())
+    w, h = int(row["corner_width"]), int(row["corner_height"])
+    parts = {v + u: [left, top, w, h]
+             for v, top in (("U", y), ("B", bottom - h))
+             for u, left in (("L", x), ("R", right - w))}
+    for edge in ("top", "left", "bottom", "right"):
+        x, y, r, b = map(int, row[edge].split())
+        parts[edge[0].upper()] = [x, y, r - x, b - y]
+    return parts
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("batch", type=Path)
+parser.add_argument("work", type=Path)
+args = parser.parse_args()
+require(not args.work.resolve().is_relative_to(Path.cwd()), "keep private files outside repo")
+roles = {
+    "key": ("Action", ["button", "toggle", "select"]),
+    "well": ("Field", ["textarea", "input", "skeleton", "native-select"]),
+    "panel": ("Surface", ["tabs", "accordion", "dropdown-menu", "toggle-group", "button-group",
+                         "alert", "popover", "collapsible", "select", "table", "sheet"]),
+    "tab": ("Action", ["tabs"]),
+}
+tables = Path(__file__).parent / "assets"
+with (tables / "budgets.csv").open() as f:
+    budgets = {row["file"]: row for row in csv.DictReader(f)}
+with (tables / "batch1.csv").open() as f:
+    rows = list(csv.DictReader(f))
+for row in rows:
+    race, name = row["race"], row["id"]
+    folder = args.work / race
+    folder.mkdir(parents=True, exist_ok=True)
+    master = args.batch / race / (name + ".jpg")
+    require(digest(master.read_bytes()) == row["jpeg_sha256"], f"changed original: {master}")
+    with (master.parent / "manifest.csv").open() as f:
+        record = next(item for item in csv.DictReader(f) if item["file"] == master.name)
+    require(record["key_colour"].lower().endswith("#" + row["key"]), "key mismatch")
+    prompts = (master.parent / "PROMPTS.md").read_text()
+    prompt = prompts.split(f"## {master.name} (")[1].split("\n## ")[0]
+    output = name + ".webp"
+    contract = budgets[output]
+    size = int(contract["width"]), int(contract["height"])
+    inset = int(contract["y"]), int(contract["x"])
+    with Image.open(master) as image:
+        require(image.size == (1344, 756) and image.format == "JPEG", str(master))
+        rgba, screen = matte(image.convert("RGB"), row["key"])
+    rgba.save(folder / (name + ".png"))
+    frame = assemble(rgba, size, inset, crops(row), robust=True)
+    audit_frame(frame, inset)
+    encoded = export(frame, "WEBP", int(contract["kib"]))
+    with Image.open(BytesIO(encoded)) as decoded:
+        audit_frame(decoded, inset)
+    require(digest(encoded) == row["webp_sha256"], f"output drift: {race}/{output}")
+    (folder / output).write_bytes(encoded)
+    state, consumers = roles[name]
+    receipt = dict(
+        version=1, recipe=row, crops=crops(row), screen=screen, contract=contract,
+        seed=.90, spill=.055, noise=.045, state=state, consumers=consumers,
+        model="gemini-nano-banana-3", source=record, prompt=prompt, webp=features.version("webp"),
+        pillow=Image.__version__, quality=82, bytes=len(encoded),
+        scripts={p.name: digest(p.read_bytes()) for p in (Path(__file__), tables / "frames.py")},
+    )
+    (folder / f"{name}.receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print(f"{race}/{output} {len(encoded)} bytes")

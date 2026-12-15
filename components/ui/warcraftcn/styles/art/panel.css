@@ -1,9 +1,13 @@
+@import "./human-panel.css";
+@import "./orc-panel.css";
+@import "./night-elf-panel.css";
+@import "./undead-panel.css";
 @layer components {
   .wc2-frame[data-recipe="panel"] {
     --wc2-y: 8px;
     --wc2-x: 8px;
     --wc2-slice: 32 32;
     --wc2-image: var(--wc2-art-panel, none);
-    --wc2-pending: initial;
+    --wc2-pending: none;
   }
 }

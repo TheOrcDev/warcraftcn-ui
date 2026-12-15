@@ -42,3 +42,27 @@ Import `./styles/recipes.css` and only the IDs used, e.g. `./styles/art/key.css`
 ```
 
 Use field wrappers around native editors, choice with a painted .wc2-mark, surface with optional data-selectable, base for static parts and host with data-feedback (hover, press, selected or disabled) mirrored from its controller. Keep native state, activation guards, error text and forced-color indicators in the component.
+
+## Batch 1 frames
+
+Run from the repo root, with the original race folders and delivery metadata intact.
+The second argument is a private working directory outside the checkout.
+
+```sh
+scripts/ingest-frames ~/projects/warcraftcn-art/phase1-batch1 ~/projects/warcraftcn-art/work-v1
+scripts/index-art --check
+pnpm assets:check
+```
+
+`batch1.csv` pins the source and output SHA-256 values. Coordinates are left, top,
+right and bottom with exclusive ends. Anchor the four corner rectangles inside
+`outer` at the recorded width and height. Sample each straight independently,
+using a median across its length to keep local hardware out of the repeating
+profile. The Undead Well runs lie between the bands. The Undead Panel's chain
+is inside UR. Human and Undead Tab top stock comes from the centre plate.
+
+The processor samples JPEG key chroma, follows connected spill and recovers
+straight alpha before the linear-light resize. It writes the full-size matte,
+private receipt and verified WebP per image. Keep the originals and job records
+out of git. After reviewing replacements, update both hashes and copy only
+the approved WebPs to the library. Rebuild the CSS with `scripts/index-art`.

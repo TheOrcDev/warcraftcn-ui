@@ -23,6 +23,9 @@ assets = library / "assets"
 site = Path("public/site")
 races = {"human", "orc", "night-elf", "undead"}
 tiles = {"enamel", "grain", "stone", "paper"}
+with (Path(__file__).parent / "assets/batch1.csv").open() as sources:
+    frames = {assets / row["race"] / (row["id"] + ".webp"): row
+              for row in csv.DictReader(sources)}
 
 
 def table(name):
@@ -70,7 +73,7 @@ def audit_export(path, image, contract):
     red, green, blue, alpha = pixels.astype(np.int16).transpose(2, 0, 1)
     if path.name == "social.png":
         return  # White type is intentional.
-    yellow = path.parent.name == "night-elf"
+    yellow = frames.get(path, {}).get("key") == "ffff00"
     other, low = (green, blue) if yellow else (blue, green)
     cast = np.minimum(red, other) - low
     fringe = (alpha >= 16) & (alpha < 255) & (cast >= 64) & (abs(red - other) < 48)
@@ -183,6 +186,8 @@ for path in sorted(files):
             require((assets / race / path.name).is_file(), f"missing {race}/{path.name}")
     try:
         audit_export(path, image, budgets[Path(path.name)])
+        if path in frames:
+            require(sha == frames[path]["webp_sha256"], "changed frame hash")
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")
