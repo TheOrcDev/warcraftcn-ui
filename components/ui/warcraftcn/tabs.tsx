@@ -22,13 +22,6 @@ type TabsProps = ComponentPropsWithoutRef<typeof TabsPrimitiveRoot> & {
   faction?: "default" | "orc" | "elf" | "night-elf" | "human" | "undead";
 };
 
-function race(faction: TabsProps["faction"]) {
-  if (faction === "default") {
-    return;
-  }
-  return faction === "elf" ? "night-elf" : faction;
-}
-
 const Tabs = forwardRef<ComponentRef<typeof TabsPrimitiveRoot>, TabsProps>(
   ({ className, faction = "default", ...props }, ref) => (
     <TabsPrimitiveRoot
@@ -36,7 +29,7 @@ const Tabs = forwardRef<ComponentRef<typeof TabsPrimitiveRoot>, TabsProps>(
         "wc2 wc2-tabs flex w-full min-w-0 max-w-full flex-col data-[orientation=vertical]:flex-row",
         className
       )}
-      data-wc2-race={race(faction)}
+      data-wc2-race={faction === "default" ? undefined : faction}
       ref={ref}
       {...props}
     />
@@ -88,7 +81,7 @@ type TabsTriggerProps = ComponentPropsWithoutRef<typeof TabsPrimitiveTrigger>;
 const TabsTrigger = forwardRef<
   ComponentRef<typeof TabsPrimitiveTrigger>,
   TabsTriggerProps
->(({ className, children, disabled = false, ...props }, ref) => (
+>(({ className, children, disabled = false, onFocus, ...props }, ref) => (
   <TabsPrimitiveTrigger
     aria-disabled={disabled}
     className={cn(triggerVariants({ disabled }), className)}
@@ -96,6 +89,10 @@ const TabsTrigger = forwardRef<
     data-rule="action"
     data-tile="enamel"
     disabled={disabled}
+    onFocus={(event) => {
+      onFocus?.(event);
+      event.currentTarget.scrollIntoView({ block: "nearest" });
+    }}
     ref={ref}
     {...props}
   >
