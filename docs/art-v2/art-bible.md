@@ -78,9 +78,9 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 | State | Rim glow (painted, additive) | Jewel or accent | Face |
 | --- | --- | --- | --- |
 | Rest | On at 35% | Dim, lit from within | Rest face |
-| Hover (fine pointer) | 70% | Lit | Rest face, unchanged, plus the painted **belly glow** (a soft elliptical cloud of race light over the face centre) fading in to 100% |
+| Hover (fine pointer) | 70% | Lit | Rest face, unchanged, plus the painted **belly glow** (a soft elliptical cloud of race light over the face centre) fading in to 12% |
 | Pressed | 55% | Lit | Pressed face (painted 35–45% darker, top-left cushion turned into a sunken trench), label and face down 1.5 px, frame fixed |
-| Selected, active or armed | 100% (plus Spark when armed) | Fully lit | No separate face: the rest face plus the belly glow at 60%, the rim glow at 100%, the lit jewel and a white label. A painted selected face is added only if the gate finds this composition too weak |
+| Selected, active or armed | 100% (plus Spark when armed) | Fully lit | Use the rest face with the belly glow at 28%, the rim glow at 100%, the lit jewel and a white label. A painted selected face is added only if the gate finds this composition too weak |
 | Disabled | Off | Unlit, cold | Disabled face, flat charcoal. Small controls (Checkbox, Radio, tick) turn their trim to pewter `#8C9096`. Buttons and Tabs dim their trim. The pilot decides whether they go fully pewter |
 | Invalid (fields) | Race warning rim at 80% (§4 per race) | n/a | Rest |
 | Focus-visible | Unchanged. The system 2 px focus outline sits above all art | — | — |
