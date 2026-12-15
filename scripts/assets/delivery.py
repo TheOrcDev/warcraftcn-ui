@@ -61,12 +61,12 @@ def location(row, file):
 def face_settings(mode):
     # At 166px the two 6px insets and two 44px ends leave half of the 132px plank.
     if mode == "stretch":
-        minimum, limit, height, container = "166px", "520px", "32px", "wc2-plank / inline-size"
-    else:
-        minimum, limit, height, container = "116px", "100%", "auto", "none"
-    return (f"--wc2-key-face-centre:{mode};--wc2-key-face-min:{minimum};"
-            f"--wc2-key-face-limit:{limit};--wc2-key-face-height:{height};"
-            f"--wc2-key-face-container:{container};")
+        return ('--wc2-key-face-preferred:166px;--wc2-key-face-spacer:"";'
+                '--wc2-key-face-limit:520px;--wc2-key-face-container:wc2-plank / inline-size;'
+                '--wc2-key-face-layout:0 20% fill / 0 44px stretch repeat;')
+    return ("--wc2-key-face-preferred:116px;--wc2-key-face-spacer:none;"
+            "--wc2-key-face-limit:100%;--wc2-key-face-container:none;"
+            "--wc2-key-face-layout:initial;")
 
 
 def render(rows, races, local=False):

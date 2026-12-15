@@ -127,11 +127,8 @@
       :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
     ) {
     --wc2-bleed: var(--wc2-crest-bleed, 8px);
-    min-inline-size: min(100%, var(--wc2-key-face-min, 116px));
+    min-inline-size: min(100%, 116px);
     cursor: pointer;
-    &.wc2-frame[data-recipe] {
-      max-inline-size: min(100%, var(--wc2-key-face-limit, 100%));
-    }
 
     &[data-recipe="crest"] {
       min-height: 44px;

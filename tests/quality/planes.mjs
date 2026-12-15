@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { chromium, firefox, webkit } from "playwright-core";
 import sharp from "sharp";
 
-const css = ["core", "recipes", "planes"]
+const css = ["core", "recipes", "planes", "button"]
   .map((name) =>
     readFileSync(`components/ui/warcraftcn/styles/${name}.css`, "utf8").replace(
       /^@import.*$/gm,
@@ -36,6 +37,78 @@ for (const dpr of [1, 2]) {
     await sharp(pixels, { raw }).webp({ lossless: true }).toBuffer()
   );
 }
+// Exercise the actual manifest settings before the Orc kit is public.
+const plank = execFileSync(
+  "python3",
+  [
+    "-c",
+    "from scripts.assets.delivery import face_settings; print(face_settings('stretch'))",
+  ],
+  { encoding: "utf8" }
+);
+
+async function checkPlank(page, dpr) {
+  const tile = await sharp("components/ui/warcraftcn/assets/orc/stone.webp")
+    .resize(220 * dpr, 32 * dpr, { fit: "fill" })
+    .removeAlpha()
+    .png()
+    .toBuffer();
+  const button = (
+    text
+  ) => `<button class="wc2-frame wc2-button" data-art="v2" data-tile="enamel" data-recipe="key" data-class="control">
+    <span class="wc2-face"></span><span class="wc2-label">${text}</span></button>`;
+  await page.setContent(`<style>${css}
+    button{box-sizing:border-box;--wc2-key-face-rest:url(data:image/png;base64,${tile.toString("base64")})}
+    .plank{${plank}}
+    .plank button::before{border-image-outset:6px}
+    section{display:flex;flex-wrap:nowrap;gap:8px;width:380px}
+    article{width:200px} article button{width:100%}
+    </style>
+    <main>${button("Forge")}<section>${button("Forge").repeat(3)}</section>
+    <article>${button("Requisition lumber for the northern keep")}</article></main>`);
+  const first = page.locator("main > button");
+  const row = page.locator("section");
+  for (const mode of ["human", "plank"]) {
+    await page.locator("main").evaluate((el, name) => {
+      el.className = name;
+    }, mode);
+    assert.equal(
+      (await first.boundingBox()).width,
+      mode === "human" ? 116 : 166
+    );
+    assert.equal(await row.evaluate((el) => el.scrollWidth), 380);
+    const widths = await row
+      .locator("button")
+      .evaluateAll((items) => items.map((b) => b.offsetWidth));
+    assert.deepEqual(
+      widths,
+      mode === "human" ? [116, 116, 116] : [121, 121, 121]
+    );
+  }
+  // Inspect the paint behind a wrapped label, including the native-width crop.
+  await page.addStyleTag({ content: "article .wc2-label {visibility:hidden}" });
+  for (const width of [200, 116]) {
+    await page.locator("article").evaluate((el, w) => {
+      el.style.width = `${w}px`;
+    }, width);
+    const face = page.locator("article .wc2-face");
+    const box = await face.boundingBox();
+    assert.ok(box.height >= 50);
+    assert.equal(
+      box.height,
+      (await page.locator("article button").boundingBox()).height - 12
+    );
+    const { data, info } = await sharp(await face.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const stride = info.width * info.channels;
+    const line = (y) => data.subarray(y * stride, (y + 1) * stride);
+    assert.notDeepEqual(line(3 * dpr), line(12 * dpr));
+    assert.deepEqual(line(3 * dpr), line(35 * dpr));
+  }
+}
+
 async function check(engine, dpr) {
   const executablePath = engine === webkit ? process.env.WEBKIT_BIN : undefined;
   const browser = await engine.launch({ executablePath });
@@ -162,6 +235,7 @@ async function check(engine, dpr) {
         belly
       );
     }
+    await checkPlank(page, dpr);
     console.log(engine.name(), dpr, "passed");
   } finally {
     await browser.close();

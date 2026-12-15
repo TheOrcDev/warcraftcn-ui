@@ -156,11 +156,11 @@ with TemporaryDirectory() as tmp:
         return dict(pair.split(":") for pair in face_settings(mode).rstrip(";").split(";"))
     props = settings(plank["centre"])
     end = plank["inset"][0]
-    minimum = int(props["--wc2-key-face-min"].removesuffix("px"))
-    assert minimum - 2*(6 + end) == (plank["size"][0] - 2*end)/2
+    preferred = int(props["--wc2-key-face-preferred"].removesuffix("px"))
+    assert preferred - 2*(6 + end) == (plank["size"][0] - 2*end)/2
     assert props["--wc2-key-face-limit"] == "520px"
     assert props["--wc2-key-face-container"] == "wc2-plank / inline-size"
-    assert settings("repeat")["--wc2-key-face-min"] == "116px"
+    assert settings("repeat")["--wc2-key-face-preferred"] == "116px"
     assert settings("repeat")["--wc2-key-face-container"] == "none"
     for bad in [dict(plank, race="human"), dict(plank, id="other"), dict(plank, kind="plaque"),
                 dict(plank, vertical=True), dict(plank, size=[110,32]), dict(plank, inset=[22,8])]:
