@@ -71,7 +71,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 - On light fills (Paper), text switches to the plan's light-surface colours: ink `#281C12` for body and dark gold `#774100` for headings. They get their own contrast check against the darkest pixels of the fill (pipeline §7.1). Paper never carries light text.
 - Each race tints shadows, not text. Text colours are the same in all four kits, so the API and a11y contracts don't change.
 - Text contrast is measured against the 95th-percentile lightest pixel of the actual fill in the text zone: ≥ 4.5:1 for body and ≥ 3:1 for large text. A fill that fails gets darker in the painting. Never add a CSS scrim.
-- Labels get a 1 px dark text shadow `rgba(0,0,0,.65)`. That is typography, not drawn art.
+- Labels get **no CSS text shadow** (the no-CSS-shadows rule). Contrast comes from the painted face or fill and the label colour, measured by the label-zone and text-zone checks (pipeline §7.1).
 
 ### 3.5 Glow model (all races)
 

@@ -249,7 +249,10 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
       position: absolute; z-index: -1;
       inset: calc(var(--wc2-rhythm-offset) * -1) var(--wc2-cap-w) auto;   /* top edge, between caps */
       block-size: var(--wc2-rhythm-h);
-      background: var(--wc2-rhythm-img) 0 0 / var(--wc2-rhythm-w) var(--wc2-rhythm-h) space no-repeat;
+      /* Zero copies below two pieces plus the gap: the width rounds down to 0, so nothing paints. */
+      --wc2-rhythm-pair: calc(2 * var(--wc2-rhythm-w) + var(--wc2-rhythm-gap));
+      background: var(--wc2-rhythm-img) 0 0 space no-repeat;
+      background-size: min(var(--wc2-rhythm-w), round(down, 100%, var(--wc2-rhythm-pair))) var(--wc2-rhythm-h);
     }
   }
 }
@@ -257,7 +260,8 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
 
 Rules:
 - **Order:** face (−3) < runs (−2) < glow, rhythm pieces and caps (−1, in DOM order) < content. `isolation: isolate` keeps `multiply` and `plus-lighter` inside the component.
-- **Rhythm pieces:** one `.wc2-rhythm` span per edge that carries them (usually top and bottom, or only top for Night Elf moss). Use `space` on the run axis and `no-repeat` across it. `space` still paints and clips one copy when even a single copy doesn't fit, so short runs suppress the layer explicitly: a container query hides `.wc2-rhythm` when the run between the caps is shorter than two pieces plus one gap (`--wc2-rhythm-min`). Never rely on `space` to hide it.
+- **Rhythm pieces:** one `.wc2-rhythm` span per edge that carries them (usually top and bottom, or only top for Night Elf moss). Use `space` on the run axis and `no-repeat` across it. `space` still paints and clips one copy when even a single copy doesn't fit, so short runs suppress the layer explicitly. `background-size` uses `round(down, 100%, var(--wc2-rhythm-pair))`, so the piece size computes to zero, and no copy paints, whenever the run between the caps is shorter than two pieces plus the gap. Not a container query: that breaks intrinsic sizing of controls. Lane B (Astra) verified this in Chromium, Firefox and WebKit. Never rely on `space` alone to hide it.
+- **Labels:** no CSS `text-shadow` on the Button label (or any label), per the no-CSS-shadows rule. Contrast comes from the painted face and the label colour, checked by the label-zone row in §7.1.
 - **Hover:** `.wc2-face::after` holds the painted belly glow (black plate, `plus-lighter`) and fades from 0 to 1. The face texture itself doesn't change on hover.
 - **Crispness:** caps and ornaments render at integer CSS sizes equal to encoded size ÷ DPR, at integer offsets. Never transform the frame, caps or ornaments. Press moves only `.wc2-face` and `.wc2-label` (1.5 px).
 - **Bleed:** components with overhanging ornaments declare `--wc2-bleed`. Docs examples reserve it as margin, and the component never clips it (`overflow: visible`).
