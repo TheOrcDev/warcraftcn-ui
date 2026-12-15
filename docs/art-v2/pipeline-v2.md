@@ -58,7 +58,7 @@ Rules:
 - **Model:** Nano Banana 3 only, through the Image Gen Coordinator's wrapper (`tools/agy-nb3.sh` with the `nb3check` model gate). Any non-NB3 result is rejected.
 - **Native output on the current route:** **1K**: 1344×756 at 16:9 and 1024×1024 at 1:1 (measured in `phase1-batch1/*/manifest.csv`). The agy tool exposes aspect ratio and reference images only: no size and no seed.
 - **Highest native NB3 output:** NB3 renders natively at **2K**. The image-gen notes record 300 native-2K images a day on Flow (Ultra), and the parked Vertex route accepts `--size 2K` (`tools/nb3-api.sh`). NB3 is priced at 4K on Vertex, but the wrapper refuses it, and Flow's 4K and 8K downloads are **upscales**, which this pipeline forbids. Flow image work is **paused** and the Vertex route is **parked** until OrcDev reopens them.
-- **Decision:** v2 is designed to reach full quality at **1K**. The gain comes from asking for **one part per image**, not from more pixels. A 1K 2×2 corner sheet gives each cap about 400 source px, enough for a 64 CSS px cap at 4× (256 px) with 1.6× headroom. A 16:9 run sheet gives 1344 px of run per profile. Native 2K is optional. Use it only for Hero fills and the home vista, if OrcDev reopens a 2K route. Never upscale.
+- **Decided (15 December 2026):** stay on native **1K**, one part per image, no upscales. 2K is not needed. The gain comes from asking for **one part per image**, not from more pixels. A 1K 2×2 corner sheet gives each cap about 400 source px, enough for a 64 CSS px cap at 4× (256 px) with 1.6× headroom. A 16:9 run sheet gives 1344 px of run per profile.
 
 ### 3.2 Canvas layouts (one part family per image)
 
@@ -68,7 +68,7 @@ Rules:
 | Corner caps (Panel and up) | 1:1 | 2×2 grid, one cap per quarter, in its own corner orientation | ≈ 400 px per cap |
 | Runs, horizontal | 16:9 (21:9 if the route accepts it) | Two runs (lit top and shadowed bottom), full bleed left to right | 1344 px long, band about 120–180 px thick |
 | Runs, vertical | 9:16 | Two runs (lit left and shadowed right), full bleed top to bottom | 1344 px long |
-| Fill | 1:1 | One swatch, 85% of the canvas, key padding | ≈ 870 px clean square → 512 px tile at 2× (Surface) |
+| Fill | 1:1 | One swatch, about 94% of the canvas, a thin even key border | ≈ 960 px swatch → native master of about 900 px (≈ 3.5× a 256 CSS tile) with healing bleed. Below 2× (512 px clean) is rejected |
 | Face | 16:9 | One plate, 90% of width | Stretched, so density only needs to cover the 9-slice edges |
 | Inner shade | 16:9 | One soft shadow ring on white | Low-frequency |
 | Glow and spark | 16:9 / 1:1 | One rim ring, one belly cloud (hover) or one glint, on pure black | Low-frequency |
@@ -125,7 +125,7 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 
 ### 4.3 Scale targets
 
-- **Masters:** 4× CSS. Every master dimension is a multiple of 4.
+- **Masters:** 4× CSS where the source allows, never upscaled. A part whose clean native crop falls between 2× and 4× CSS keeps its native master (Surface fills usually land at about 3.5×). Below 2× is rejected and re-shot. Every master dimension is a multiple of 4.
 - **Shipped:** **1× and 2×**, each downsampled once from the master (premultiplied alpha, linear light, Lanczos-3), then straight alpha restored and edges snapped to integers. 1× gets an optional light unsharp mask (radius 0.5 px, amount 0.3) if it passes the ringing check. 3× screens use 2×, which looks acceptable at that density. Add 3× only for ornaments ≤ 64 CSS px if the pilot shows softness.
 - **Slices:** `border-image-slice` uses **percentages** so the same CSS serves both densities. The pilot must verify this in Chromium, Firefox and WebKit with `image-set()`.
 
@@ -142,7 +142,7 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 
 ### 5.1 Remote image URLs (Q6): evaluation
 
-OrcDev chose remote image URLs (Q6). That reverses the plan's "Never rely on a remote image", which existed mainly because base64 data URLs couldn't carry four races at quality: v2 is about 5–10× heavier than batch 1. Remote URLs are the right default for v2.
+**Decided (15 December 2026):** remote hashed URLs are the default (OrcDev's Q6), plus a local data-URL variant for strict CSP or offline use. This reverses the plan's "Never rely on a remote image", which existed mainly because base64 data URLs couldn't carry four races at quality: v2 is about 5–10× heavier than batch 1. §9.2 has the replacement plan text.
 
 | For | Against, and the mitigation |
 | --- | --- |
@@ -158,9 +158,9 @@ OrcDev chose remote image URLs (Q6). That reverses the plan's "Never rely on a r
 - **Local flavour:** `@warcraftcn/local/<slug>` emits the same CSS with data URLs (both DPRs) for CSP-strict or offline consumers. It is heavier and capped separately (§5.2). Reuse the existing base64 transport and decoded-hash check.
 - **Contract changes:** `check-assets` accepts exactly the canonical `/art/v2/` pattern and rejects every other remote URL. The consumer test "block external runtime requests" allows the art origin in remote mode and blocks all external requests in local mode.
 
-### 5.2 Budget proposal (replaces the 850 KiB per-component install budget)
+### 5.2 Budget (replaces the 850 KiB per-component install budget)
 
-Numbers are per race. The probe's Orc Surface frame (462×244 at 2×, q 88) was 26.4 KiB. Estimates below scale from it and get frozen after the pilot measures them.
+**Decided (15 December 2026):** per-race budgets replace the 850 KiB cap (Button ≤ 100 KiB and Card ≤ 200 KiB at 2×). All numbers are frozen after the Human pilot measures them. Numbers are per race. The probe's Orc Surface frame (462×244 at 2×, q 88) was 26.4 KiB. The estimates below scale from it.
 
 | Part class | 2× file cap | 1× file cap |
 | --- | --- | --- |
@@ -257,7 +257,7 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
 
 Rules:
 - **Order:** face (−3) < runs (−2) < glow, rhythm pieces and caps (−1, in DOM order) < content. `isolation: isolate` keeps `multiply` and `plus-lighter` inside the component.
-- **Rhythm pieces:** one `.wc2-rhythm` span per edge that carries them (usually top and bottom, or only top for Night Elf moss). Use `space` on the run axis and `no-repeat` across it. A component narrower than two pieces shows none, which is correct.
+- **Rhythm pieces:** one `.wc2-rhythm` span per edge that carries them (usually top and bottom, or only top for Night Elf moss). Use `space` on the run axis and `no-repeat` across it. `space` still paints and clips one copy when even a single copy doesn't fit, so short runs suppress the layer explicitly: a container query hides `.wc2-rhythm` when the run between the caps is shorter than two pieces plus one gap (`--wc2-rhythm-min`). Never rely on `space` to hide it.
 - **Hover:** `.wc2-face::after` holds the painted belly glow (black plate, `plus-lighter`) and fades from 0 to 1. The face texture itself doesn't change on hover.
 - **Crispness:** caps and ornaments render at integer CSS sizes equal to encoded size ÷ DPR, at integer offsets. Never transform the frame, caps or ornaments. Press moves only `.wc2-face` and `.wc2-label` (1.5 px).
 - **Bleed:** components with overhanging ornaments declare `--wc2-bleed`. Docs examples reserve it as margin, and the component never clips it (`overflow: visible`).
@@ -278,7 +278,8 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Halo | Hue-ring test (§4.1) finds 0 key-hue pixels. CIEDE2000 between the 2 px rim and the interior over black, grey and white ≤ 6 on average | Any key pixel, or ΔE > 6 |
 | Seams | Run wrap and 3×3 fill mosaic: mean RGB jump at the seam ≤ 3/255 above the neighbouring mean, and seam gradient ≤ 1.5 × the mean | Above |
 | Repetition | Fill autocorrelation secondary peak ≤ 0.35, and no feature > 12% contrast in the text zone | Above |
-| Text zone | Fill mean luminance ≤ 18%, 5th–95th percentile spread ≤ 10 points, RMS contrast ≤ 0.10. Body text contrast ≥ 4.5:1 against the 95th-percentile lightest pixel | Above or below |
+| Text zone, dark fills (Stone, faces) | Fill mean luminance ≤ 18%, 5th–95th percentile spread ≤ 10 points, RMS contrast ≤ 0.10. Light text (`#F3F4F6`, gold `#FFCC00`) ≥ 4.5:1 against the 95th-percentile **lightest** pixel | Above or below |
+| Text zone, light fills (Paper) | Fill mean luminance ≥ 70%, p5–p95 spread ≤ 10 points, RMS contrast ≤ 0.10. Dark ink `#281C12` body and dark gold `#774100` headings ≥ 4.5:1 against the 5th-percentile **darkest** pixel | Above or below |
 | Runs | No discrete hardware (silhouette bumps in the alpha profile along the run) | Any |
 | Light | Mean L* of the upper and left outer rims ≥ 1.2 × lower and right | Under |
 | Highlights | ≤ 2% of pixels with L* > 92, no clipped 2×2 white plateaus (existing check) | Over |
@@ -303,15 +304,15 @@ Each axis is scored 1–5:
 **Fix and recheck:** one numeric miss within 10% of its limit, or one axis at 3 with a concrete fix named.
 **Fail (re-brief or re-shoot):** any axis ≤ 2, two or more axes at 3, any halo or seam fail, or a failed grayscale identity test.
 
-No integration into `rebuild/next` before a kit passes. OrcDev signs off the pilot kit after it passes the gate.
+No integration into `rebuild/next` before a kit passes. There is no separate owner sign-off for the pilot (decided 15 December 2026). OrcDev reviews the finished kits from the links.
 
 ## 8. Pilot
 
 **Goal:** prove v2 quality with the smallest real set. That is **Button (Key, with Crest shoulders) and Card (Keep, Stone and Paper)** for one full race, then the other three.
 
-**First race:** **Human** (recommended). It is the default and fallback kit, shown first on the site and docs, and its concept is the most Classic. Orc is the alternative if OrcDev wants the hardest silhouette first. Then Orc, Night Elf and Undead run in parallel queues.
+**First race (decided 15 December 2026):** **Human**. It is the default and fallback kit, shown first on the site and docs, and its concept is the most Classic. Then Orc, Night Elf and Undead run in parallel queues. The Human request is `docs/art-v2/pilot-human-request.md`.
 
-**Flow:** Human P01–P17 → process → gate (other-model review) → integrate in a pilot branch → OrcDev signs off → three races in parallel → gate → OrcDev signs off the 8 combinations.
+**Flow (decided 15 December 2026, no pilot preview and no OrcDev wait):** Human P01–P17 → process → Opus or Neon quality gate (§7). Once Human passes, which proves the prompts, Orc, Night Elf and Undead run straight after in parallel → process → gate → integrate → links to OrcDev. Requests: `docs/art-v2/pilot-<race>-request.md`.
 
 ### 8.1 Asset list per race (17 accepted images, 3 candidates each)
 
@@ -344,7 +345,7 @@ Order: P09 first (material anchor), then P10, P11, P13, P01, P02, then the rest.
 ### 8.3 Part templates (v1)
 
 **T-FRAME-SMALL:**
-> Subject: one complete small command-button frame, a wide rectangle about three times as wide as tall, seen straight on, centred, filling about 85% of the image width, with generous {KEY} padding all around it and the same flat {KEY} filling the empty opening. The band is even in thickness all the way round. The four corners are chunky pieces clearly larger than the band. The straight lengths between the corners carry real material texture along their whole length but no unique ornaments, no studs and no straps. A thin bright inner lip lines the opening, separated from the band by a thin dark contact groove. No glow and no light spill: the opening is perfectly flat {KEY}, and {KEY} never appears inside the painted frame. {RACE: frame}
+> Subject: one complete small command-button frame, a wide rectangle about three times as wide as tall, seen straight on, centred, filling about 85% of the image width, with generous {KEY} padding all around it and the same {KEY} filling the empty opening. The band is even in thickness all the way round. The four corners are chunky pieces clearly larger than the band. The straight lengths between the corners carry real material texture along their whole length but no unique ornaments, no studs and no straps. A thin bright inner lip lines the opening, separated from the band by a thin dark contact groove. No glow and no light spill: the opening is perfectly {KEY}, and {KEY} never appears inside the painted frame. {RACE: frame}
 
 **T-FACE:**
 > Subject: one flat rectangular face plate, the front surface of a command button, about three times as wide as tall, seen straight on, filling about 90% of the image width, with {KEY} padding around it. A soft broad sheen in the upper left, slightly darker toward the lower right, the edges a touch darker than the middle. The centre is calm and even so a label can sit on it. A plain straight rectangular outline: no frame, no border, no rivets, no symbols. {RACE: face}
@@ -355,7 +356,7 @@ Order: P09 first (material anchor), then P10, P11, P13, P01, P02, then the rest.
 | Treatment | Text |
 | --- | --- |
 | pressed | the face is pushed in: about 40% darker overall, the bright upper-left cushion turned into a dark sunken groove along the upper and left inner edges, and the sheen moved to the lower right. |
-| disabled | the face is dead and cold: desaturated to near-grey {RACE disabled}, about half the brightness, with no inner light and no sheen. |
+| disabled | the face is dead and cold: desaturated to {RACE disabled}, about half the brightness, with no inner light and no sheen. |
 
 **T-GLOW:**
 > Subject: light only. A thin rectangular ring of soft glowing {RACE glow} light, about three times as wide as tall, filling about 85% of the image width, brightest along the ring line and fading smoothly outward and inward over a short distance. Pure flat black #000000 everywhere else, including the whole centre. No frame, no object, no texture, no sparkles.
@@ -364,23 +365,24 @@ Order: P09 first (material anchor), then P10, P11, P13, P01, P02, then the rest.
 > Subject: light only. One soft elliptical cloud of glowing {RACE glow} light, about three times as wide as tall, the size and position of the button face in the reference image, brightest in the middle and fading smoothly to nothing well before its edges. Pure flat black #000000 everywhere else. No frame, no object, no texture, no sparkles.
 
 **T-JEWELS:**
-> Subject: a sprite sheet of three small separate objects and one light, in a 2 by 2 grid, each centred in its quarter with wide flat {KEY} gaps, all seen straight on and lit from the upper left. Top left: {RACE jewel}, unlit: a domed glossy cabochon seated deep in its bezel, a tiny sharp white highlight on the upper left of the dome and its colour brightest along the lower-right rim where light refracts through it. Top right: the same jewel glowing from inside in {RACE glow}, the light contained within the jewel and its bezel with no glow spilling outside it. Bottom left: {RACE stud}. Bottom right: {RACE small corner ornament}.
+> Subject: a sprite sheet of three small separate objects and one light, in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, all seen straight on and lit from the upper left. Top left: {RACE jewel}, unlit, seated deep in its setting, with a tiny sharp white highlight on its upper left and its colour brightest along the lower-right rim where light refracts through it. Top right: the same jewel glowing from inside in {RACE glow}, the light contained within the jewel and its bezel with no glow spilling outside it. Bottom left: {RACE stud}. Bottom right: {RACE small corner ornament}.
 
 The Spark is a separate black-plate image (T-GLOW wording with "a small four-pointed star glint"). It belongs to the Armed state, which is outside this pilot.
 
 **T-CAPS:**
-> Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each is an L-shaped corner where two frame bands meet, with both band stubs short and cut off square. All four share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. A thin bright inner lip runs along the inside of each band stub, separated from it by a thin dark contact groove. Wide flat {KEY} gaps around and between them, and nothing touches the image edge. {RACE: caps (surface or crest)}
+> Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each is an L-shaped corner where two frame bands meet, with both band stubs short and cut off square. All four share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. A thin bright inner lip runs along the inside of each band stub, separated from it by a thin dark contact groove. Wide {KEY} gaps around and between them, and nothing touches the image edge. {RACE: caps (surface or crest)}
 
 **T-RUNS-H:**
-> Subject: two separate long straight horizontal frame bands of the same design, one across the upper third and one across the lower third of the image, each running the full image width and cut off cleanly by the left and right image edges, with flat {KEY} above, between and below them. The upper band is a top edge: its upper face catches the light. The lower band is a bottom edge: its upper face is in shadow and its lower face darker still. Each band keeps exactly the same cross-section profile along its whole length, with a thin bright inner lip along its inner edge behind a thin dark contact groove. Real material texture runs along it, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on it. {RACE: run}
+> Subject: two separate long straight horizontal frame bands of the same design, one across the upper third and one across the lower third of the image, each running the full image width and cut off cleanly by the left and right image edges, with {KEY} above, between and below them. The upper band is a top edge: its upper face catches the light. The lower band is a bottom edge: its upper face is in shadow and its lower face darker still. Each band keeps exactly the same cross-section profile along its whole length, with a thin bright inner lip along its inner edge behind a thin dark contact groove. Real material texture runs along it, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on it. {RACE: run}
 
-**T-RUNS-V:** the same as T-RUNS-H, rotated in wording: "two separate long straight vertical frame bands … one in the left third and one in the right third, each running the full image height and cut off by the top and bottom edges … the left band is a left edge whose left face catches the light; the right band is a right edge whose right face is in shadow." The race line is the same as for the horizontal runs, with the grain running vertically.
+**T-RUNS-V:**
+> Subject: two separate long straight vertical frame bands of the same design, one down the left third and one down the right third of the image, each running the full image height and cut off cleanly by the top and bottom image edges, with {KEY} to the left of, between and to the right of them. The left band is a left edge: its left face catches the light. The right band is a right edge: its left face is in shadow and its right face darker still. Each band keeps exactly the same cross-section profile along its whole length, with a thin bright inner lip along its inner edge behind a thin dark contact groove. Real material texture runs along it vertically, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on it. {RACE: run}
 
 **T-SHADE:**
 > Subject: shadow only, on pure flat white #FFFFFF. A soft dark inner shadow around the inside edge of a rectangle about two times as wide as tall, filling about 85% of the image: darker along the top and left inside edges and lighter along the bottom and right, fading smoothly to pure white towards the centre. Pure white outside the rectangle and in the centre. No lines, no objects, no texture, no colour.
 
 **T-FILL:**
-> Subject: one square swatch of {RACE fill}, seen straight on, filling about 85% of the image, with flat {KEY} padding on all sides. One uninterrupted surface, evenly lit edge to edge with no vignette, no frame and no gradient. Fine painterly texture with the same density everywhere, and very low contrast so that text can sit anywhere on it. No single feature stands out.
+> Subject: one square swatch of {RACE fill}, seen straight on, filling almost the whole image, about 94% of its width and height, with only a thin even border of {KEY} on all sides. One uninterrupted surface, evenly lit edge to edge with no vignette, no frame and no gradient. Fine painterly texture with the same density everywhere, and very low contrast so that text can sit anywhere on it. No single feature stands out.
 
 **T-PLAQUE:**
 > Subject: one title plaque, a long horizontal plate about five times as wide as tall, seen straight on, filling about 85% of the image width, with {KEY} padding around it. A decorated left end and a decorated right end. Between them, a plain flat central panel whose texture is the same along its whole length so it can be stretched. Nothing written on it. {RACE plaque}
@@ -389,7 +391,7 @@ The Spark is a separate black-plate image (T-GLOW wording with "a small four-poi
 > Subject: one horizontal divider, a long thin bar spanning about 90% of the image width, seen straight on, centred, with {KEY} all around. A small ornamental finial at each end. The shaft between the finials is plain and uniform along its whole length. {RACE divider}
 
 **T-ORNAMENTS:**
-> Subject: four separate decorative pieces in a 2 by 2 grid, each centred in its quarter with wide flat {KEY} gaps, seen straight on and lit from the upper left. {RACE ornaments}
+> Subject: four separate decorative pieces in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, seen straight on and lit from the upper left. {RACE ornaments}
 
 ### 8.4 Race lines
 
@@ -398,8 +400,8 @@ The Spark is a separate black-plate image (T-GLOW wording with "a small four-poi
 | frame (P01) | Grey ashlar stone band with a polished antique-gold inner lip; each corner a square stepped steel block with a brass shoulder plate | Rough-hewn dark timber band with a dark hammered-iron inner lip; each corner a black iron L-bracket with faceted pyramid bolts and one short spike | Pale grey-green stone band with a thin moon-silver inner lip; each corner a silver leaf-shaped guard with a tiny violet crystal | Blue-black cracked crypt stone band with a corroded olive-bronze inner lip; each corner a squared stone block with a brass pyramid stud |
 | face (P02) | Deep glassy cobalt-blue enamel, navy at the edges, gold-flecked | Dark oiled timber with long grain, red-brown, faint ember light in the grain | Dark polished bark-brown wood with a faint teal-violet aurora sheen | Dark slate with faint fel-green light seeping through hairline cracks |
 | glow | sky blue #4FA8FF | ember orange #FF7A3D | teal #14B8A6 shading into violet #8B5CF6 | cold green #4ADE80 shading into violet #8F6EBA |
-| disabled | slate grey | ashen grey-brown | grey stone | dead grey |
-| jewel | a square-cut cobalt gemstone in a polished gold bezel | a round ember-orange stone in a black iron spiked setting | a faceted violet crystal in a moon-silver leaf setting | an oval deep-amethyst cabochon in a corroded bronze talon setting |
+| disabled | a near-grey cold slate | a near-grey ashen brown | a near-grey weathered stone | a lifeless near-grey |
+| jewel | a domed cobalt-blue cabochon gem in a polished gold marquise bezel | a domed ember-orange carnelian cabochon in a black iron spiked setting | a faceted violet crystal in a moon-silver leaf setting | an oval deep-amethyst cabochon in a corroded bronze talon setting |
 | stud | a polished brass dome rivet | a black iron pyramid rivet | a small moon-silver leaf stud | a tarnished brass pyramid stud |
 | small corner ornament | a tiny gold filigree corner bracket | a tiny iron corner spike | a tiny curled vine with two leaves | a tiny bone claw tip |
 | caps: crest (P08) | Projecting steel lancet-ear shoulders, each a pointed diamond-shaped forged flange flanked by two tiny dome rivets, with gold trim and a cobalt jewel, wider than the band | Heavy iron shoulders with two outward spikes and leather lashing | Sweeping moon-silver leaf wings with a violet crystal | Bone claws curling around a brass-studded stone block |
@@ -413,28 +415,43 @@ The Spark is a separate black-plate image (T-GLOW wording with "a small four-poi
 
 ### 8.5 Pilot exit
 
-- The Human kit passes §7 with Opus integrating and Neon reviewing (or the reverse).
-- Button and Card render in a pilot preview at 360, 768 and 1440 widths, DPR 1 and 2, in every state, with screenshots beside the concept.
-- Measured bytes are recorded against §5.2, and the caps are frozen or revised.
-- OrcDev approves Human, then the other three races repeat P01–P17.
+- Each kit passes §7, reviewed by the model that didn't integrate it (Neon runs the art gate).
+- The gate's evidence sheet renders Button and Card at 360, 768 and 1440 widths, DPR 1 and 2, in every state, beside the concept.
+- Measured bytes are recorded against §5.2, and the caps are frozen or revised after Human.
+- The other three races start as soon as Human passes, with no owner wait. OrcDev gets the links once all four kits pass.
 
 ## 9. Changes to existing tools and contracts
 
+Decided on 15 December 2026: Human first, remote hashed URLs as the default with a local data-URL variant, per-race budgets, and native 1K only. Astra builds the pipeline from this section. Neon runs the art quality gate (§7).
+
+### 9.1 Tools (`scripts/` and `styles/`, lane B)
+
 | Item | Change |
 | --- | --- |
-| `scripts/assets/frames.py` | Remove the 1 px profile and median runs. Add run periodisation, cap and ornament cropping with anchors, 3-slice, and per-DPR export |
-| `scripts/assets/tiles.py` | Add the low-frequency flatten step, larger tiles (512 px at 2×) and text-zone metrics |
-| `scripts/assets/budgets.csv`, `face-insets.csv` | Replace with a v2 part manifest: part, race, class, slices (%), anchor, bleed, DPR files and caps |
-| `scripts/ingest-frames`, `scripts/index-art` | Emit remote-URL CSS (with image-set) and the local data-URL flavour from one manifest |
-| `scripts/check-assets` | Allow only the canonical `/art/v2/` origin. Add the §7.1 checks. Keep the decoded-hash check for the local flavour |
-| `styles/recipes.css` | Adopt the §6 structure (face, glow and ornament spans), keeping state hooks, focus and forced colours |
-| `docs/rebuild-plan.md` | Amend the manifest table (sizes and file counts), "Never rely on a remote image" (Q6), the 850 KiB budget, and the "From JPEG to exact parts" steps 2 and 5 |
+| `scripts/assets/frames.py` | Remove the 1 px profile and median path in `assemble()`. Add: run periodisation (§3.3) with a hardware-bump rejection, cap and ornament cropping to the alpha box plus 4 px with recorded anchors, 3-slice cutting, the hue-ring halo test (§4.1), and per-DPR export (1× and 2× from the 4× master) |
+| New: plate processing | Black plates (glows) go to opaque RGB, used with `plus-lighter`. White plates (shades) go to opaque RGB normalised so the outside reads exactly 255, used with `multiply`. Neither is matted |
+| `scripts/assets/tiles.py` | Add the low-frequency flatten step, 512 px tiles at 2× (256 CSS), and text-zone metrics (mean, p5–p95 spread, RMS contrast) |
+| `scripts/assets/budgets.csv`, `face-insets.csv`, `batch1.csv` | Replace with one v2 part manifest (`scripts/assets/parts-v2.csv`): race, part, class, kind, slice %, anchor, bleed, CSS size, plate, source hash, 1× and 2× output hashes and caps (§5.2). Keep the batch-1 files until batch-1 assets are retired |
+| `scripts/ingest-frames` | Read the v2 manifest. Write hashed outputs to `public/art/v2/<race>/<part>@<dpr>x.<sha256-10>.webp`. Never overwrite or delete an existing hash |
+| `scripts/index-art` | From the same manifest, emit **remote** CSS (absolute `image-set()` URLs in race-scoped custom properties, origin per deployment) and **local** CSS (the same rules with base64 data URLs for both DPRs) |
+| `scripts/check-assets` | Allow exactly the canonical origin pattern `https://<deployment-origin>/art/v2/…` in remote CSS and reject every other remote URL. In local CSS, decode every data URL and check its hash against the manifest. Add the §7.1 numeric checks and the §5.2 per-file and per-component caps |
+| Registry (`registry/items/<slug>.json`, generator) | Each slug gets two flavours: `@warcraftcn/<slug>` (remote, default) and `@warcraftcn/local/<slug>` (data URLs). Same TSX and same recipe CSS. Only the art CSS differs |
+| `styles/recipes.css` | Adopt the §6 structure: `.wc2-face` (fill and face, `::before` shade, `::after` belly glow), `.wc2-glow`, `.wc2-rhythm`, `.wc2-orn`, fallback colours, `--wc2-bleed`. Keep the state hooks, focus and forced-colours rules. **Legacy recipes stay isolated:** the v2 structure is opt-in per host (`data-art="v2"`) in its own stylesheet. The batch-1 `.wc2-frame[data-recipe]` rules and art CSS stay unchanged until each component moves to v2, and neither set of selectors matches the other's hosts |
+| Vercel config | `Cache-Control: public, max-age=31536000, immutable` for `/art/v2/*`. No analytics or middleware on that path. No Cloudflare |
+| Consumer CI | Remote mode allows only the art origin (tested against local `next start`). Local mode blocks every external request. Preview installs use local mode, because protected previews block cross-site images |
 
-The shipped-file count grows from 148 to about 17 parts × 2 DPRs per component family per race. The pilot measures the real count and the plan gets a revised manifest.
+### 9.2 Amendments to `docs/rebuild-plan.md`
 
-## 10. Decisions for OrcDev
+The plan lives on `phase0/plan`, not on `rebuild/next`, so this branch doesn't edit it. Apply these replacements there (the plan owner's lane), quoting the current text.
 
-1. **First pilot race:** Human (recommended) or Orc.
-2. **Remote URLs as default with a local data-URL flavour** (Q6 kept, plus a CSP and offline escape). Confirm.
-3. **Native 2K:** not needed for the pilot. Reopening a 2K route (Flow images or the Vertex API) would help only Hero fills and the home vista.
-4. **Budgets** in §5.2 replace the 850 KiB install cap. Frozen after the pilot measures them.
+| Plan section | Current text | Replace with |
+| --- | --- | --- |
+| Art direction → Production manifest | "**148 shipped image files** = 4 races × (12 assembled frames + 4 tiles + 12 sprites or atlases + 8 cursor PNGs) + 4 site files." and the ID table's pixel sizes, insets and caps | "Art v2 ships layered parts at 1× and 2× per race, listed in `scripts/assets/parts-v2.csv` and specified in `docs/art-v2/pipeline-v2.md` §2 and §5.2. The file count and caps are frozen after the Human pilot. The ID table below is superseded for every recipe that has a v2 part list." |
+| From JPEG to exact parts, step 2 | "Frame a few large isolated elbows, directional straight stock, one oversized stud or one uninterrupted material swatch per request. Use a uniform saturated magenta key…" | "Native 1K only, no upscales. One part family per image (`pipeline-v2.md` §3.2). Magenta key for hard-edged parts (yellow for Night Elf), pure black for glows and pure white for shadows (§3.4). Never bake light into a keyed part." |
+| From JPEG to exact parts, step 5 | "Sample even longitudinal strips of painted stock, without rivets or unique marks. Match cross-sections at corner joins…" | "Periodise real painted runs (no median or 1 px profiles). Corner caps and ornaments are separate overlays that cover the joints. Recurring hardware is a rhythm piece laid with `space` (`pipeline-v2.md` §4.2 and §6)." |
+| From JPEG to exact parts, step 6 | "Use 4× source insets, unitless border-image slices…" | "Downsample 4× masters once to 1× and 2× files. Percentage slices serve both through `image-set()` (`pipeline-v2.md` §4.3)." |
+| Registry → Transport (step 3) | "Encode bytes as MIME-correct base64 data URLs in one versioned CSS resource per asset… Reject network CSS, external fonts and remote images." | "Default flavour: CSS references hashed, immutable remote images at `/art/v2/` on the deployment origin (Q6). Local flavour `@warcraftcn/local/<slug>`: the same CSS with base64 data URLs and the decoded-hash check. Reject network CSS, external fonts and every remote image outside the canonical art path." |
+| Registry → Consumer cost (step 4) | "…provisional uncompressed ceilings of 1 MiB JSON and 850 KiB installed CSS per individual dependency closure, 2.25 MiB CSS for all components…" | "Per race at 2×: Button ≤ 100 KiB and Card ≤ 200 KiB image transfer, a docs route ≤ 600 KiB, CSS ≤ 10 KiB per component (remote). Local flavour ≤ 1.6 MiB CSS per component. Frozen after the pilot. LCP and CLS gates unchanged." |
+| Registry → Overages (step 5) | "Never drop a race or rely on a remote image." | "Never drop a race. Remote art is the default and must degrade to the race fallback colours. The local flavour serves CSP-strict and offline consumers." |
+| CI → Run the installed app | "Block external runtime requests." | "Remote mode: allow only the art origin. Local mode: block all external runtime requests." |
+| Theme → forced colours and fallbacks | (add) | "Every art layer has a race fallback colour that paints before any image arrives." |

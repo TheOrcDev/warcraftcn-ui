@@ -81,11 +81,11 @@
     <div class="gx-card"><small>Gate</small><h3>Other-model review, then OrcDev</h3><p>The kit passes the gate before integration, and OrcDev signs off Human before the other races start.</p></div>
   </div>
 
-  <h2>Decisions for OrcDev</h2>
-  <ul><li>First pilot race: Human (recommended) or Orc.</li><li>Keep remote URLs (Q6) as the default and add a local data-URL flavour for strict CSP or offline.</li><li>Native 2K is not needed for the pilot. Reopening Flow images or the Vertex route would only help large fills and the home vista.</li><li>Replace the 850 KiB install cap with the new per-race budgets, frozen after the pilot measures them.</li></ul>
+  <h2>Decided (15 December 2026)</h2>
+  <ul><li>Human runs first to prove the prompts through the Opus or Neon quality gate. Orc, Night Elf and Undead follow straight after, with no pilot preview and no owner wait.</li><li>Remote hashed URLs are the default (Q6), plus a local data-URL variant for strict CSP or offline use.</li><li>Per-race budgets replace the 850 KiB cap: Button up to 100 KiB and Card up to 200 KiB at 2×, frozen after Human is measured.</li><li>Native 1K only, one part per image, no upscales.</li></ul>
 
   <h2>Documents</h2>
-  <ul><li>docs/art-v2/art-bible.md: size classes, light, planes, the four race kits with motifs, states, do/don't pairs and versioned NB3 style blocks.</li><li>docs/art-v2/pipeline-v2.md: diagnosis table, part taxonomy, generation, post-processing, delivery and budget, CSS layering, quality gate, and the pilot asset list with prompts.</li><li>Branch art-v2/spec off rebuild/next 044e215.</li></ul>
+  <ul><li>docs/art-v2/art-bible.md: size classes, light, planes, the four race kits with motifs, states, do/don't pairs and versioned NB3 style blocks.</li><li>docs/art-v2/pipeline-v2.md: diagnosis table, part taxonomy, generation, post-processing, delivery and budget, CSS layering, quality gate, and the pilot asset list with prompts.</li><li>docs/art-v2/pilot-&lt;race&gt;-request.md for Human, Orc, Night Elf and Undead, with 68 exact prompt files in docs/art-v2/prompts/, all generated from the spec by docs/art-v2/gen-requests.py.</li><li>Branch art-v2/spec off rebuild/next 044e215.</li></ul>
 </gx-page>
 </body>
 </html>

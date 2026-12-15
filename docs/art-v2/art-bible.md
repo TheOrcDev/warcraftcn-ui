@@ -68,6 +68,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 ### 3.4 Colour on top of the art
 
 - Command labels: gold `#FFCC00` at rest, white `#FFFFFF` on hover, pressed and selected, muted `#8B929E` when disabled. Body text `#F3F4F6`, headings gold in Marcellus.
+- On light fills (Paper), text switches to the plan's light-surface colours: ink `#281C12` for body and dark gold `#774100` for headings. They get their own contrast check against the darkest pixels of the fill (pipeline §7.1). Paper never carries light text.
 - Each race tints shadows, not text. Text colours are the same in all four kits, so the API and a11y contracts don't change.
 - Text contrast is measured against the 95th-percentile lightest pixel of the actual fill in the text zone: ≥ 4.5:1 for body and ≥ 3:1 for large text. A fill that fails gets darker in the painting. Never add a CSS scrim.
 - Labels get a 1 px dark text shadow `rgba(0,0,0,.65)`. That is typography, not drawn art.
