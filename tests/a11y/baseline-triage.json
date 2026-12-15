@@ -1,0 +1,194 @@
+{
+  "baselineShortSha": "67dfa8e",
+  "mode": "preview",
+  "race": "default",
+  "themes": ["dark", "light"],
+  "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+  "description": "Triaged Phase 0 legacy component WCAG 2.2 AA violations captured on isolated preview routes. Any new untriaged violation fails CI; remove entries as components are rebuilt in Phases 1-2.",
+  "entryCount": 12,
+  "entries": [
+    {
+      "slug": "accordion",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 1,
+      "targets": [".\\[\\&_a\\]\\:underline"],
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "badge",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 4,
+      "targets": [
+        ".text-amber-100",
+        ".wc-btn-border",
+        ".brightness-75",
+        "button"
+      ],
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "card",
+      "theme": "dark",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 2,
+      "targets": [
+        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
+        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
+      ],
+      "rebuildPhase": 1,
+      "ownerLane": "C",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "card",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 2,
+      "targets": [
+        "div[data-size=\"default\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]",
+        "div[data-size=\"sm\"] > .group\\/card-header.\\@container\\/card-header.grid > .text-muted-foreground.text-sm[data-slot=\"card-description\"]"
+      ],
+      "rebuildPhase": 1,
+      "ownerLane": "C",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "checkbox",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 2,
+      "targets": [
+        ".cursor-not-allowed.opacity-50:nth-child(4)",
+        ".cursor-not-allowed.opacity-50:nth-child(5)"
+      ],
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "input",
+      "theme": "dark",
+      "ruleId": "label",
+      "impact": "critical",
+      "help": "Form elements must have labels",
+      "nodeCount": 4,
+      "targets": [
+        "input[value=\"Jaina\"]",
+        "input[value=\"Invalid\"]",
+        "input[value=\"Locked\"]",
+        "input[readonly=\"\"]"
+      ],
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "input",
+      "theme": "light",
+      "ruleId": "label",
+      "impact": "critical",
+      "help": "Form elements must have labels",
+      "nodeCount": 4,
+      "targets": [
+        "input[value=\"Jaina\"]",
+        "input[value=\"Invalid\"]",
+        "input[value=\"Locked\"]",
+        "input[readonly=\"\"]"
+      ],
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "label",
+      "theme": "dark",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 1,
+      "targets": [".cursor-not-allowed"],
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "label",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 4,
+      "targets": [
+        ".text-amber-200.\\[text-shadow\\:0_0_6px_rgba\\(251\\,191\\,36\\,0\\.25\\)\\]:nth-child(1)",
+        ".text-amber-200.\\[text-shadow\\:0_0_6px_rgba\\(251\\,191\\,36\\,0\\.25\\)\\]:nth-child(2)",
+        ".cursor-not-allowed",
+        ".text-amber-200\\/60"
+      ],
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "pagination",
+      "theme": "light",
+      "ruleId": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "nodeCount": 1,
+      "targets": [".sm\\:pl-5 > .hidden.sm\\:block"],
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "textarea",
+      "theme": "dark",
+      "ruleId": "label",
+      "impact": "critical",
+      "help": "Form elements must have labels",
+      "nodeCount": 4,
+      "targets": [
+        "textarea:nth-child(2)",
+        "textarea:nth-child(3)",
+        "textarea:nth-child(4)",
+        "textarea[readonly=\"\"]"
+      ],
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    },
+    {
+      "slug": "textarea",
+      "theme": "light",
+      "ruleId": "label",
+      "impact": "critical",
+      "help": "Form elements must have labels",
+      "nodeCount": 4,
+      "targets": [
+        "textarea:nth-child(2)",
+        "textarea:nth-child(3)",
+        "textarea:nth-child(4)",
+        "textarea[readonly=\"\"]"
+      ],
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "status": "legacy-triaged"
+    }
+  ]
+}

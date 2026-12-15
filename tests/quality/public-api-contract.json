@@ -1,0 +1,355 @@
+{
+  "baselineCommit": "67dfa8e30442ae042b3d63030c17cb00590542ff",
+  "baselineShortSha": "67dfa8e",
+  "componentCount": 18,
+  "components": {
+    "accordion": {
+      "path": "components/ui/warcraftcn/accordion.tsx",
+      "rebuildPhase": 2,
+      "lane": "C",
+      "issue": 6,
+      "inV1Registry": true,
+      "valueExports": [
+        "Accordion",
+        "AccordionContent",
+        "AccordionItem",
+        "AccordionTrigger"
+      ],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "class-variance-authority",
+        "radix-ui",
+        "react"
+      ]
+    },
+    "avatar": {
+      "path": "components/ui/warcraftcn/avatar.tsx",
+      "rebuildPhase": 2,
+      "lane": "C",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Avatar", "avatarVariants"],
+      "typeExports": ["AvatarProps"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "class-variance-authority", "react"]
+    },
+    "badge": {
+      "path": "components/ui/warcraftcn/badge.tsx",
+      "rebuildPhase": 2,
+      "lane": "A",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Badge", "badgeVariants"],
+      "typeExports": ["BadgeProps"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": true,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "@radix-ui/react-slot",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    "button": {
+      "path": "components/ui/warcraftcn/button.tsx",
+      "rebuildPhase": 1,
+      "lane": "A",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Button", "buttonVariants"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": true,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "@radix-ui/react-slot",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    "card": {
+      "path": "components/ui/warcraftcn/card.tsx",
+      "rebuildPhase": 1,
+      "lane": "C",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": [
+        "Card",
+        "CardAction",
+        "CardContent",
+        "CardDescription",
+        "CardFooter",
+        "CardHeader",
+        "CardTitle"
+      ],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "react"]
+    },
+    "checkbox": {
+      "path": "components/ui/warcraftcn/checkbox.tsx",
+      "rebuildPhase": 2,
+      "lane": "A",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Checkbox", "checkboxVariants"],
+      "typeExports": ["CheckboxProps", "Faction"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": true,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "class-variance-authority",
+        "radix-ui",
+        "react"
+      ]
+    },
+    "cursor": {
+      "path": "components/ui/warcraftcn/cursor.tsx",
+      "rebuildPhase": 2,
+      "lane": "B",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Cursor"],
+      "typeExports": ["CursorProps"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "class-variance-authority", "react"]
+    },
+    "dropdown-menu": {
+      "path": "components/ui/warcraftcn/dropdown-menu.tsx",
+      "rebuildPhase": 2,
+      "lane": "D",
+      "issue": 2,
+      "inV1Registry": true,
+      "valueExports": [
+        "DropdownMenu",
+        "DropdownMenuCheckboxItem",
+        "DropdownMenuContent",
+        "DropdownMenuGroup",
+        "DropdownMenuItem",
+        "DropdownMenuLabel",
+        "DropdownMenuPortal",
+        "DropdownMenuRadioGroup",
+        "DropdownMenuRadioItem",
+        "DropdownMenuSeparator",
+        "DropdownMenuShortcut",
+        "DropdownMenuSub",
+        "DropdownMenuSubContent",
+        "DropdownMenuSubTrigger",
+        "DropdownMenuTrigger"
+      ],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "lucide-react", "radix-ui", "react"]
+    },
+    "input": {
+      "path": "components/ui/warcraftcn/input.tsx",
+      "rebuildPhase": 2,
+      "lane": "B",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Input"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "react"]
+    },
+    "label": {
+      "path": "components/ui/warcraftcn/label.tsx",
+      "rebuildPhase": 2,
+      "lane": "B",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Label", "labelVariants"],
+      "typeExports": ["LabelProps"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "@radix-ui/react-label",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    "pagination": {
+      "path": "components/ui/warcraftcn/pagination.tsx",
+      "rebuildPhase": 2,
+      "lane": "A",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": [
+        "Pagination",
+        "PaginationContent",
+        "PaginationEllipsis",
+        "PaginationItem",
+        "PaginationLink",
+        "PaginationNext",
+        "PaginationPrevious"
+      ],
+      "typeExports": [],
+      "usesForwardRef": true,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/components/ui/warcraftcn/button",
+        "@/lib/utils",
+        "lucide-react",
+        "react"
+      ]
+    },
+    "radio-group": {
+      "path": "components/ui/warcraftcn/radio-group.tsx",
+      "rebuildPhase": 2,
+      "lane": "D",
+      "issue": 37,
+      "inV1Registry": true,
+      "valueExports": ["RadioGroup", "RadioGroupItem"],
+      "typeExports": ["RadioGroupItemProps", "RadioGroupProps"],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "radix-ui", "react"]
+    },
+    "skeleton": {
+      "path": "components/ui/warcraftcn/skeleton.tsx",
+      "rebuildPhase": 2,
+      "lane": "C",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Skeleton", "skeletonVariants"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "class-variance-authority", "react"]
+    },
+    "spinner": {
+      "path": "components/ui/warcraftcn/spinner.tsx",
+      "rebuildPhase": 2,
+      "lane": "D",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": ["Spinner"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/components/ui/warcraftcn/assets/spinner-path",
+        "@/lib/utils",
+        "react"
+      ]
+    },
+    "tabs": {
+      "path": "components/ui/warcraftcn/tabs.tsx",
+      "rebuildPhase": 1,
+      "lane": "D",
+      "issue": null,
+      "inV1Registry": false,
+      "valueExports": ["Tabs", "TabsContent", "TabsList", "TabsTrigger"],
+      "typeExports": [],
+      "usesForwardRef": true,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "@radix-ui/react-tabs",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    "textarea": {
+      "path": "components/ui/warcraftcn/textarea.tsx",
+      "rebuildPhase": 1,
+      "lane": "B",
+      "issue": 58,
+      "inV1Registry": true,
+      "valueExports": ["Textarea"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": ["@/lib/utils", "react"]
+    },
+    "toast": {
+      "path": "components/ui/warcraftcn/toast.tsx",
+      "rebuildPhase": 2,
+      "lane": "C",
+      "issue": null,
+      "inV1Registry": false,
+      "valueExports": ["triggerScrollToast"],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": false,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "class-variance-authority",
+        "lucide-react",
+        "motion/react",
+        "react",
+        "sonner"
+      ]
+    },
+    "tooltip": {
+      "path": "components/ui/warcraftcn/tooltip.tsx",
+      "rebuildPhase": 2,
+      "lane": "B",
+      "issue": null,
+      "inV1Registry": true,
+      "valueExports": [
+        "Tooltip",
+        "TooltipBody",
+        "TooltipContent",
+        "TooltipProvider",
+        "TooltipTitle",
+        "TooltipTrigger",
+        "tooltipContentVariants"
+      ],
+      "typeExports": [],
+      "usesForwardRef": false,
+      "usesSlotOrAsChild": false,
+      "hasUseClient": true,
+      "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
+      "v1Imports": [
+        "@/lib/utils",
+        "@radix-ui/react-tooltip",
+        "class-variance-authority",
+        "react"
+      ]
+    }
+  }
+}

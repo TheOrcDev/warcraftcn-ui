@@ -1,0 +1,44 @@
+{
+  "policy": "WCAG 2.2 AA release gate per docs/rebuild-plan.md. Automated axe-core checks cannot clear manual screen-reader gates; Linux Orca/Firefox is the per-PR proxy only.",
+  "automatedGate": {
+    "runner": "tests/a11y/run-a11y.mjs",
+    "standard": "WCAG 2.2 AA",
+    "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+    "zeroUntriagedViolations": true,
+    "previewRouteContract": "/preview/<slug>?theme=<dark|light>&race=<default|human|orc|elf|undead>",
+    "previewReadySelector": "main[data-ready=\"true\"]",
+    "coordinatedWithLane": "C (PR #61 / phase0/visual-previews)"
+  },
+  "manualAssistiveTechnology": [
+    {
+      "id": "orca-firefox-linux",
+      "screenReader": "Orca",
+      "browser": "Firefox",
+      "platform": "Linux (Warchief)",
+      "owner": "Lane D (Quality)",
+      "scope": "Per-PR proxy for affected interactive widgets",
+      "clearsReleaseGate": false,
+      "status": "ready-proxy"
+    },
+    {
+      "id": "voiceover-safari-macos",
+      "screenReader": "VoiceOver",
+      "browser": "Safari",
+      "platform": "macOS",
+      "owner": "Mac coordinator",
+      "scope": "Phase 5 release certification",
+      "clearsReleaseGate": true,
+      "status": "scheduled-phase-5"
+    },
+    {
+      "id": "nvda-firefox-windows",
+      "screenReader": "NVDA",
+      "browser": "Firefox",
+      "platform": "Windows",
+      "owner": "Unassigned (human release task for OrcDev to assign before Phase 5)",
+      "scope": "Phase 5 release certification",
+      "clearsReleaseGate": true,
+      "status": "needs-windows-tester"
+    }
+  ]
+}
