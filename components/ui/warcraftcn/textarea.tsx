@@ -5,18 +5,26 @@ import { cn } from "@/lib/utils";
 import "./styles/textarea.css";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const disabled = props["aria-disabled"];
   return (
-    <textarea
-      className={cn(
-        "fantasy min-w-0 bg-center bg-cover bg-no-repeat p-3 px-5 text-base shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        "wc-textarea-border border-solid [border-image-repeat:stretch]",
-        "border-6 [border-image-slice:16_fill]",
-        "field-sizing-content min-h-24 w-full resize-none",
-        className
-      )}
-      data-slot="textarea"
-      {...props}
-    />
+    <span
+      className="wc2 wc2-frame wc2-textarea"
+      data-disabled={disabled === true || disabled === "true" || undefined}
+      data-recipe="well"
+      data-rule="field"
+      data-tile="grain"
+    >
+      <span aria-hidden="true" className="wc2-face" />
+      <textarea
+        className={cn(
+          "min-h-24 resize-y disabled:resize-none",
+          props.cols ? "field-sizing-fixed" : "field-sizing-content",
+          className
+        )}
+        data-slot="textarea"
+        {...props}
+      />
+    </span>
   );
 }
 

@@ -1,5 +1,99 @@
-@import "./core.css";
+@import "./recipes.css";
+@import "./art/well.css";
+@import "./art/grain.css";
 
-.wc-textarea-border {
-  border-image-source: url("../assets/textarea-bg.png");
+@layer components {
+  .wc2-textarea.wc2-frame[data-recipe] {
+    --wc2-paint-width: 100%;
+    display: block;
+    min-inline-size: 0;
+    width: 100%;
+    padding: 0;
+    pointer-events: none;
+    @supports (anchor-scope: --wc2-field) and (width: anchor-size(width)) {
+      anchor-scope: --wc2-field;
+      --wc2-paint-width: anchor-size(--wc2-field width, 100%);
+    }
+
+    &:where([data-wc2-theme] *) {
+      color-scheme: inherit;
+    }
+
+    &::before {
+      inset-inline: 0 auto;
+      width: var(--wc2-paint-width);
+    }
+    & > .wc2-face {
+      inset-inline: var(--wc2-x) auto;
+      width: calc(var(--wc2-paint-width) - 2 * var(--wc2-x));
+    }
+    &::after {
+      position: absolute;
+      inset-inline-start: var(--wc2-x);
+      top: var(--wc2-y);
+      width: calc(var(--wc2-paint-width) - 2 * var(--wc2-x));
+      padding-inline: 10px;
+      overflow: hidden;
+      text-align: start;
+      white-space: nowrap;
+      background: transparent;
+    }
+    &:has(> :focus-visible) {
+      outline: none;
+    }
+
+    @media (forced-colors: active) {
+      border: none;
+    }
+    & > textarea {
+      anchor-name: --wc2-field;
+      display: block;
+      width: 100%;
+      min-width: 16ch;
+      max-width: 100%;
+      padding: 4px 10px 6px;
+      color: var(--wc2-body);
+      pointer-events: auto;
+      background: transparent;
+      /* The transparent inset protects the grip and is structural. */
+      border: solid transparent !important;
+      border-width: var(--wc2-y) var(--wc2-x) !important;
+      @container not style(--wc2-pending: none) {
+        border-top-width: calc(var(--wc2-y) + 22px) !important;
+      }
+
+      &::placeholder {
+        color: var(--wc2-muted);
+      }
+      &[aria-invalid="true"] {
+        color: var(--wc2-health-low);
+        text-decoration: wavy underline var(--wc2-health-low);
+        text-underline-offset: 3px;
+        &:not(:focus-visible) {
+          outline: 2px dashed currentColor;
+          outline-offset: -8px;
+        }
+      }
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 1;
+      }
+      &:focus-visible {
+        outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
+        outline-offset: 2px;
+      }
+      @media (forced-colors: active) {
+        border: 1px solid CanvasText !important;
+        &[aria-invalid="true"] {
+          border-style: dashed !important;
+          &:not(:focus-visible) {
+            outline: none;
+          }
+        }
+        &:focus-visible {
+          outline-color: Highlight;
+        }
+      }
+    }
+  }
 }
