@@ -22,6 +22,16 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-width", "2px");
     await expect(control).toHaveCSS("outline-offset", "2px");
+    const frame = card.locator("label");
+    await frame.evaluate((label) => {
+      label.classList.add("wc2", "wc2-frame");
+      label.dataset.recipe = "well";
+    });
+    await expect(frame).toHaveCSS("outline-width", "2px");
+    await expect(frame).toHaveCSS(
+      "outline-color",
+      tile === "paper" ? "rgb(0, 89, 131)" : "rgb(135, 222, 255)"
+    );
     await page.keyboard.press("Space");
     await expect(control).toBeChecked();
     await control.evaluate((input: HTMLInputElement) => {
