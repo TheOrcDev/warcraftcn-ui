@@ -1,0 +1,193 @@
+import { readdirSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+
+const themed = "avatar checkbox cursor skeleton tabs toast".split(" ");
+const passive = "avatar card cursor label skeleton spinner".split(" ");
+const slugs = readdirSync("components/ui/warcraftcn")
+  .filter((file) => file.endsWith(".tsx"))
+  .map((file) => file.slice(0, -4));
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.clock.setFixedTime(new Date("2026-01-01T12:00Z"));
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === baseURL) {
+      return route.continue();
+    }
+    return route.abort();
+  });
+});
+
+async function ready(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      Array.from(
+        document.querySelectorAll<HTMLImageElement>(
+          "main[data-ready] img, article .prose img"
+        ),
+        (image) => image.decode()
+      )
+    );
+  });
+}
+
+async function cursor(page: Page, path: string) {
+  // Browser screenshots omit OS pointers. Render the resolved CUR and protect hotspot bytes too.
+  const src = await page.locator(".wc-cursor").evaluate((element) => {
+    const url = getComputedStyle(element).cursor.split('"')[1];
+    const image = new Image();
+    image.src = url;
+    element.append(image);
+    return url;
+  });
+  expect(new URL(src).origin).toBe(new URL(page.url()).origin);
+  const response = await page.request.get(src);
+  expect(response.ok()).toBe(true);
+  expect(await response.body()).toMatchSnapshot(`${path}/pointer.cur`);
+}
+
+async function expandedToast(
+  page: Page,
+  shot: (state: string) => Promise<void>
+) {
+  for (const button of (await page.getByRole("button").all()).slice(1)) {
+    await button.press("Enter");
+  }
+  await expect(
+    page.locator(
+      "[data-sonner-toast] [style*='width: 264px'] > [style*='opacity: 1']"
+    )
+  ).toHaveCount(5);
+  await page.mouse.move(0, 0);
+  await page.locator("main :focus").blur();
+  await shot("expanded");
+}
+
+async function preview(page: Page, slug: string, race: string) {
+  const theme = await page.evaluate(() =>
+    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  );
+  await page.goto(`/preview/${slug}?theme=${theme}&race=${race}`);
+  await page.addStyleTag({
+    content:
+      "*, *::before, *::after { transition: none !important; animation: none !important; }",
+  });
+  await expect(page.locator("main[data-ready=true]")).toBeVisible();
+  const path = `${slug}/${race}`;
+  if (slug === "cursor" && race !== "default") {
+    await cursor(page, path);
+  }
+  const shot = async (state: string) => {
+    await ready(page);
+    const name = `${path}/${state}.png`;
+    if (
+      await page
+        .locator("[data-radix-popper-content-wrapper], [data-sonner-toast]")
+        .count()
+    ) {
+      await expect(page).toHaveScreenshot(name, { fullPage: true });
+    } else {
+      await expect(page.locator("main > div")).toHaveScreenshot(name);
+    }
+  };
+  if (slug === "toast" && race !== "default") {
+    await page.getByRole("button").first().press("Enter");
+    await expandedToast(page, shot);
+    return;
+  }
+  await shot("rest");
+  if (passive.includes(slug)) {
+    return;
+  }
+  await page.keyboard.press("Tab");
+  const target = page.locator("main :focus");
+  await expect(target).toBeVisible();
+  await shot("focus");
+  await target.blur();
+  const first = page
+    .locator("main :is(button,input,textarea,a[href]):not(:disabled)")
+    .first();
+  await first.hover();
+  if (slug === "tooltip") {
+    await expect(page.getByRole("tooltip")).toBeVisible();
+  }
+  if ("badge button radio-group tabs toast tooltip".split(" ").includes(slug)) {
+    await shot("hover");
+  }
+  await page.mouse.down();
+  if (["badge", "button", "pagination", "toast"].includes(slug)) {
+    await shot("pressed");
+  }
+  await page.mouse.up();
+  if (["accordion", "checkbox"].includes(slug)) {
+    await shot("toggled");
+  }
+  if (slug === "button") {
+    const frame = page.getByRole("button", { name: "Campaign" }).last();
+    await page.mouse.move(0, 0);
+    await page.keyboard.press("Tab");
+    await expect(frame).toBeFocused();
+    await shot("frame-focus");
+    await frame.blur();
+    await frame.hover();
+    await shot("frame-hover");
+    await page.mouse.down();
+    await shot("frame-pressed");
+    await page.mouse.up();
+  }
+  if (slug === "radio-group") {
+    await page.keyboard.down("ArrowRight");
+    await expect(page.getByRole("radio", { name: "B" }).first()).toBeFocused();
+    await page.keyboard.up("ArrowRight");
+    await expect(page.getByRole("radio", { name: "B" }).first()).toBeChecked();
+    await shot("selected");
+  }
+  if (slug === "dropdown-menu") {
+    await expect(page.getByRole("menu")).toBeVisible();
+    await shot("open");
+    await page.locator("[data-slot=dropdown-menu-sub-trigger]").hover();
+    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+    await shot("submenu");
+  }
+  if (slug === "tabs") {
+    await page.getByRole("tab", { name: "Heroes" }).click();
+    await shot("selected");
+  }
+  if (slug === "toast") {
+    await expandedToast(page, shot);
+  }
+  if (slug === "tooltip") {
+    for (const trigger of (await page.locator("main button").all()).slice(1)) {
+      await page.mouse.move(0, 0);
+      await trigger.hover();
+      await expect(page.getByRole("tooltip")).toBeVisible();
+      await shot(await trigger.innerText());
+    }
+  }
+}
+
+for (const slug of slugs) {
+  for (const race of themed.includes(slug)
+    ? ["default", "human", "orc", "elf", "undead"]
+    : ["default"]) {
+    test(`${slug} ${race}`, async ({ page }) =>
+      await preview(page, slug, race));
+  }
+  test(`${slug} docs`, async ({ page }) => {
+    await page.goto(`/docs/components/${slug}`);
+    // Keep sticky navigation out of tall examples when Playwright scrolls.
+    // Avoid Chromium switching text antialiasing while promoting the open panel.
+    await page.addStyleTag({
+      content:
+        "body > header.sticky {position: static !important;}" +
+        "[data-slot=accordion-content] {will-change: auto !important;}",
+    });
+    const example = page
+      .locator("article .prose > :is(button,div,input,label,nav,textarea)")
+      .first();
+    await expect(example).toBeVisible();
+    await ready(page);
+    await expect(example).toHaveScreenshot(`${slug}/docs.png`);
+  });
+}
