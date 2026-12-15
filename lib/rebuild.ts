@@ -1,3 +1,5 @@
+import { samples } from "@/.source/rebuild";
+
 export const kits = {
   human: "Human",
   orc: "Orc",
@@ -48,16 +50,16 @@ export const phases = [
   ],
 ];
 
-// Update as rebuild work starts. A legacy fixture alone does not count.
-const progress: Record<string, "Done" | "In progress"> = {};
 export const catalog = phases.flatMap((names, index) =>
   names.map((name) => {
     const slug = name.toLowerCase().replaceAll(" ", "-");
+    const sample = samples[slug];
+    const status = sample ? "In progress" : "Not started";
     return {
       name,
       slug,
       phase: index + 1,
-      status: progress[slug] ?? "Not started",
+      status: sample?.rebuilt ? "Done" : status,
     };
   })
 );

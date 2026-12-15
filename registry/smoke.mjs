@@ -12,9 +12,10 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
+import { registration, verifyArt } from "./rebuild.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "wc-consumer-"));
 const seed = join(temp, "seed");
@@ -116,6 +117,7 @@ async function verifyStagedPaintings() {
   }
   const hashes = new Set();
   for (const id of ids) {
+    ingested.add(id);
     const css = readFileSync(join(directory, `${id}.css`), "utf8");
     const imports = Array.from(
       css.matchAll(/@import "\.\/([^"]+)";/g),
@@ -156,6 +158,41 @@ async function verifyStagedPaintings() {
   return staged;
 }
 
+const rebuilt = new Map();
+const ingested = new Set();
+const graphs = new Map();
+const reachable = new Set();
+
+function collectGraph(slug) {
+  const graph = new Set([slug]);
+  for (const id of graph) {
+    reachable.add(id);
+    const entry = json(join(temp, "r", `${id}.json`));
+    for (const dep of entry.registryDependencies ?? []) {
+      graph.add(basename(dep, ".json"));
+    }
+  }
+  graphs.set(slug, graph);
+}
+
+function verifyGraph(slug) {
+  const graph = graphs.get(slug);
+  for (const id of graph) {
+    const entry = json(join(temp, "r", `${id}.json`));
+    for (const { path } of entry.files) {
+      const installed = join(app, path);
+      assert(existsSync(installed), installed);
+      // Source art (including each embedded WebP) was verified against batch1.csv.
+      if (path.startsWith(`${root}/styles/art/`)) {
+        assert(readFileSync(installed).equals(readFileSync(path)), path);
+      }
+    }
+    for (const art of rebuilt.get(id) ?? []) {
+      verifyArt(graph, art, root, ingested);
+    }
+  }
+}
+
 async function verifyImages() {
   const assets = join(app, root, "assets");
   const seen = new Set();
@@ -170,6 +207,7 @@ async function verifyImages() {
     );
     const bytes = Buffer.from(data, "base64");
     const hash = sha(bytes);
+    assert.equal(file, `asset-v1-${hash.slice(0, 20)}.css`);
     assert(originals.has(hash) && !seen.has(hash), file);
     seen.add(hash);
     if (format !== "x-icon") {
@@ -200,11 +238,15 @@ async function install(names, all = false) {
     readFileSync(join(app, "components/ui/button.tsx"), "utf8")
   );
   const images = await verifyImages();
-  if (["button", "tabs", "toast"].includes(names[0])) {
+  if (
+    !rebuilt.has(names[0]) &&
+    ["button", "tabs", "toast"].includes(names[0])
+  ) {
     assert(images.size > 0);
   }
   for (const name of names) {
     assert(existsSync(join(app, root, `${name}.tsx`)), name);
+    verifyGraph(name);
   }
   if (names.includes("pagination")) {
     assert(existsSync(join(app, root, "button.tsx")));
@@ -226,14 +268,33 @@ try {
       assert.equal(new URL(dep).origin, origin);
     }
   }
+  for (const { name } of items) {
+    collectGraph(name);
+    const entry = registration(name);
+    if (entry.rebuilt) {
+      rebuilt.set(name, entry.art);
+    }
+  }
   const names = items.map(({ name }) => name);
   const staged = await verifyStagedPaintings();
-  for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
-    if (staged.has(file.replaceAll("\\", "/"))) {
+  for (const path of readdirSync(`${root}/assets`, { recursive: true })) {
+    const file = path.replaceAll("\\", "/");
+    if (staged.has(file)) {
       continue;
     }
     if (/\.(webp|svg|cur|png)$/.test(file)) {
-      originals.add(sha(readFileSync(join(root, "assets", file))));
+      const hash = sha(readFileSync(join(root, "assets", file)));
+      // Only a rebuilt slug's own orphaned files can retire. CSS imports and
+      // shared images anywhere in the install graph keep the exact hash required.
+      const owned = [...rebuilt.keys()].some(
+        (slug) =>
+          file.startsWith(`${slug}-bg.`) ||
+          file.startsWith(`${slug}-bg-`) ||
+          file.startsWith(`${slug}/`)
+      );
+      if (!owned || reachable.has(`asset-v1-${hash.slice(0, 20)}`)) {
+        originals.add(hash);
+      }
     }
   }
   await initialize();
