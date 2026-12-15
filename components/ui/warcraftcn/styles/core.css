@@ -45,28 +45,55 @@
   --wc2-space: 4px;
 }
 
-/* Human is the fallback. Other palettes are provisional until the kit pilot. */
-:where(.wc2, [data-wc2-race="human"]) {
-  --wc2-highlight: #224be0;
-  --wc2-accent: #0e238a;
-  --wc2-deep: #060f47;
-}
-
-[data-wc2-race="orc"] {
-  --wc2-highlight: #ef733b;
-  --wc2-accent: #9c3220;
-  --wc2-deep: #401b15;
-}
-
-[data-wc2-race="night-elf"],
-[data-wc2-race="elf"] {
-  --wc2-highlight: #70dbc7;
-  --wc2-accent: #286675;
-  --wc2-deep: #132d41;
-}
-
-[data-wc2-race="undead"] {
-  --wc2-highlight: #9cca8b;
-  --wc2-accent: #4a396f;
-  --wc2-deep: #1d1735;
+@layer components {
+  :where(.wc2, [data-wc2-race]) {
+    --wc2-cobalt-highlight: #224be0;
+    --wc2-cobalt-mid: #0e238a;
+    --wc2-cobalt-deep: #060f47;
+    --wc2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --wc2-motion: 1;
+    --wc2-hover: calc(120ms * var(--wc2-motion));
+    --wc2-press: calc(50ms * var(--wc2-motion));
+    --wc2-release: calc(100ms * var(--wc2-motion));
+    --wc2-enter: calc(220ms * var(--wc2-motion));
+    --wc2-exit: calc(130ms * var(--wc2-motion));
+    --wc2-lift: calc(80ms * var(--wc2-motion));
+    --wc2-expand: calc(160ms * var(--wc2-motion));
+    --wc2-flash: calc(180ms * var(--wc2-motion));
+    --wc2-spark: calc(2.2s * var(--wc2-motion));
+    --wc2-spin: calc(1.4s * var(--wc2-motion));
+    --wc2-pulse: calc(2.4s * var(--wc2-motion));
+    @media (prefers-reduced-motion: reduce) {
+      --wc2-motion: 0;
+    }
+  }
+  :where(.wc2:not([data-wc2-race] *), [data-wc2-race="human"]) {
+    --wc2-frame: #464a52;
+    --wc2-highlight: #7e848f;
+    --wc2-deep: #121721;
+    --wc2-accent: #d4a338;
+    --wc2-enamel: #2563eb;
+  }
+  [data-wc2-race="orc"] {
+    --wc2-frame: #4a3524;
+    --wc2-highlight: #78583d;
+    --wc2-deep: #18120e;
+    --wc2-accent: #d97706;
+    --wc2-enamel: #c53030;
+  }
+  [data-wc2-race="night-elf"],
+  [data-wc2-race="elf"] {
+    --wc2-frame: #3a2d1f;
+    --wc2-highlight: #4f7a28;
+    --wc2-deep: #0f1716;
+    --wc2-accent: #14b8a6;
+    --wc2-enamel: #8b5cf6;
+  }
+  [data-wc2-race="undead"] {
+    --wc2-frame: #2a2c33;
+    --wc2-highlight: #525663;
+    --wc2-deep: #0d0f14;
+    --wc2-accent: #4ade80;
+    --wc2-enamel: #a68a4b;
+  }
 }

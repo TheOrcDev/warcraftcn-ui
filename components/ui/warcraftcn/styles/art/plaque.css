@@ -1,0 +1,9 @@
+@layer components {
+  .wc2-frame[data-recipe="plaque"] {
+    --wc2-y: 6px;
+    --wc2-x: 6px;
+    --wc2-slice: 24 24;
+    --wc2-image: var(--wc2-art-plaque, none);
+    --wc2-pending: initial;
+  }
+}

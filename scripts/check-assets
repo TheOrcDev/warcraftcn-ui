@@ -11,6 +11,7 @@ import json
 import re
 from io import BytesIO
 from pathlib import Path
+from subprocess import run
 
 import cairosvg
 import numpy as np
@@ -66,6 +67,17 @@ def audit_export(path, image, contract):
         require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
         seam(pixels)
         seam(pixels.swapaxes(0, 1))
+    red, green, blue, alpha = pixels.astype(np.int16).transpose(2, 0, 1)
+    if path.name == "social.png":
+        return  # White type is intentional.
+    yellow = path.parent.name == "night-elf"
+    other, low = (green, blue) if yellow else (blue, green)
+    cast = np.minimum(red, other) - low
+    fringe = (alpha >= 16) & (alpha < 255) & (cast >= 64) & (abs(red - other) < 48)
+    require(not fringe.any(), "yellow key fringe" if yellow else "magenta key fringe")
+    white = (pixels[:, :, :3].min(axis=2) == 255) & (alpha >= 128)
+    require(not (white[:-1, :-1] & white[1:, :-1] & white[:-1, 1:] & white[1:, 1:]).any(),
+            "clipped highlights")
 
 
 def references():
@@ -123,7 +135,9 @@ def check_source(path, component):
     if path.suffix == ".css":
         for rule in text.split("}"):
             for tile in tiles:
-                if f"/{tile}.webp" in rule:
+                if f"/{tile}.webp" in rule or (
+                    f'data-tile="{tile}"' in rule and ".wc2-face" in rule
+                ):
                     size = (
                         "64px 32px"
                         if tile == "enamel"
@@ -136,6 +150,8 @@ def check_source(path, component):
 
 
 references()
+if (library / "styles/art.css").exists():
+    run(["scripts/index-art", "--check"], check=True)
 legacy = table("legacy.csv")
 budgets = table("budgets.csv")
 files = set(legacy)

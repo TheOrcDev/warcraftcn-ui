@@ -23,6 +23,19 @@ sample.paste(art, (8, 8), art.getchannel("A"))
 with TemporaryDirectory() as tmp:
     source = Path(tmp) / "source.png"
     sample.save(source)
+    jpeg = Path(tmp) / "key.jpg"
+    sample.save(jpeg, quality=95, subsampling=0)
+    run(["scripts/process-assets", jpeg, recipe, Path(tmp) / "key.webp"], check=True, stdout=PIPE)
+    tile = Path(tmp) / "tile.json"
+    swatch = Image.new("RGB", (560, 560), spec["key"])
+    swatch.paste((50, 80, 90), (16, 16, 544, 544))
+    swatch.save(jpeg)
+    data = dict(version=1, key=spec["key"], size=[256, 256], kib=10)
+    for left, width, valid in [(24, 512, True), (24, 511, False), (0, 512, False), (60, 512, False)]:
+        tile.write_text(json.dumps(dict(data, crop=[left, 24, width, 512])))
+        result = run(["scripts/process-assets", jpeg, tile, Path(tmp) / "paper.webp"],
+                     capture_output=True)
+        require((result.returncode == 0) == valid, result.stderr)
     for field in ("inset", "crops"):
         invalid = Path(tmp) / "invalid.json"
         invalid.write_text(json.dumps({k: v for k, v in spec.items() if k != field}))
@@ -121,6 +134,16 @@ with TemporaryDirectory() as tmp:
         path.unlink()
     site = root / "public/site"
     site.mkdir(parents=True)
+    sample.save(root / "source.jpg", quality=85, subsampling=2)
+    for race in ("human", "orc", "night-elf", "undead"):
+        target = root / "components/ui/warcraftcn/assets" / race / "key.webp"
+        target.parent.mkdir(parents=True)
+        run(["scripts/process-assets", root / "source.jpg", recipe, target], check=True, stdout=PIPE)
+    rejected(root, "magenta key fringe")
+    for target in root.glob("components/ui/warcraftcn/assets/*/key.webp"):
+        target.unlink()
+    Image.new("RGB", (32, 32), "white").save(site / "favicon.png")
+    rejected(root, "clipped highlights")
     frame.save(site / "favicon.png")
     (tables / "budgets.csv").write_text("file,width,height,y,x,kib\nfavicon.png,320,144,0,8,64\n")
     rejected(root, "invalid aperture")

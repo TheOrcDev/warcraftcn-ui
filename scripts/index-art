@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Regenerate the recipe index after importing a four-race set."""
+import base64
+import csv
+import sys
+from pathlib import Path
+from subprocess import run
+
+library = Path("components/ui/warcraftcn")
+races = {
+    "human": ':where(.wc2:not([data-wc2-race] *), [data-wc2-race="human"])',
+    "orc": '[data-wc2-race="orc"]',
+    "night-elf": '[data-wc2-race="night-elf"], [data-wc2-race="elf"]',
+    "undead": '[data-wc2-race="undead"]',
+}
+styles = library / "styles"
+index = []
+outputs = {}
+with Path("scripts/assets/budgets.csv").open() as table:
+    for row in csv.DictReader(table):
+        file = Path(row["file"])
+        name = file.stem
+        y, x = int(row["y"]), int(row["x"])
+        if not y and name not in {"enamel", "grain", "stone", "paper"}:
+            continue
+        if x % 4 or y % 4:
+            raise SystemExit(f"Non-integral CSS border width: {file}")
+        present = [(library / "assets" / race / file).is_file() for race in races]
+        if any(present) and not all(present):
+            raise SystemExit(f"Incomplete set: {file}")
+        index.append(f'@import "./art/{name}.css";')
+        css = []
+        if all(present):
+            for race, selector in races.items():
+                data = base64.b64encode((library / "assets" / race / file).read_bytes()).decode()
+                asset = f"{race}-{name}.css"
+                css.append(f'@import "./{asset}";')
+                outputs[styles / "art" / asset] = (
+                    f'@layer components {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); }} }}')
+        css.append("@layer components {")
+        if y:
+            css.append(f'.wc2-frame[data-recipe="{name}"] {{'
+                       f'--wc2-y:{y//4}px; --wc2-x:{x//4}px; --wc2-slice:{y} {x};'
+                       f'--wc2-image:var(--wc2-art-{name},none);'
+                       f'--wc2-pending:{"none" if all(present) else "initial"}; }}')
+        else:
+            width, height = int(row["width"])//4, int(row["height"])//4
+            css.append(f'.wc2-frame[data-tile="{name}"] > .wc2-face {{'
+                       f'background-image:var(--wc2-art-{name},none);'
+                       f'background-size:{width}px {height}px; }}')
+            if not all(present):
+                css.append(f'.wc2-frame[data-recipe][data-tile="{name}"] {{ --wc2-pending:initial; }}')
+        outputs[styles / "art" / f"{name}.css"] = "\n".join([*css, "}"])
+outputs[styles / "art.css"] = "\n".join(index)
+for path, source in outputs.items():
+    text = run(["node_modules/.bin/biome", "format", f"--stdin-file-path={path}"],
+               input=source, text=True, capture_output=True, check=True).stdout
+    if "--check" not in sys.argv:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+    elif not path.exists() or path.read_text() != text:
+        raise SystemExit(f"Stale {path}. Run scripts/index-art")
+for path in set((styles / "art").glob("*.css")) - outputs.keys():
+    raise SystemExit(f"Remove obsolete generated file {path}")

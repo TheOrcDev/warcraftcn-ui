@@ -34,8 +34,15 @@ if "inset" in spec:
     image = assemble(image, size, spec["inset"], spec["crops"])
     audit_frame(image, spec["inset"])
 else:
+    if "crop" in spec:
+        left, top, width, height = spec["crop"]
+        require(0 <= left <= image.width - width and 0 <= top <= image.height - height,
+                "tile outside source")
+        require(width >= 2 * size[0] and height >= 2 * size[1], "tile lacks source density")
+        image = image.crop((left, top, left + width, top + height))
+        require(image.getchannel("A").getextrema() == (255, 255), "key inside tile")
     require(
-        all(a >= b > 0 for a, b in zip(source.size, size, strict=True)),
+        all(a >= b > 0 for a, b in zip(image.size, size, strict=True)),
         "invalid size or upscale",
     )
     image = resize(image, size)
