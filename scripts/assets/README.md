@@ -26,13 +26,13 @@ batch=~/projects/warcraftcn-art/phase1-batch1
 scripts/process-assets "$batch/human/key.jpg" "$batch/human/key.json" "$batch/human/key.webp" > "$batch/human/key.receipt.json"
 ```
 
-Review decoded edges on black, gray and white. The checker flags magenta casts (both red and blue ≥64 above green at alpha 16–254) and solid white 2×2 highlight plateaus. Re-matte or re-shoot flagged art.
+Review decoded edges on black, gray and white. The checker flags key casts (Night Elf yellow, otherwise magenta) and solid white 2×2 highlight plateaus. Re-matte or re-shoot flagged art.
 
 Copy each reviewed four-race set to the library asset paths above. Run `scripts/index-art`, commit the generated CSS index with the exports and run `pnpm assets:check`. Missing sets show Art pending. Incomplete sets fail.
 
 Accent / enamel pairs are Human gold / cobalt, Orc ember / crimson, Night Elf teal / violet and Undead cold green / brass. The accent is the brighter detail and enamel is the face material.
 
-Import `./styles/recipes.css`. Put `.wc2` on the outer root and switch `data-wc2-race` on it or any nested provider (human by default, orc, elf/night-elf, undead). Mirror race and `data-wc2-theme` on portal roots.
+Import `./styles/recipes.css` and only the IDs used, e.g. `./styles/art/key.css` and `./styles/art/enamel.css`. Each ID imports its four race payloads. Reserve the complete `styles/art.css` index for previews. Put `.wc2` on the outer root and switch `data-wc2-race` on it or any nested provider (human by default, orc, elf/night-elf, undead). Mirror race and `data-wc2-theme` on portal roots.
 
 ```html
 <button class="wc2-frame" data-recipe="key" data-tile="enamel" data-rule="action">

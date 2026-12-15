@@ -1,5 +1,4 @@
 @import "./core.css";
-@import "./art.css";
 
 @layer components {
   :where(.wc2) {
@@ -28,7 +27,6 @@
     &::before,
     & > .wc2-face {
       position: absolute;
-      z-index: -1;
       pointer-events: none;
       transition:
         filter var(--wc2-hover) var(--wc2-ease),
@@ -36,6 +34,7 @@
     }
     &::before {
       inset: 0;
+      z-index: -1;
       content: "";
       border: solid transparent;
       border-width: var(--wc2-y) var(--wc2-x);

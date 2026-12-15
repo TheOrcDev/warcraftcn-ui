@@ -1,0 +1,9 @@
+@layer components {
+  .wc2-frame[data-recipe="tip"] {
+    --wc2-y: 3px;
+    --wc2-x: 3px;
+    --wc2-slice: 12 12;
+    --wc2-image: var(--wc2-art-tip, none);
+    --wc2-pending: initial;
+  }
+}
