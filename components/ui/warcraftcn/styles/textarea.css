@@ -1,5 +1,69 @@
-@import "./core.css";
+@import "./recipes.css";
+@import "./art/well.css";
+@import "./art/grain.css";
 
-.wc-textarea-border {
-  border-image-source: url("../assets/textarea-bg.png");
+@layer components {
+  .wc2-textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    container-type: inline-size;
+    &:where([data-wc2-theme] *) {
+      color-scheme: inherit;
+    }
+  }
+
+  /* Size the painting from the native control, including manual resize. */
+  .wc2-textarea > .wc2-frame[data-recipe] {
+    display: block;
+    min-inline-size: 0;
+    width: max-content;
+    padding: 0;
+
+    /* Leave the pending tile caption clear of text and the resize handle. */
+    &::after {
+      position: absolute;
+      inset-inline: 8px 24px;
+      top: 6px;
+      padding-inline: 8px;
+      overflow: hidden;
+      text-align: start;
+      white-space: nowrap;
+      background: transparent;
+    }
+
+    &:has(> :focus-visible) {
+      outline: none;
+    }
+
+    & > textarea {
+      display: block;
+      width: 100cqi;
+      max-width: 100cqi;
+      padding: 4px 10px 6px;
+      color: var(--wc2-body);
+      background: transparent;
+      /* Keep native scrollbars and the grip inside the painted edges. */
+      border: solid transparent;
+      border-width: 28px var(--wc2-x) var(--wc2-y);
+
+      &::placeholder {
+        color: var(--wc2-muted);
+      }
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 1;
+      }
+      &:focus-visible {
+        outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
+        outline-offset: 2px;
+      }
+      @media (forced-colors: active) {
+        border: none;
+        &:focus-visible {
+          outline-color: Highlight;
+        }
+      }
+    }
+  }
 }

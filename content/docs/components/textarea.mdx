@@ -1,24 +1,41 @@
 ---
 title: Textarea
-description: A Warcraft III styled textarea component.
+description: A multiline field with a resizable painted frame.
 ---
 
 import { Textarea } from "@/components/ui/warcraftcn/textarea";
+import { Orders } from "@/components/ui/warcraftcn/example/textarea/controlled";
 
 ## Standard
 
-<Textarea
-  className="max-w-sm"
-  rows="10"
-  placeholder="Enter your message to the Warchief..."
-/>
+<div className="grid max-w-sm gap-2">
+  <label htmlFor="message">Message</label>
+  <Textarea
+    className="max-w-sm"
+    id="message"
+    rows={10}
+    placeholder="Enter your message to the Warchief..."
+  />
+</div>
+
+Drag the bottom corner to resize vertically. Browsers supporting
+`field-sizing: content` grow the field as you type. Use `className="field-sizing-fixed"`
+to size by `rows` instead.
 
 ## With Default Value
 
 <Textarea
+  aria-label="Report"
   className="max-w-sm"
   defaultValue="For the Horde! Our forces are ready to march on command."
 />
+
+## Controlled value
+
+<Orders />
+
+Pass `value` and update it in `onChange`. The control accepts native textarea
+props, including `ref`, `readOnly`, `disabled` and `aria-describedby`.
 
 ## Installation
 
@@ -31,5 +48,13 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/textarea.json
 ```tsx
 import { Textarea } from "@/components/ui/warcraftcn/textarea";
 
-<Textarea className="max-w-sm" rows="10" placeholder="Enter text..." />;
+<div data-wc2-race="orc">
+  <Textarea aria-label="Orders" className="max-w-sm" placeholder="Enter text..." />
+</div>
 ```
+
+The nearest `data-wc2-race` sets the frame. Choose `human` (default), `orc`,
+`night-elf` (also `elf`) or `undead`. The inset stays dark on light pages.
+“Art pending” marks the missing Grain texture.
+
+Thanks to @jcubic for reporting stretched corners on resize in issue #58.
