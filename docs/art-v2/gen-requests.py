@@ -74,7 +74,7 @@ def race_lines():
 
 
 TEMPLATE_NAMES = [
-    "T-FRAME-SMALL", "T-FACE", "T-FACE-EDIT", "T-GLOW", "T-BELLY", "T-JEWELS", "T-SHOULDERS",
+    "T-FRAME-SMALL", "T-FACE", "T-FACE-EDIT", "T-GLOW", "T-BELLY", "T-JEWELS", "T-SHOULDERS", "T-SHOULDERS-HUMAN",
     "T-CAPS", "T-RUNS-H", "T-RUNS-V", "T-SHADE", "T-FILL", "T-PLAQUE", "T-DIVIDER", "T-ORNAMENTS",
 ]
 TEMPLATES = {n: template(n) for n in TEMPLATE_NAMES}
@@ -238,6 +238,8 @@ def key_for(part, race):
 
 def subject(part, race):
     base, _, variant = part[2].partition(":")
+    if base == "T-SHOULDERS" and race == "human":
+        base = "T-SHOULDERS-HUMAN"
     t = TEMPLATES[base]
     L = lambda slot: line(slot, race)  # noqa: E731
     fills = {
@@ -303,7 +305,8 @@ def blocks_label(part, race):
 
 def refs(part, race):
     out = []
-    for r in part[6]:
+    references = ["P01"] if race == "human" and part[0] == "P08" else part[6]
+    for r in references:
         if r == "concept":
             out.append(f"concept `{RACES[race]['concept']}`")
         else:

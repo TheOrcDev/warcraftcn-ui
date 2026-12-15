@@ -45,7 +45,7 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/human human-keep-caps-c1 \
 | P05 | `key-face-disabled` | Face | 16:9 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | accepted `P02` | Same plate as P02. |
 | P06 | `key-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P01` | Rest and selected rim glow, 9-slice without fill. |
 | P07 | `jewels` | M | 1:1 | `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2` | magenta `#FF00FF` key (matted) | concept `human-ui-kit-1.jpg`, accepted `P09` | Sprites: jewel 12 CSS px (master 48), stud 8 CSS px (master 32), bead 8 CSS px (master 32). |
-| P08 | `crest-shoulders` | M | 16:9 | `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2` | magenta `#FF00FF` key (matted) | accepted `P09`, accepted `P01` | Left and right end shoulders for the Crest button: 44 CSS px tall (the P01 frame height), 12–16 CSS px wide, outward bleed ≤ 10 CSS px. |
+| P08 | `crest-shoulders` | M | 16:9 | `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2` | magenta `#FF00FF` key (matted) | accepted `P01` | Left and right end shoulders for the Crest button: 44 CSS px tall (the P01 frame height), 12–16 CSS px wide, outward bleed ≤ 10 CSS px. |
 | P12 | `keep-shade` | W | 16:9 | none (plate) | pure white `#FFFFFF` (shadow plate, not matted, `multiply`) | none | Inner shade, 9-slice with fill, band 32 CSS px, used with `multiply`. |
 | P15 | `plaque` | M | 16:9 | `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2` | magenta `#FF00FF` key (matted) | concept `human-ui-kit-1.jpg`, accepted `P09` | Title plaque, 3-slice: height 40 CSS px, end caps 48 CSS px (masters 192 × 160). |
 | P16 | `divider` | M | 16:9 | `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2` | magenta `#FF00FF` key (matted) | concept `human-ui-kit-1.jpg`, accepted `P09` | Divider, 3-slice: height 12 CSS px, finials 24 CSS px (master 96). |
@@ -325,7 +325,7 @@ Subject: a sprite sheet of four small separate opaque objects in a 2 by 2 grid, 
 
 - **Aspect:** 16:9 · **Kind:** M · **Blocks:** `HUMAN-STYLE-v2` + `HUMAN-MATERIALS-v2`
 - **Background:** magenta `#FF00FF` key (matted)
-- **References:** accepted `P09`, accepted `P01`
+- **References:** accepted `P01`
 - **Targets:** Left and right end shoulders for the Crest button: 44 CSS px tall (the P01 frame height), 12–16 CSS px wide, outward bleed ≤ 10 CSS px.
 - **Prompt file:** `docs/art-v2/prompts/human/P08-crest-shoulders.prompt.txt`
 
@@ -334,7 +334,7 @@ Original hand-painted fantasy strategy game interface art in the classic early-2
 
 Materials: chunky dressed blue-grey ashlar stone blocks with chipped edges and pitch-black mortar joints; hammered dark steel plate; hand-painted beveled antique brushed gold and brass trim with hard planar facets; deep sapphire-blue enamel; small sapphire cabochon gems in gold bezels; dome rivets.
 
-Subject: two separate end shoulders for a primary command button, side by side with a wide flat saturated magenta #FF00FF gap between them, seen straight on, with flat saturated magenta #FF00FF all around and nothing touching the image edge. The left piece is painted for the left end of the button and the right piece for the right end, not mirrored copies: the light comes from the upper left on both. Each is about as tall as the frame in the reference image and projects outward, away from the button, by about one third of its height, with a straight inner side that butts against the end of the frame. Every shape is solid, with no openwork. Each shoulder is a pointed steel lancet ear: a diamond-shaped forged flange pointing outward, flanked by two tiny dome rivets, with antique-gold trim and a small sapphire cabochon.
+Subject: two separate end shoulders for a primary command button, side by side with a very wide flat saturated magenta #FF00FF gap between them, seen straight on, with flat saturated magenta #FF00FF all around and nothing touching the image edge. Each piece is one slim vertical forged steel bar exactly as tall as the frame in the reference image and only as wide as that frame's stone band, with a straight vertical inner edge that butts against the end of the frame. Halfway up, a small diamond-shaped steel lancet ear sticks out from the bar's outer edge, reaching outward about as far as the bar is wide, and nothing else sticks out. Each whole piece is about one fifth as wide as it is tall. There is no stone, no panel, no inner frame and no second border on the bar: only steel, a thin antique-gold trim line along its edges, two tiny gold dome rivets on the bar, one above and one below the ear, and a small sapphire cabochon in the centre of the ear. The left piece is the left end of the button and its ear points left, toward the light; the right piece is the right end and its ear points right, away from the light, so its ear's outer faces are in shadow. On both pieces the upper and left bevels are bright and the lower and right bevels are dark: the right piece is a separate painting, never a flipped copy of the left. Every shape is solid, with no openwork. Human steel and antique gold, with a sapphire cabochon.
 ```
 
 **Accept when:**

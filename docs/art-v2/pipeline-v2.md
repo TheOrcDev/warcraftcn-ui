@@ -123,6 +123,8 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 - **3-slice:** left cap, centre unit (periodised or stretch-safe), right cap.
 - **Fills:** flatten, then tile (§3.3).
 
+For a rim glow (P06), register the bright ridge on the black plate to the P01 opening. Use the ridge bounds on the plate and the opening and outer frame bounds on P01. Map x and y independently to find the crop, then verify the registered ridge aspect is within 3% of the opening. Only glow plates may use this independent scaling. Never stretch keyed artwork to correct proportions.
+
 ### 4.3 Scale targets
 
 - **Masters:** 4× CSS where the source allows, never upscaled. A part whose clean native crop falls between 2× and 4× CSS keeps its native master (Surface fills usually land at about 3.5×). Below 2× is rejected and re-shot. Every master dimension is a multiple of 4.
@@ -306,9 +308,11 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Alignment | P04, P05 | Key-mask bounding box within 2 source px of P02 on every side | Off |
 | Bytes | Every shipped file | Within the §5.2 caps | Over |
 
+For the lit P07 jewel, measure lighting on the metal bezel alone. Compute the bevel normals from the full opaque silhouette, then omit the lit stone from both light samples using the race’s Lab hue and chroma limits in `gate.json` (`litGem`). Keep the ≥ 1.20 ratio. Verify the mask against the painted stone and setting when each race arrives.
+
 **Seam measurement.** Multiply each sRGB channel by alpha before taking differences. For each adjacent pair of columns along a repeat, average the absolute channel differences over the strip height and RGB channels. Use rows for vertical repeats. Excess jump is the first-to-last difference minus the mean of the two differences immediately beside the join. Gradient is the first-to-last difference divided by the mean of all internal differences (denominator floor 1e-8).
 
-For the decoded check, divide each difference across an internal 16-device-pixel block boundary by the same mean. Take the 90th percentile of those ratios on that strip and axis. The decoded allowance never exceeds 2.0 and cannot relax the pre-encode check. Strips shorter than 48 device px use only the pre-encode check. Control frames repeat horizontally and stretch the short vertical sides, so only the top and bottom have wrap seams. Surface frames repeat on both axes.
+For the decoded check, divide each difference across an internal 16-device-pixel block boundary by the same mean. Count block boundaries from the encoded image origin, including the inset before each strip. Take the 90th percentile of those ratios on that strip and axis. The decoded allowance never exceeds 2.0 and cannot relax the pre-encode check. Strips shorter than 48 device px use only the pre-encode check. Control frames repeat horizontally and stretch the short vertical sides, so only the top and bottom have wrap seams. Surface frames repeat on both axes.
 
 ### 7.2 Visual review (reviewer)
 
@@ -364,7 +368,7 @@ Kinds and blocks follow §7.1 and art bible §5. **FULL** = `<RACE>-STYLE-v2` + 
 | P05 | `key-face-disabled` | T-FACE-EDIT (disabled) | Face | BRUSH | 16:9 | Race key | P02 only | Same plate as P02 |
 | P06 | `key-glow` | T-GLOW | B | none | 16:9 | Black | P01 | Ring on the P01 opening (aspect within 3%) |
 | P07 | `jewels` | T-JEWELS | M | FULL | 1:1 | Race key (Undead: green `#00FF00`) | Concept, P09 | Jewel 12, stud 8, bead 8 |
-| P08 | `crest-shoulders` | T-SHOULDERS | M | FULL | 16:9 | Race key | P09, P01 | Left and right end shoulders, 44 tall, 12–16 wide, outward bleed ≤ 10 |
+| P08 | `crest-shoulders` | T-SHOULDERS | M | FULL | 16:9 | Race key | Human P01 only, other races P09 and P01 | Left and right end shoulders, 44 tall, 12–16 wide, outward bleed ≤ 10 |
 | P12 | `keep-shade` | T-SHADE | W | none | 16:9 | White | none | Shade band 32 |
 | P15 | `plaque` | T-PLAQUE | M | FULL | 16:9 | Race key | Concept, P09 | Height 40, end caps 48, dark central panel |
 | P16 | `divider` | T-DIVIDER | M | FULL | 16:9 | Race key | Concept, P09 | Height 12, finials 24 |
@@ -401,7 +405,10 @@ The table is in run order. P09 is the material anchor and passes the gate before
 **T-JEWELS:**
 > Subject: a sprite sheet of four small separate opaque objects in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, all seen straight on and lit from the upper left. Top left: {RACE jewel}, unlit, seated deep in its setting, with a tiny sharp white highlight on its upper left and its colour richest along the lower-right rim. Top right: the same jewel with its core lit bright {RACE jewel lit} from inside, the colour kept entirely inside the opaque hard-edged setting, with zero aura, bloom or halo beyond it. Bottom left: {RACE stud}. Bottom right: {RACE bead}. Every object is solid, with no openwork.
 
-**T-SHOULDERS** (references: the material anchor and the accepted small frame):
+**T-SHOULDERS-HUMAN** (round 3, reference P01 c1 only):
+> Subject: two separate end shoulders for a primary command button, side by side with a very wide {KEY} gap between them, seen straight on, with {KEY} all around and nothing touching the image edge. Each piece is one slim vertical forged steel bar exactly as tall as the frame in the reference image and only as wide as that frame's stone band, with a straight vertical inner edge that butts against the end of the frame. Halfway up, a small diamond-shaped steel lancet ear sticks out from the bar's outer edge, reaching outward about as far as the bar is wide, and nothing else sticks out. Each whole piece is about one fifth as wide as it is tall. There is no stone, no panel, no inner frame and no second border on the bar: only steel, a thin antique-gold trim line along its edges, two tiny gold dome rivets on the bar, one above and one below the ear, and a small sapphire cabochon in the centre of the ear. The left piece is the left end of the button and its ear points left, toward the light; the right piece is the right end and its ear points right, away from the light, so its ear's outer faces are in shadow. On both pieces the upper and left bevels are bright and the lower and right bevels are dark: the right piece is a separate painting, never a flipped copy of the left. Every shape is solid, with no openwork. {RACE shoulders}
+
+**T-SHOULDERS** (Orc, Night Elf and Undead, references P09 and P01):
 > Subject: two separate end shoulders for a primary command button, side by side with a wide {KEY} gap between them, seen straight on, with {KEY} all around and nothing touching the image edge. The left piece is painted for the left end of the button and the right piece for the right end, not mirrored copies: the light comes from the upper left on both. Each is about as tall as the frame in the reference image and projects outward, away from the button, by about one third of its height, with a straight inner side that butts against the end of the frame. Every shape is solid, with no openwork. {RACE shoulders}
 
 **T-CAPS:**
@@ -443,7 +450,7 @@ The table is in run order. P09 is the material anchor and passes the gate before
 | jewel lit | sky blue | ember orange | pale violet | amethyst |
 | stud | a hand-painted beveled antique-gold dome rivet | a black iron pyramid rivet | a small moon-silver leaf stud | a tarnished brass pyramid stud |
 | bead | a tiny round antique-gold boss | a tiny round iron boss | a tiny moon-silver bead | a tiny bone bead in a brass ring |
-| shoulders | Each shoulder is a pointed steel lancet ear: a diamond-shaped forged flange pointing outward, flanked by two tiny dome rivets, with antique-gold trim and a small sapphire cabochon | Each shoulder is a heavy black iron plate with two outward spikes and rawhide lashing | Each shoulder is a sweeping moon-silver leaf wing with a small violet crystal | Each shoulder is a clawed bone hand gripping a brass-studded stone end block |
+| shoulders | Human steel and antique gold, with a sapphire cabochon | Each shoulder is a heavy black iron plate with two outward spikes and rawhide lashing | Each shoulder is a sweeping moon-silver leaf wing with a small violet crystal | Each shoulder is a clawed bone hand gripping a brass-studded stone end block |
 | fill | deep navy slate stone with a faint fine grain | charred dark hide stretched flat, with very faint creases | dark earthen bark-brown stone with faint soft mottling | blue-black crypt stone with faint mineral flecks |
 | paper | warm pale aged parchment with faint fibres | pale scraped hide with faint pores | pale silvery leaf-paper with faint veins | pale grey-green burial linen with a faint weave |
 | plaque | A grey stone plate with an antique-gold border, pointed hexagonal ends with steel spear-point finials, and a dark slate central panel | A timber plank bound by iron straps at each end, a bone tusk lashed to each end, and a dark charred central panel | A stone plate with a moon-silver rim, a curled vine scroll and a small violet crystal at each end, and a dark earthen central panel | A crypt stone plate with a bone rim, a small ribcage crest at each end, and a dark central panel |
