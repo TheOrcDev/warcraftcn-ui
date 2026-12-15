@@ -39,12 +39,12 @@ One component skin is a stack of separately generated, separately processed part
 | **Corner cap** | `<recipe>-cap-{ul,ur,bl,br}` | No slice. Fixed size, anchored to the band corner, may overhang | Straight alpha | Ornament (plane 6) | Stepped block, iron L-bracket, leaf guard, skull and claws |
 | **Frame joint** | Generated with the runs | 9-slice corners under the caps. Only needs to be continuous | Straight alpha | Frame | Plain mitre of the run |
 | **Fill** | `<material>-fill` | Seamless XY tile, ≥256 CSS px (Surface) | Opaque | Fill (plane 1) | Navy slate, charred hide, earthen bark, crypt stone, parchment |
-| **Face** | `<recipe>-face-{rest,pressed,disabled}` (Selected is composed, art bible §3.5) | Opaque interior crop, 9-slice with `fill`, middle stretched (low-frequency paint only) | Opaque, never matted | Fill (controls) | Enamel, ember timber, aurora, plague slate |
+| **Face** | `<recipe>-face-{rest,pressed,disabled}` (Selected is composed, art bible §3.5) | Opaque interior crop, centred with `cover` at its native aspect ratio | Opaque, never matted | Fill (controls) | Enamel, ember timber, aurora, plague slate |
 | **Inner shade** | `<recipe>-shade` | 9-slice with `fill`, stretched | Opaque on white, blended `multiply` | Plane 2 | Shadow the frame casts onto the fill |
 | **Ornament** | `<race>-orn-<name>` | No slice. Positioned by anchor | Straight alpha | Plane 6 | Tusk, leaf cluster, chain drape, cloth, clasp, boss |
 | **3-slice ornament** | `plaque`, `divider` | Left cap, stretchable or repeating centre, right cap | Straight alpha | Plane 6 | Title plaque, divider bar with finials |
 | **Jewel and mark sprite** | `<race>-jewel-{rest,lit}`, `stud`, `marks` | Sprite, fixed size | Straight alpha | Plane 6 | Corner jewel, stud, tick |
-| **State overlay** | `<recipe>-glow` (rim), `<recipe>-hover-glow` (belly), `spark` | Rim: 9-slice **without** `fill` (the black centre is never painted). Belly: one stretched background sprite. Spark: sprite | Opaque on black, blended `plus-lighter`, never matted | Plane 7 | Rim glow, belly glow, spark |
+| **State overlay** | `<recipe>-glow` (rim), `<recipe>-hover-glow` (belly), `spark` | Rim: 9-slice **without** `fill` (the black centre is never painted). Belly: one centred background sprite using `cover`. Spark: sprite | Opaque on black, blended `plus-lighter`, never matted | Plane 7 | Rim glow, belly glow, spark |
 
 Rules:
 - **Caps hide joints.** Runs meet in a plain joint under each cap. A cap must cover the band thickness plus at least 4 CSS px along each run. Cross-section matching at the corners is no longer needed.
@@ -69,7 +69,7 @@ Rules:
 | Runs, horizontal | 16:9 (21:9 if the route accepts it) | Two runs (lit top and shadowed bottom), full bleed left to right | 1344 px long, band about 120–180 px thick |
 | Runs, vertical | 9:16 | Two runs (lit left and shadowed right), full bleed top to bottom | 1344 px long |
 | Fill | 1:1 | One swatch, about 94% of the canvas, a thin even key border | ≈ 960 px swatch → native master of about 900 px (≈ 3.5× a 256 CSS tile) with healing bleed. Below 2× (512 px clean) is rejected |
-| Face | 16:9 | One plate, 90% of width | Stretched, so density only needs to cover the 9-slice edges |
+| Face | 16:9 | One plate, 90% of width | Allow for the centred crop at both short and wide labels |
 | Inner shade | 16:9 | One soft shadow ring on white | Low-frequency |
 | Glow and spark | 16:9 / 1:1 | One rim ring, one belly cloud (hover) or one glint, on pure black | Low-frequency |
 | Plaque and divider | 16:9 | One object, 85% of width | Caps ≈ 250 px |
@@ -123,7 +123,7 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 - **3-slice:** left cap, centre unit (periodised or stretch-safe), right cap.
 - **Fills:** flatten, then tile (§3.3).
 
-For a rim glow (P06), register the bright ridge on the black plate to the P01 opening. Use the ridge bounds on the plate and the opening and outer frame bounds on P01. Map x and y independently to find the crop, then verify the registered ridge aspect is within 3% of the opening. Only glow plates may use this independent scaling. Never stretch keyed artwork to correct proportions.
+For a rim glow (P06), register the bright ridge on the black plate to the P01 opening. Use the ridge bounds on the plate and the opening and outer frame bounds on P01. Map x and y independently to find the crop, then verify the registered ridge aspect is within 3% of the opening. Only glow plates may use this independent scaling. Never stretch keyed artwork to correct proportions. Periodise the horizontal centre of P06 independently of the ends. For the 84 × 44 plate, preserve 32 CSS px on each side and repeat the middle 20 CSS px. Audit the top and bottom as separate strips under §7.1.
 
 ### 4.3 Scale targets
 
@@ -231,11 +231,14 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
         mix-blend-mode: multiply;
       }
     }
+    &[data-class="control"] > .wc2-face {
+      background: var(--face) center / cover no-repeat;
+    }
     /* Plane 7: painted glow, black plate, additive. Rest > 0 (off-state glows). */
     & > .wc2-glow {
       position: absolute; inset: var(--wc2-glow-inset); z-index: -1;
       border: var(--wc2-glow-w) solid transparent;
-      border-image: var(--wc2-glow-img) var(--wc2-glow-slice) / var(--wc2-glow-w) stretch;   /* no fill: the centre stays unpainted */
+      border-image: var(--wc2-glow-img) var(--wc2-glow-slice) / 18px 32px round stretch;   /* no fill: the centre stays unpainted */
       mix-blend-mode: plus-lighter;
       opacity: var(--wc2-glow-rest, .35);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -268,6 +271,7 @@ Rules:
 - **Order:** face (−3) < runs (−2) < glow, rhythm pieces and caps (−1, in DOM order) < content. `isolation: isolate` keeps `multiply` and `plus-lighter` inside the component.
 - **Rhythm pieces:** one `.wc2-rhythm` span per edge that carries them (usually top and bottom, or only top for Night Elf moss). Use `space` on the run axis and `no-repeat` across it. `space` still paints and clips one copy when even a single copy doesn't fit, so short runs suppress the layer explicitly. `background-size` uses `round(down, 100%, var(--wc2-rhythm-pair))`, so the piece size computes to zero, and no copy paints, whenever the run between the caps is shorter than two pieces plus the gap. Not a container query: that breaks intrinsic sizing of controls. Lane B (Astra) verified this in Chromium, Firefox and WebKit. Never rely on `space` alone to hide it.
 - **Labels:** no CSS `text-shadow` on the Button label (or any label), per the no-CSS-shadows rule. Contrast comes from the painted face and the label colour, checked by the label-zone row in §7.1.
+- **Button proportions.** Across all races, use 116 × 44 CSS px for a short label, close to the Human concept. Keep the 18 px corners fixed and the shoulders at their native aspect. A longer label adds horizontal repeats of the periodised frame and rim. At 44 px tall, the short vertical runs occupy their native 8 px. Centre and crop faces and belly light uniformly with `cover`.
 - **Hover and selection.** Keep the rest face. Fade its painted belly glow (`.wc2-face::after`, black plate, `plus-lighter`) from zero to 12% on hover. Selected, active and armed states use 28% belly glow, 100% rim glow, the lit jewel and a white label. Check the composited label contrast at both densities.
 - **Crispness:** caps and ornaments render at integer CSS sizes equal to encoded size ÷ DPR, at integer offsets. Never transform the frame, caps or ornaments. Press moves only `.wc2-face` and `.wc2-label` (1.5 px).
 - **Bleed:** components with overhanging ornaments declare `--wc2-bleed`. Docs examples reserve it as margin, and the component never clips it (`overflow: visible`).
@@ -362,7 +366,7 @@ Kinds and blocks follow §7.1 and art bible §5. **FULL** = `<RACE>-STYLE-v2` + 
 | P13 | `stone-fill` | T-FILL | F-dark | BRUSH | 1:1 | Thin race key border | Concept | Tile 256 |
 | P14 | `paper-fill` | T-FILL | F-light | BRUSH | 1:1 | Thin race key border | none | Tile 256 |
 | P01 | `key-frame` | T-FRAME-SMALL | M | FULL | 16:9 | Race key | Concept, P09 | Band 7, corner 18, button height 44 |
-| P02 | `key-face-rest` | T-FACE | Face | BRUSH | 16:9 | Race key | none | Face fills the P01 opening, 9-slice 25% |
+| P02 | `key-face-rest` | T-FACE | Face | BRUSH | 16:9 | Race key | none | Face covers the P01 opening at its native aspect ratio |
 | P03 | `key-hover-glow` | T-BELLY | B | none | 16:9 | Black | P02 | Belly cloud over the face |
 | P04 | `key-face-pressed` | T-FACE-EDIT (pressed) | Face | BRUSH | 16:9 | Race key | P02 only | Same plate as P02 |
 | P05 | `key-face-disabled` | T-FACE-EDIT (disabled) | Face | BRUSH | 16:9 | Race key | P02 only | Same plate as P02 |

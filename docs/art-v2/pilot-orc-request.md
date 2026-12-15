@@ -40,11 +40,11 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/orc orc-keep-caps-c1 \
 | P13 | `stone-fill` | F-dark | 1:1 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | concept `orc-ui-kit-1.jpg` | Tile 256 CSS px. Native master about 900 px (≈ 3.5×) with bleed for healing. Below 512 px clean is rejected. |
 | P14 | `paper-fill` | F-light | 1:1 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | none | Tile 256 CSS px. Same sizing as P13. **Light fill**, dark text. |
 | P01 | `key-frame` | M | 16:9 | `ORC-STYLE-v2` + `ORC-MATERIALS-v2` | magenta `#FF00FF` key (matted) | concept `orc-ui-kit-1.jpg`, accepted `P09` | Control frame: band 7 CSS px, corner 18 CSS px, button height 44 CSS px. Master corner 72 px (4×), minimum 36 px clean (2×). |
-| P02 | `key-face-rest` | Face | 16:9 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | none | Face fills the P01 opening, 9-slice at 25% with the middle stretched. Any native size above 88 px tall (2× a 44 px button) works. |
-| P03 | `key-hover-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P02` | Belly glow sprite stretched over the face. Low-frequency, any size. |
+| P02 | `key-face-rest` | Face | 16:9 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | none | Face covers the P01 opening with a centred crop at its native aspect ratio. Any native size above 88 px tall (2× a 44 px button) works. |
+| P03 | `key-hover-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P02` | Belly glow sprite centred over the face with a proportional crop. Low-frequency, any size. |
 | P04 | `key-face-pressed` | Face | 16:9 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | accepted `P02` | Same plate as P02. |
 | P05 | `key-face-disabled` | Face | 16:9 | `BRUSH-v2` | thin magenta `#FF00FF` border (opaque interior crop, not matted) | accepted `P02` | Same plate as P02. |
-| P06 | `key-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P01` | Rest and selected rim glow, 9-slice without fill. |
+| P06 | `key-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P01` | Rest and selected rim glow, 9-slice without fill. Keep the ends fixed and periodise the horizontal centre. |
 | P07 | `jewels` | M | 1:1 | `ORC-STYLE-v2` + `ORC-MATERIALS-v2` | magenta `#FF00FF` key (matted) | concept `orc-ui-kit-1.jpg`, accepted `P09` | Sprites: jewel 12 CSS px (master 48), stud 8 CSS px (master 32), bead 8 CSS px (master 32). |
 | P08 | `crest-shoulders` | M | 16:9 | `ORC-STYLE-v2` + `ORC-MATERIALS-v2` | magenta `#FF00FF` key (matted) | accepted `P09`, accepted `P01` | Left and right end shoulders for the Crest button: 44 CSS px tall (the P01 frame height), 12–16 CSS px wide, outward bleed ≤ 10 CSS px. |
 | P12 | `keep-shade` | W | 16:9 | none (plate) | pure white `#FFFFFF` (shadow plate, not matted, `multiply`) | none | Inner shade, 9-slice with fill, band 32 CSS px, used with `multiply`. |
@@ -203,7 +203,7 @@ Subject: one complete small command-button frame, a wide rectangle about three t
 - **Aspect:** 16:9 · **Kind:** Face · **Blocks:** `BRUSH-v2`
 - **Background:** thin magenta `#FF00FF` border (opaque interior crop, not matted)
 - **References:** none
-- **Targets:** Face fills the P01 opening, 9-slice at 25% with the middle stretched. Any native size above 88 px tall (2× a 44 px button) works.
+- **Targets:** Face covers the P01 opening with a centred crop at its native aspect ratio. Any native size above 88 px tall (2× a 44 px button) works.
 - **Prompt file:** `docs/art-v2/prompts/orc/P02-key-face-rest.prompt.txt`
 
 ```text
@@ -223,7 +223,7 @@ Subject: one flat rectangular face plate, the front surface of a command button,
 - **Aspect:** 16:9 · **Kind:** B · **Blocks:** none (plate)
 - **Background:** pure black `#000000` (glow plate, not matted, `plus-lighter`)
 - **References:** accepted `P02`
-- **Targets:** Belly glow sprite stretched over the face. Low-frequency, any size.
+- **Targets:** Belly glow sprite centred over the face with a proportional crop. Low-frequency, any size.
 - **Prompt file:** `docs/art-v2/prompts/orc/P03-key-hover-glow.prompt.txt`
 
 ```text
@@ -284,7 +284,7 @@ Subject: the reference image is this race's accepted button face. Reproduce exac
 - **Aspect:** 16:9 · **Kind:** B · **Blocks:** none (plate)
 - **Background:** pure black `#000000` (glow plate, not matted, `plus-lighter`)
 - **References:** accepted `P01`
-- **Targets:** Rest and selected rim glow, 9-slice without fill.
+- **Targets:** Rest and selected rim glow, 9-slice without fill. Keep the ends fixed and periodise the horizontal centre.
 - **Prompt file:** `docs/art-v2/prompts/orc/P06-key-glow.prompt.txt`
 
 ```text
