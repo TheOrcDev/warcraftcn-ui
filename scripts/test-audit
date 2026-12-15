@@ -12,7 +12,47 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
-from assets.metrics import sharpness, pre_seams
+from assets.delivery import ROOT, inventory, location
+from assets.metrics import sharpness, pre_seams, cap_lighting, cap_pass
+
+policy = json.loads(Path("scripts/assets/gate.json").read_text())
+# Gate sheet measurements: the bevels are UL after each transformation.
+old_false_positives = 0
+for race, (a,b), (c,d), (ul,lr,tb,rot) in [
+    ("night-elf", (1.66,1.69), (.99,1.18), (1.00,.92,.66,.63)),
+    ("human", (1.69,1.65), (1.35,1.37), (1.22,1.03,.86,.71)),
+    ("orc", (1.49,1.68), (.99,1.08), (1.58,1.45,.97,.93)),
+]:
+    def passes(left, right, top, bottom, bevel):
+        return cap_pass(dict(tbLeft=left, tbRight=right, lrTop=top,
+                             lrBottom=bottom, bevel=bevel), policy)
+
+    assert passes(a,b,c,d,ul), race
+    for negative in [(b,a,1/c,1/d,lr), (1/a,1/b,d,c,tb),
+                     (1/b,1/a,1/d,1/c,rot), (1,1,1,1,ul)]:
+        assert not passes(*negative), (race, negative)
+        old_false_positives += negative[-1] >= 1.2
+assert old_false_positives == 3
+assert passes(1.2,1.2,.95,1.1,1)
+assert not passes(1.2,1.2,.95,1.09,1.19)
+
+# Exercise the sampler with real pixels and their reflections, at both DPRs.
+human = [r for r in inventory() if r["race"] == "human" and r["id"].startswith("keep-cap-")]
+for dpr in (1,2):
+    pieces = {}
+    for row in human:
+        key = row["id"].split("-")[-1]
+        path = ROOT / location(row, row["files"][dpr-1])
+        pieces[key] = np.asarray(Image.open(path).convert("RGBA"))/255
+    assert cap_pass(cap_lighting(pieces, dpr), policy)
+    corners = np.array([["ul", "ur"], ["bl", "br"]])
+    for y,x in ((1,-1),(-1,1),(-1,-1)):
+        flipped = {dst: pieces[src][::y, ::x]
+                   for dst, src in zip(corners.flat, corners[::y, ::x].flat)}
+        assert not cap_pass(cap_lighting(flipped, dpr), policy)
+    copies = {k: pieces["ul"][::-1 if "b" in k else 1, ::-1 if "r" in k else 1]
+              for k in pieces}
+    assert not cap_pass(cap_lighting(copies, dpr), policy)
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -40,7 +80,7 @@ with TemporaryDirectory() as tmp:
             data = stream.getvalue()
             sha = hashlib.sha256(data).hexdigest()
             (public / f"{name}@{d}x.{sha[:10]}.webp").write_bytes(data)
-            files.append(dict(dpr=d, sha256=sha, kib=10, quality=95 if fill else 88,
+            files.append(dict(dpr=d, sha256=sha, kib=10, quality=95 if fill else 90 if kind == "cap" else 88,
                               preSeams=pre_seams(sample, job, d)))
         if fill:
             files[1].update(retention=dict(ssim=1, meanDelta=0, p95Delta=0))
@@ -64,6 +104,10 @@ with TemporaryDirectory() as tmp:
 
     pairs = [part("keep-h-bottom", "run", "#444444"), part("keep-h-top", "run", "#888888"),
              part("keep-v-right", "run", "#444444", True), part("keep-v-left", "run", "#888888", True)]
+    caps = [part("keep-cap-"+key, "cap", "#444444") for key in ("ul","ur","bl","br")]
+    audit(caps[:3], "incomplete cap set")
+    audit(caps + caps[:1], "duplicate cap")
+    assert '"lrBottom":' in audit(caps, "Rejected:")
     frame = part("keep-frame", "frame", "#888888")
     fill = part("stone-fill", "fill", "#222222")
     for mode in (False, True):
@@ -103,11 +147,14 @@ with TemporaryDirectory() as tmp:
     audit(bad, "stale fill")
     audit(bad, "ssim", public_only=True)
     face = part("key-face-rest", "face", "#222222")
-    face.update(plate="interior", crop="[1,1,63,63]", outline="[0,0,64,64]", variance="null")
+    face.update(centre="repeat", plate="interior", crop="[1,1,63,63]", outline="[0,0,64,64]", variance="null")
     files = json.loads(face["files"])
     for f in files:
-        f.update(quality=86, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+        f.update(quality=92, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
     face.update(files=json.dumps(files))
+    audit([dict(face, centre="stretch")], "unapproved plank stretch")
+    files[0]["quality"] = 86
+    audit([dict(face, files=json.dumps(files))], "wrong face quality")
     log = audit([face])
     assert log.count('"ssim"') == 2 and '"sharpness"' not in log
     for i, key, value in [(0, "ssim", .94), (1, "meanDelta", 1.51), (1, "p95Delta", 3.01)]:

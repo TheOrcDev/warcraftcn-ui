@@ -235,6 +235,8 @@ def export_part(image, job, dpr):
             box = (round(l*image.width/w), round(t*image.height/h),
                    round(r*image.width/w), round(b*image.height/h))
             wrap = "x" if i == 1 else "y" if j == 1 else ""
+            if job.get("centre") == "stretch":
+                wrap = ""
             piece = scaled(image.crop(box), ((r-l)*dpr, (b-t)*dpr), wrap)
             out.paste(piece, (l*dpr, t*dpr))
     return out
@@ -354,7 +356,8 @@ def master(job, root, *, reference=None):
         for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
                                (b,image.width,size[0]-cap,cap)]:
             piece = image.crop((l,0,r,image.height))
-            if l == a:
+            repeat = l == a and job.get("centre") != "stretch"
+            if repeat:
                 if kind == "face":
                     # Keep the label zone at native scale and heal with real
                     # neighbouring stock. Place the crossfade within the tile.
@@ -364,7 +367,7 @@ def master(job, root, *, reference=None):
                     piece = straight(np.roll(run, len(run)//2, axis=0).swapaxes(0, 1))
                 else:
                     piece = period(piece)
-            out.paste(scaled(piece, (width,size[1]), "x" if l == a else ""), (x,0))
+            out.paste(scaled(piece, (width,size[1]), "x" if repeat else ""), (x,0))
         return out
     out = scaled(image, size, wrap_axes(job))
     if kind == "shade":

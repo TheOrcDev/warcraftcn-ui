@@ -76,11 +76,22 @@
       z-index: -3;
     }
     &[data-class="control"] > .wc2-face {
+      container: var(--wc2-key-face-container, none);
       background: none;
-      /* The vertical slice sets native scale at both densities. */
-      border-image:
-        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px repeat
-        stretch;
+      /* Full-height side slices give the plank a 32px vertical period at both DPRs. */
+      border-image: var(--face)
+        var(
+          --wc2-key-face-layout,
+          var(--wc2-key-face-rest-slice, 25%) fill /
+          8px 44px repeat stretch
+        );
+      /* Crop at native width when a flex row or a narrow parent needs the space. */
+      @container wc2-plank (width < 154px) {
+        &::before {
+          content: "";
+          background: var(--face) center / auto 32px repeat-y;
+        }
+      }
       &::after {
         z-index: auto;
         content: "";
@@ -319,6 +330,32 @@
       & > :is(.wc2-face, .wc2-glow, .wc2-orn, .wc2-rhythm, .wc2-mark) {
         display: none !important;
       }
+    }
+  }
+}
+
+/* A zero-height item contributes to the Button's intrinsic width. Flex rows
+   can still shrink it to the shared 116px minimum in button.css. */
+@layer components {
+  .wc2-frame.wc2-button[data-recipe][data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
+    --inline-padding: 32px;
+    max-inline-size: min(100%, var(--wc2-key-face-limit, 100%));
+
+    &[data-size="sm"] {
+      --inline-padding: 24px;
+    }
+    &[data-size="lg"] {
+      --inline-padding: 40px;
+    }
+    &[data-recipe="crest"] {
+      --inline-padding: 44px;
+    }
+    &::after {
+      inline-size: calc(var(--wc2-key-face-preferred) - var(--inline-padding));
+      block-size: 0;
+      content: var(--wc2-key-face-spacer, none);
     }
   }
 }

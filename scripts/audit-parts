@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from assets import metrics as m
+from assets.delivery import validate_centre
 from assets.frames import require
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -22,6 +23,7 @@ root = args.stage or Path.cwd()
 bad = []
 states = {}
 runs = {}
+caps = {}
 
 def score(label, metrics):
     misses = {}
@@ -82,6 +84,8 @@ def measure(row, file):
     require(file.get("quality") == policy["quality"][kind], f"wrong {kind} quality {label}")
     job = {"kind":kind, "size":size, "class":row["class"], "inset":json.loads(row["inset"]),
            "vertical":json.loads(row["vertical"])}
+    job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
+    validate_centre(job, policy)
     bands = m.strips(pixels, job, dpr)
     measured = None
     perceptual = dpr in policy["perceptualDpr"].get(kind, [])
@@ -116,7 +120,13 @@ def measure(row, file):
         values.update(m.halo(pixels, row["key"], dpr=dpr, **policy["halo"]))
         if dpr != 2 or not json.loads(row["hard"]):
             values.pop("rise")
-        if kind in policy["bevels"] or name.endswith(("-cap-ul","-shoulder-left")):
+        if kind == "cap" and name not in {"crest-shoulder-left", "crest-shoulder-right"}:
+            stem, _, corner = name.rpartition("-")
+            require(stem and corner in {"ul","ur","bl","br"}, f"bad cap suffix {label}")
+            group = caps.setdefault((race, stem, dpr), {})
+            require(corner not in group, f"duplicate cap {label}")
+            group[corner] = pixels
+        if kind in policy["bevels"] or name.endswith("-shoulder-left"):
             gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
             values["lighting"] = m.bevels(pixels, dpr, gem=gem)
     if not plate or kind == "face":
@@ -128,7 +138,7 @@ def measure(row, file):
         if kind == "face":
             outline, crop = json.loads(row["outline"]), json.loads(row["crop"])
             require(outline and crop and len(outline)==len(crop)==4, f"missing outline {label}")
-            states[race, name, dpr] = (mean,outline,crop)
+            states[race, name, dpr] = (mean, outline, crop, (size, job["inset"], job["centre"]))
     if kind == "fill":
         if row["class"] in {"surface","hero"}:
             require(min(size) >= 256, "undersized tile")
@@ -168,11 +178,18 @@ for (race, stem, vertical, dpr), pair in runs.items():
     label = f"{race}/{stem}@{dpr}x"
     require(set(pair) == {lit, shaded}, f"incomplete run pair {label}")
     score(label, dict(lighting=m.run_lighting(pair[lit], pair[shaded], dpr)))
-for (race, name, dpr), (mean, outline, crop) in states.items():
+for (race, stem, dpr), group in caps.items():
+    label = f"{race}/{stem}@{dpr}x"
+    require(len(group) == 4, f"incomplete cap set {label}")
+    values = m.cap_lighting(group, dpr)
+    print(label, json.dumps({k: round(v, 6) for k,v in values.items()}))
+    if not m.cap_pass(values, policy):
+        bad.append([label, values])
+for (race, name, dpr), (mean, outline, crop, geometry) in states.items():
     rest = re.sub("-(pressed|disabled)$", "-rest", name)
     if rest != name:
-        base, original, box = states[race, rest, dpr]
-        require(crop == box and outline and original, f"unaligned {name}")
+        base, original, box, shape = states[race, rest, dpr]
+        require(geometry == shape and crop == box and outline and original, f"unaligned {name}")
         values = dict(alignment=max(abs(a-b) for a,b in zip(outline,original,strict=True)))
         if name.endswith("-pressed"):
             values["pressed"] = mean/max(base,1e-8)

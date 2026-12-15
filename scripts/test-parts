@@ -14,7 +14,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
-from assets.metrics import seam
+from assets.metrics import seam, strips
+from assets.delivery import face_settings, validate_centre
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
                           straight, export_part, glow_box, rematte_rose, black_floor, state_tone)
 
@@ -148,6 +149,33 @@ with TemporaryDirectory() as tmp:
     # Check every policy quality. A rough encode must not conceal a real
     # join even when the tile's internal block-edge p90 rises.
     policy = json.loads(Path("scripts/assets/gate.json").read_text())
+    plank = dict(kind="face", id="key-face-rest", race="orc", size=[220,32],
+                 inset=[44,8], centre="stretch")
+    validate_centre(plank, policy)
+    def settings(mode):
+        return dict(pair.split(":") for pair in face_settings(mode).rstrip(";").split(";"))
+    props = settings(plank["centre"])
+    end = plank["inset"][0]
+    preferred = int(props["--wc2-key-face-preferred"].removesuffix("px"))
+    assert preferred - 2*(6 + end) == (plank["size"][0] - 2*end)/2
+    assert props["--wc2-key-face-limit"] == "520px"
+    assert props["--wc2-key-face-container"] == "wc2-plank / inline-size"
+    assert settings("repeat")["--wc2-key-face-preferred"] == "116px"
+    assert settings("repeat")["--wc2-key-face-container"] == "none"
+    for bad in [dict(plank, race="human"), dict(plank, id="other"), dict(plank, kind="plaque"),
+                dict(plank, vertical=True), dict(plank, size=[110,32]), dict(plank, inset=[22,8])]:
+        try:
+            validate_centre(bad, policy)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+    stock = sample.resize((880,128))
+    for d in (1,2):
+        pixels = np.asarray(export_part(stock, plank, d))
+        assert not strips(pixels, plank, d)
+        middle, x = strips(pixels, dict(plank, centre="repeat"), d)["centre"]
+        assert x == 44*d and middle.shape == (32*d,132*d,4)
+        assert np.array_equal(middle, scaled(stock.crop((176,0,704,128)), (132*d,32*d)))
     base = policy["bounds"]["gradient"][1]
     Image.fromarray((raw*255).round().astype("uint8")).save(root / "unhealed.png")
     for q in set(policy["quality"].values()):
@@ -182,7 +210,7 @@ with TemporaryDirectory() as tmp:
             sheet = Image.new("RGB", (320,320), "#ff00ff")
             sheet.paste((50,60,70), (10,12,310,300))
             sheet.save(root / "face.png")
-            job.update(key="#ff00ff", crops=dict(part=dict(file="face.png", box=[32,32,288,288])))
+            job.update(key="#ff00ff", inset=[8,8], crops=dict(part=dict(file="face.png", box=[32,32,288,288])))
         if kind == "glow":
             glow = Image.new("RGB", (256,256))
             glow.paste((50,130,200),(64,64,192,192))
@@ -211,7 +239,7 @@ with TemporaryDirectory() as tmp:
             assert image.size == (32*dpr,)*2
             if row["kind"] == "rhythm":
                 assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
-            expected = dict(fill=95, face=86, frame=88, run=88, divider=88, plaque=88,
+            expected = dict(fill=95, face=92, frame=88, run=88, divider=88, plaque=88,
                             cap=90, ornament=90, jewel=90, rhythm=90, glow=80, shade=80)
             assert file["quality"] == expected[row["kind"]]
             if row["kind"] == "face" or (row["kind"] == "fill" and dpr == 2):

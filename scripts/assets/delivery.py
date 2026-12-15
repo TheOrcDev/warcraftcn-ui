@@ -25,6 +25,19 @@ def check(ok, message):
         raise ValueError(message)
 
 
+def validate_centre(job, policy):
+    mode = job.get("centre")
+    if job["kind"] != "face":
+        check(mode is None, "centre mode only applies to faces")
+        return
+    check(mode in ("repeat", "stretch"), "unknown face centre")
+    check(job.get("inset") and 0 < 2*job["inset"][0] < job["size"][0], "missing face ends")
+    if mode == "stretch":
+        check(job["id"] in policy["plankFaces"].get(job["race"], [])
+              and not job.get("vertical") and job["size"] == [220, 32]
+              and job.get("inset") == [44, 8], "unapproved plank stretch")
+
+
 def inventory():
     if not MANIFEST.exists():
         return []
@@ -45,7 +58,19 @@ def location(row, file):
     return f"{race}/{name}@{dpr}x.{sha[:10]}.webp"
 
 
+def face_settings(mode):
+    # At 166px the two 6px insets and two 44px ends leave half of the 132px plank.
+    if mode == "stretch":
+        return ('--wc2-key-face-preferred:166px;--wc2-key-face-spacer:"";'
+                '--wc2-key-face-limit:520px;--wc2-key-face-container:wc2-plank / inline-size;'
+                '--wc2-key-face-layout:0 20% fill / 0 44px stretch repeat;')
+    return ("--wc2-key-face-preferred:116px;--wc2-key-face-spacer:none;"
+            "--wc2-key-face-limit:100%;--wc2-key-face-container:none;"
+            "--wc2-key-face-layout:initial;")
+
+
 def render(rows, races, local=False):
+    policy = json.loads(Path(__file__).with_name("gate.json").read_text())
     totals, library = Counter(), Counter()
     races = {k:v.replace('"', "").replace(", ", ",") for k,v in races.items()}
     selectors = dict(races)
@@ -85,6 +110,10 @@ def render(rows, races, local=False):
             urls.append(f'url("{url}")')
         var = "--wc2-" + name
         base = groups[slug][scope, 1]
+        if kind == "face":
+            validate_centre(row, policy)
+        if kind == "face" and name == "key-face-rest":
+            base.append(face_settings(row["centre"]))
         if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
