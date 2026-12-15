@@ -1,0 +1,100 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Exercise transport with existing paint without checking in any placeholders."""
+import csv
+import hashlib
+import json
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+from assets.parts import source, master, period
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    rose = Image.new("RGB", (20, 20), "#ff0080")
+    rose.paste("#6A4A2E", (4, 4, 16, 16))
+    rose.putpixel((3, 8), (181, 37, 87))  # 50% bark on hot rose
+    rose.putpixel((4, 9), (166, 74, 46))  # within tolerance, wrong chroma
+    rose.save(root / "bark.png")
+    keyed = source(root / "bark.png", "#ff0080", 96, (), False)
+    assert keyed.getpixel((4,8)) == (106,74,46,255)
+    assert keyed.getpixel((4,9)) == (166,74,46,255)
+    assert keyed.getpixel((2,8))[3] == 0
+    np.testing.assert_allclose(keyed.getpixel((3,8)), (106,74,46,128), atol=2)
+    sprite = dict(kind="cap", size=[4,4], anchor=[10,10], key="#FF0080",
+                  crops=dict(part=dict(file="bark.png", box=[0,0,20,20])))
+    master(sprite,root)
+    assert sprite["key"] == "#ff0080" and sprite["anchor"] == [8,8]
+    bump = Image.new("RGBA", (256,64))
+    bump.paste("black",(0,20,256,50))
+    bump.paste("black",(80,0,100,30))
+    try:
+        period(bump)
+    except ValueError as exc:
+        assert "hardware bump" in str(exc)
+    else:
+        raise AssertionError("strap left in run")
+    rose.putpixel((4,9), (240,10,210))
+    rose.save(root / "halo.png")
+    try:
+        source(root/"halo.png","#ff0080",96,(),False)
+    except ValueError as exc:
+        assert "key hue" in str(exc)
+    else:
+        raise AssertionError("hue fringe accepted")
+    paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
+    paint.save(root / "paint.png")
+    part = dict(file="paint.png", box=[0, 0, 256, 256])
+    jobs = []
+    for kind in "frame run fill face glow shade cap rhythm ornament jewel plaque divider".split():
+        job = dict(kind=kind, id=f"keep-{kind}", race="orc", component="card",
+                   size=[32, 32], crops=dict(part=part))
+        job["class"] = "surface"
+        if kind == "rhythm":
+            job.update(gap=16, crops=dict(part=dict(part,box=[0,0,48,128])))
+        if kind == "frame":
+            job.update(inset=[8, 8], crops=dict.fromkeys("TBLR", part))
+        if kind == "face":
+            sheet = Image.new("RGB", (320,320), "#ff00ff")
+            sheet.paste((50,60,70), (10,12,310,300))
+            sheet.save(root / "face.png")
+            job.update(key="#ff00ff", crops=dict(part=dict(file="face.png", box=[32,32,288,288])))
+        if kind == "glow":
+            glow = Image.new("RGB", (256,256))
+            glow.paste((50,130,200),(64,64,192,192))
+            glow.save(root / "glow.png")
+            job["crops"] = dict(part=dict(part, file="glow.png"))
+        if kind == "shade":
+            Image.new("RGB", (256, 256), "white").save(root / "white.png")
+            job["crops"] = dict(part=dict(part, file="white.png"))
+        jobs.append(job)
+    recipe = root / "jobs.json"
+    recipe.write_text(json.dumps(jobs))
+    cmd = [Path("scripts/ingest-frames").resolve(), "--v2", recipe, root]
+    run(cmd, check=True, cwd=root)
+    for row in csv.DictReader((root / "parts-v2.csv").read_text().splitlines()):
+        for file in json.loads(row["files"]):
+            dpr = file["dpr"]
+            path, = root.glob(f"public/art/v2/orc/{row['id']}@{dpr}x.*.webp")
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
+            image = Image.open(path)
+            assert image.size == (32*dpr,)*2
+            if row["kind"] == "rhythm":
+                assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
+            if row["kind"] == "face":
+                assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]
+            if row["kind"] == "frame":
+                assert row["slice"] == "25% 25%"
+                assert np.asarray(image)[3, 8*dpr:24*dpr, 0].std() > 0
+            if row["kind"] in {"glow", "shade"}:
+                assert image.mode == "RGB"
+    for job in [dict(jobs[4], key="#ff00ff"), dict(jobs[2], size=[128, 128]),
+                dict(jobs[4], crops=jobs[5]["crops"]), dict(jobs[7], gap=32)]:
+        recipe.write_text(json.dumps([job]))
+        assert run(cmd, capture_output=True).returncode
