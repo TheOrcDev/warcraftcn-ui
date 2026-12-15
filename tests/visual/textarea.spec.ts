@@ -38,26 +38,19 @@ test("textarea preserves each Well during resize", async ({ page }) => {
   }
   const images = new Set<string>();
   for (const race of ["human", "orc", "night-elf", "undead"]) {
-    await frame.evaluate((el, kit) => {
+    const art = await frame.evaluate((el, kit) => {
       el.dataset.wc2Race = kit;
+      return getComputedStyle(el, "::before").borderImageSource;
     }, race);
-    images.add(
-      await frame.evaluate(
-        (el) => getComputedStyle(el, "::before").borderImageSource
-      )
-    );
+    images.add(art);
     let first: Buffer | undefined;
     for (const [width, height] of [
       [160, 96],
       [320, 192],
       [640, 480],
     ]) {
-      await field.evaluate(
-        (el, size) => {
-          el.style.cssText = `resize:both;width:${size.width}px;height:${size.height}px`;
-        },
-        { width, height }
-      );
+      const size = `resize:both;width:${width}px;height:${height}px`;
+      await field.evaluate((el, css) => el.setAttribute("style", css), size);
       expect(await field.boundingBox()).toMatchObject({ width, height });
       await expect(frame).toHaveCSS("width", `${width}px`, {
         pseudo: "before",
@@ -79,11 +72,8 @@ test("textarea preserves each Well during resize", async ({ page }) => {
   await page.mouse.move(x - 100, y - 100, { steps: 20 });
   await page.mouse.up();
   expect((await frame.boundingBox())?.height).toBeLessThan(box.height);
-  await expect(frame).toHaveCSS(
-    "width",
-    `${(await field.boundingBox())?.width}px`,
-    { pseudo: "before" }
-  );
+  const width = await field.evaluate((el) => getComputedStyle(el).width);
+  await expect(frame).toHaveCSS("width", width, { pseudo: "before" });
 });
 
 test("textarea grows and shrinks with controlled orders", async ({ page }) => {
@@ -138,4 +128,25 @@ test("textarea preserves intrinsic sizing and the recipe inset", async ({
     el.parentElement?.style.setProperty("--wc2-pending", "none");
   });
   await expect(control).toHaveCSS("border-top-width", "6px");
+});
+
+test.describe("textarea without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("max-w-sm and invalid borders in forced colors", async ({ page }) => {
+    await page.goto("/docs/components/textarea");
+    const field = page.getByLabel("Report", { exact: true });
+    const frame = field.locator("..");
+    const width = await field.evaluate((el) => getComputedStyle(el).width);
+    await expect(frame).toHaveCSS("width", width, { pseudo: "before" });
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(field).toHaveCSS("width", width);
+    await expect(frame).toHaveCSS("border-width", "0px");
+    await expect(field).toHaveCSS("border-width", "1px");
+    await expect(field).toHaveCSS("border-style", "solid");
+    await field.evaluate((el) => el.setAttribute("aria-invalid", "true"));
+    await expect(field).toHaveCSS("border-style", "dashed");
+    await expect(field).toHaveCSS("outline-style", "none");
+    await field.focus();
+    await expect(field).toHaveCSS("outline-width", "2px");
+  });
 });

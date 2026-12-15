@@ -4,12 +4,16 @@
 
 @layer components {
   .wc2-textarea.wc2-frame[data-recipe] {
-    --wc2-paint-width: min(100%, var(--wc2-field-width, 100%));
+    --wc2-paint-width: 100%;
     display: block;
     min-inline-size: 0;
     width: 100%;
     padding: 0;
     pointer-events: none;
+    @supports (anchor-scope: --wc2-field) and (width: anchor-size(width)) {
+      anchor-scope: --wc2-field;
+      --wc2-paint-width: anchor-size(--wc2-field width, 100%);
+    }
 
     &:where([data-wc2-theme] *) {
       color-scheme: inherit;
@@ -38,7 +42,11 @@
       outline: none;
     }
 
+    @media (forced-colors: active) {
+      border: none;
+    }
     & > textarea {
+      anchor-name: --wc2-field;
       display: block;
       width: 100%;
       min-width: 16ch;
@@ -75,7 +83,13 @@
         outline-offset: 2px;
       }
       @media (forced-colors: active) {
-        border: none !important;
+        border: 1px solid CanvasText !important;
+        &[aria-invalid="true"] {
+          border-style: dashed !important;
+          &:not(:focus-visible) {
+            outline: none;
+          }
+        }
         &:focus-visible {
           outline-color: Highlight;
         }

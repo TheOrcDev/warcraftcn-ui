@@ -1,27 +1,8 @@
-"use client";
-
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
 import "./styles/textarea.css";
-
-// Let the control size its parent intrinsically. Only the paint follows
-// the measured width, so resizing cannot feed back into layout.
-function followWidth(frame: HTMLSpanElement | null) {
-  const field = frame?.querySelector("textarea");
-  if (!(frame && field)) {
-    return;
-  }
-  const observer = new ResizeObserver(([entry]) => {
-    frame.style.setProperty(
-      "--wc2-field-width",
-      `${entry.borderBoxSize[0].inlineSize}px`
-    );
-  });
-  observer.observe(field, { box: "border-box" });
-  return () => observer.disconnect();
-}
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   const disabled = props["aria-disabled"];
@@ -32,7 +13,6 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
       data-recipe="well"
       data-rule="field"
       data-tile="grain"
-      ref={followWidth}
     >
       <span aria-hidden="true" className="wc2-face" />
       <textarea
