@@ -104,6 +104,7 @@ async function verifyStagedPaintings() {
     "grain",
     "stone",
     "paper",
+    "crest",
   ];
   for (const line of rows) {
     // All batch map fields are unquoted numbers, identifiers or space-separated coordinates.
