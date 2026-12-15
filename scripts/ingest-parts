@@ -17,7 +17,7 @@ from subprocess import check_output
 from assets.delivery import validate_centre
 from assets.frames import require
 from assets.metrics import fill_retention, pre_seams
-from assets.parts import master, export_part
+from assets.parts import encode, master, export_part
 import numpy as np
 from PIL import Image
 
@@ -35,13 +35,6 @@ quality = policy["quality"]
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def encode(image, q):
-    buf = BytesIO()
-    image.save(buf, format="PNG")
-    return check_output(["cwebp", "-quiet", "-sharp_yuv", "-m", "6", "-q", str(q),
-                         "-alpha_q", "100", "-o", "-", "--", "-"], input=buf.getvalue())
 
 
 def proof(image, directory, label):
@@ -71,7 +64,7 @@ for job in jobs:
     image = master(job, root, reference=faces.get((race, rest)))
     image.save(private / "master.png")
     proof(image, private, "master")
-    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre".split()
+    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre flipX".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
     row.update(files=[], variance=None, master=list(image.size), crop=job["crops"].get("part", {}).get("box"))
@@ -85,6 +78,16 @@ for job in jobs:
                 glow=(3,8), shade=(3,8), plaque=(6,16), divider=(6,16))
     if job["class"] in {"micro", "control"}:
         caps.update(frame=(6,14), run=(6,14), cap=(1.5,3))
+    q = quality[kind]
+    fallback = policy["fillFallback"]
+    first_size = None
+    full = None
+    if kind == "fill":
+        full = encode(export_part(image, job, 2), q)
+        if len(full) > fallback["maxKiB"] * 1024:
+            first_size = len(full)
+            full = None
+            q = fallback["quality"]
     for dpr in (1, 2):
         result = export_part(image, job, dpr)
         if dpr == 2 and kind not in {"face","fill","glow","shade"}:
@@ -92,7 +95,7 @@ for job in jobs:
             y = np.asarray(result.convert("L"), dtype=float)
             row["variance"] = float((4*y[1:-1,1:-1] - y[:-2,1:-1] - y[2:,1:-1]
                                      - y[1:-1,:-2] - y[1:-1,2:]).var())
-        data = encode(result, quality[kind])
+        data = full if dpr == 2 and full is not None else encode(result, q)
         sha = hashlib.sha256(data).hexdigest()
         path = public / f"{name}@{dpr}x.{sha[:10]}.webp"
         require(not path.exists() or digest(path) == sha, "hash collision")
@@ -101,7 +104,9 @@ for job in jobs:
         if dpr == 1:
             proof(Image.open(path).convert("RGBA"), private, "1x")
         row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1],
-                                 quality=quality[kind], preSeams=pre_seams(result, job, dpr)))
+                                 quality=q, preSeams=pre_seams(result, job, dpr)))
+        if first_size:
+            row["files"][-1]["q95Bytes2x"] = first_size
         if dpr in policy["perceptualDpr"].get(kind, []):
             with Image.open(path) as decoded:
                 row["files"][-1]["retention"] = fill_retention(result, decoded)
@@ -112,8 +117,8 @@ for job in jobs:
     scripts = {p.name: digest(p) for p in (Path(__file__), *sorted((scripts_dir / "assets").glob("*.py")))}
     scripts["gate.json"] = digest(scripts_dir / "assets/gate.json")
     receipt = dict(job=original, sources=sources, scripts=scripts, encoder=encoder,
-                   quality=quality[kind], output=row)
-    receipt.update({k: job[k] for k in ("gain", "floor") if k in job})
+                   quality=q, output=row)
+    receipt.update({k: job[k] for k in ("gain", "floor", "fwhm") if k in job})
     if "gain" in job:
         receipt["reference"] = digest(root / faces[race, rest]["crops"]["part"]["file"])
     (private / "receipt.json").write_text(json.dumps(receipt, indent=2))

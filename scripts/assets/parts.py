@@ -1,5 +1,7 @@
 """Art v2 stock. All source boxes are left, top, right, bottom."""
 from functools import lru_cache
+from io import BytesIO
+from subprocess import check_output
 import json
 from pathlib import Path
 
@@ -12,6 +14,13 @@ from .metrics import zone
 from .tiles import heal_axis
 
 POLICY = json.loads(Path(__file__).with_name("gate.json").read_text())
+
+
+def encode(image, q):
+    buf = BytesIO()
+    image.save(buf, format="PNG")
+    return check_output(["cwebp", "-quiet", "-sharp_yuv", "-m", "6", "-q", str(q),
+                         "-alpha_q", "100", "-o", "-", "--", "-"], input=buf.getvalue())
 
 
 def clean_edges(image, key=None):
@@ -247,23 +256,48 @@ def glow_box(kind, registration, size):
     require(kind == "glow", "only glow plates may register x and y independently")
     ridge, opening, frame = (registration[k] for k in ("ridge", "opening", "frame"))
     box = [0]*4
+    scales = []
     for axis in (0, 1):
         a,b = ridge[axis::2]
         u,v = opening[axis::2]
         lo,hi = frame[axis::2]
         require(a < b and lo <= u < v <= hi, "invalid glow registration")
         scale = (b-a)/(v-u)
+        scales.append(scale)
         box[axis::2] = [round(a-(u-lo)*scale), round(b+(hi-v)*scale)]
+    require(max(scales) / min(scales) <= POLICY["registration"]["scaleRatio"], "glow scale ratio")
     width, height = ((ridge[i+2]-ridge[i])*size[i]/(box[i+2]-box[i]) for i in (0,1))
     aspect = (opening[2]-opening[0])/(opening[3]-opening[1])
     require(abs(width/height/aspect-1) <= .03, "registered glow aspect")
     return box
 
 
+def glow_widths(image, size):
+    """Mean registered FWHM of opposing sides, measured clear of the corners."""
+    value = np.asarray(image)[..., :3].max(axis=2)
+    widths = []
+    for plane, length in zip((value, value.T), size):
+        h, w = plane.shape
+        profile = gaussian_filter1d(plane[3*h//8:5*h//8].mean(axis=0), 1.5)
+        pair = []
+        for side in np.array_split(profile, 2):
+            peak = side.argmax()
+            below = side <= side[peak] / 2
+            left = np.flatnonzero(below[:peak])
+            right = np.flatnonzero(below[peak:])
+            require(left.size and right.size, "missing glow ridge")
+            pair.append(peak + right[0] - left[-1])
+        widths.append(float(np.mean(pair) * length / w))
+    require(max(widths) / min(widths) <= POLICY["registration"]["widthRatio"], "glow FWHM ratio")
+    return widths
+
+
 def master(job, root, *, reference=None):
     kind = job["kind"]
     if job.get("key"):
         job["key"] = job["key"].lower()
+    flip = job.get("flipX", False)
+    require(isinstance(flip, bool) and (not flip or kind == "run"), "only runs may flip")
     crops = {}
     for name, spec in job["crops"].items():
         key = job.get("key")
@@ -272,6 +306,9 @@ def master(job, root, *, reference=None):
         interior = kind in {"face","fill"}
         image = source(root / spec["file"], None if interior else key, job.get("tolerance", 96),
                        tuple(map(tuple, spec.get("holes", []))), job.get("hard", False))
+        if flip:
+            # Boxes use coordinates on the reoriented sheet, before either band is cut.
+            image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         if "registration" in spec:
             require("box" not in spec, "choose registration or box")
             spec["box"] = glow_box(kind, spec["registration"], job["size"])
@@ -294,6 +331,8 @@ def master(job, root, *, reference=None):
     image = crops["part"]
     if kind == "glow":
         image, job["floor"] = black_floor(image)
+        if "registration" in job["crops"]["part"]:
+            job["fwhm"] = glow_widths(image, job["size"])
     if kind == "face" and job.get("id","").endswith(("-pressed", "-disabled")):
         require(reference is not None, "missing rest face")
         spec = reference["crops"]["part"]

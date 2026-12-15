@@ -17,7 +17,7 @@ from assets.frames import resize
 from assets.metrics import seam, strips
 from assets.delivery import face_settings, validate_centre
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
-                          straight, export_part, glow_box, rematte_rose, black_floor, state_tone)
+                          straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
                     frame=[51,52,1293,705])
@@ -29,6 +29,21 @@ for kind, size in [("frame", [84,44]), ("glow", [84,70])]:
         pass
     else:
         raise AssertionError("invalid plate registration accepted")
+
+orc = dict(ridge=[174,198,1169,557], opening=[194,223,1150,537], frame=[91,122,1253,639])
+assert glow_box("glow", orc, [99,44]) == [67,83,1276,674]
+# The registered aspect still fits, but the required scale ratio exceeds 1.10.
+for ridge in ([184,198,1159,557], [174,220,1169,504]):
+    with np.testing.assert_raises_regex(ValueError, "glow scale ratio"):
+        glow_box("glow", dict(orc, ridge=ridge), [99,44])
+ring = Image.new("RGB", (200,100))
+ring.paste("white", (20,20,180,80))
+ring.paste("black", (30,30,170,70))
+wx, wy = glow_widths(ring, [100,50])
+assert wx == wy and wx > 0
+ring.paste("black", (25,30,175,70))
+with np.testing.assert_raises_regex(ValueError, "FWHM"):
+    glow_widths(ring, [100,50])
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -151,7 +166,9 @@ with TemporaryDirectory() as tmp:
     policy = json.loads(Path("scripts/assets/gate.json").read_text())
     plank = dict(kind="face", id="key-face-rest", race="orc", size=[220,32],
                  inset=[44,8], centre="stretch")
-    validate_centre(plank, policy)
+    for race in ("orc", "night-elf"):
+        for state in ("rest", "pressed", "disabled"):
+            validate_centre(dict(plank, race=race, id="key-face-"+state), policy)
     def settings(mode):
         return dict(pair.split(":") for pair in face_settings(mode).rstrip(";").split(";"))
     props = settings(plank["centre"])
@@ -162,7 +179,7 @@ with TemporaryDirectory() as tmp:
     assert props["--wc2-key-face-container"] == "wc2-plank / inline-size"
     assert settings("repeat")["--wc2-key-face-preferred"] == "116px"
     assert settings("repeat")["--wc2-key-face-container"] == "none"
-    for bad in [dict(plank, race="human"), dict(plank, id="other"), dict(plank, kind="plaque"),
+    for bad in [dict(plank, race="human"), dict(plank, race="undead"), dict(plank, id="other"), dict(plank, kind="plaque"),
                 dict(plank, vertical=True), dict(plank, size=[110,32]), dict(plank, inset=[22,8])]:
         try:
             validate_centre(bad, policy)
@@ -193,6 +210,18 @@ with TemporaryDirectory() as tmp:
         detail = np.diff(b[..., :3], axis=1)
         mirror = np.corrcoef(detail[:12].ravel(), detail[::-1][:12].ravel())
         assert abs(mirror[0, 1]) < .1
+    bands = Image.new("RGB", (128,256), "#222222")
+    bands.paste("#888888", (96,0,128,256))
+    bands.paste("#dddddd", (64,0,96,256))
+    bands.save(root / "bands.png")
+    flipped = dict(kind="run", vertical=True, flipX=True, size=[16,32],
+                   crops={"part":dict(file="bands.png", box=[0,0,64,256])})
+    lit = master(flipped, root)
+    assert lit.getpixel((0,0))[0] == 136 and lit.getpixel((63,0))[0] == 221
+    assert master(dict(flipped, flipX=False), root).getpixel((0,0))[0] == 34
+    for kind in ("frame", "face", "cap", "glow", "ornament"):
+        with np.testing.assert_raises_regex(ValueError, "only runs"):
+            master(dict(flipped, kind=kind), root)
     paint.save(root / "paint.png")
     part = dict(file="paint.png", box=[0, 0, 256, 256])
     jobs = []

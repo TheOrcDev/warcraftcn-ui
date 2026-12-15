@@ -23,6 +23,7 @@ root = args.stage or Path.cwd()
 bad = []
 states = {}
 runs = {}
+orientations = {}
 caps = {}
 
 def score(label, metrics):
@@ -57,6 +58,16 @@ def check_seams(label, bands, file, measured, kind):
 
 def measure(row, file):
     race, name, kind = row["race"], row["id"], row["kind"]
+    flip = json.loads(row.get("flipX", "null"))
+    require(flip is None or flip is False or (flip is True and kind == "run"), "only runs may flip")
+    if kind == "run":
+        group = (race, name.rpartition("-")[0])
+        source = None
+        if flip:
+            sources = json.loads(row["sources"])
+            require(len(sources) == 1, "expected one flipped run plate")
+            source = sources[0]
+        require(orientations.setdefault(group, source) == source, "partial run flip or different plates")
     dpr = file["dpr"]
     sha = file["sha256"]
     require(race in policy["glow"] and re.fullmatch("[a-z0-9-]+", name), "bad name")
@@ -81,7 +92,13 @@ def measure(row, file):
     else:
         require(row["plate"] == plate and pixels[...,3].min() == 1, f"wrong plate {label}")
         require(row["key"] == (key if plate == "interior" else "null"), f"wrong key {label}")
-    require(file.get("quality") == policy["quality"][kind], f"wrong {kind} quality {label}")
+    q = policy["quality"][kind]
+    if kind == "fill" and "q95Bytes2x" in file:
+        fallback = policy["fillFallback"]
+        limit = fallback["maxKiB"] * 1024
+        require(file["q95Bytes2x"] > limit and path.stat().st_size <= limit, "invalid fill fallback")
+        q = fallback["quality"]
+    require(file.get("quality") == q, f"wrong {kind} quality {label}")
     job = {"kind":kind, "size":size, "class":row["class"], "inset":json.loads(row["inset"]),
            "vertical":json.loads(row["vertical"])}
     job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
@@ -95,6 +112,10 @@ def measure(row, file):
         require(list(master.size) == json.loads(row["master"]), label)
         preencode = export_part(master, job, dpr)
         measured = m.pre_seams(preencode, job, dpr)
+        if kind == "fill" and dpr == 2 and "q95Bytes2x" in file:
+            from assets.parts import encode
+            require(len(encode(preencode, policy["quality"]["fill"])) == file["q95Bytes2x"],
+                    "stale fill fallback")
     check_seams(label, bands, file, measured, kind)
     if kind == "shade":
         values.update(m.white_plate(rgb))
@@ -171,6 +192,8 @@ with manifest.open() as stream:
     for row in csv.DictReader(stream):
         files = json.loads(row["files"])
         require([f["dpr"] for f in files] == [1,2], "expected 1x and 2x")
+        if row["kind"] == "fill":
+            require(files[0].get("q95Bytes2x") == files[1].get("q95Bytes2x"), "mixed fill fallback")
         for file in files:
             measure(row, file)
 for (race, stem, vertical, dpr), pair in runs.items():
