@@ -320,6 +320,12 @@ def refs(part, race):
     return ", ".join(out) if out else "none"
 
 
+def requests(race):
+    if race in ("night-elf", "undead"):
+        return [part for part in PARTS if part[0] != "P12"]
+    return PARTS
+
+
 def write(race):
     r = RACES[race]
     pdir = HERE / "prompts" / race
@@ -357,16 +363,18 @@ def write(race):
         f"## {r['name']} notes",
         "",
         *[f"- {n}" for n in RACE_NOTES[race]],
+        *(["- Reuse the accepted Orc P12 c2 Keep shade. Skip P12 generation for this race."]
+          if race in ("night-elf", "undead") else []),
         "",
         "## Parts",
         "",
         "| # | Part | Kind | Aspect | Blocks | Background | References | Targets |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for p in PARTS:
+    for p in requests(race):
         md.append(f"| {p[0]} | `{p[1]}` | {p[3]} | {p[5]} | {blocks_label(p, race)} | {background(p, race)} | {refs(p, race)} | {p[7]} |")
     md.append("")
-    for p in PARTS:
+    for p in requests(race):
         text = prompt(p, race)
         fname = f"{p[0]}-{p[1]}.prompt.txt"
         (pdir / fname).write_text(text + "\n")
@@ -401,7 +409,7 @@ BANNED = re.compile(r"\b(glow|glowing|glows|emissive|luminous|polished|filigree|
 
 def lint(race):
     """Keyed prompts must not carry emitted light or banned words."""
-    for p in PARTS:
+    for p in requests(race):
         if p[3] in ("B", "W"):
             continue
         text = prompt(p, race)
@@ -413,4 +421,4 @@ def lint(race):
 for race in RACES:
     lint(race)
     write(race)
-print("wrote", ", ".join(f"pilot-{r}-request.md" for r in RACES), "and", len(PARTS) * len(RACES), "prompt files")
+print("wrote", ", ".join(f"pilot-{r}-request.md" for r in RACES), "and", sum(len(requests(r)) for r in RACES), "prompt files")

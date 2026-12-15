@@ -300,8 +300,8 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Plate purity | B | Background pixels (more than 10% of the image width from the light) ≤ 2/255 in every channel. The brightest 5% of pixels within ±15° of the target glow hue | Above, or off-hue |
 | Plate purity | W | Outside the rectangle and in its centre ≥ 253/255. Mean chroma C\*ab ≤ 4. No lines or texture | Below, or tinted |
 | Pre-encode seams | Repeating frame edges, runs, 3-slice centres and both fill axes | At each density, check the exact pre-encode export first. Excess jump ≤ 3/255 and gradient ≤ 1.5 | Any miss |
-| Decoded seams | Same strips at least 48 device px long along the repeat axis | Excess jump ≤ 3/255 and gradient ≤ `max(1.5, min(block p90, 2.0))` | Any miss |
-| Repetition | F | 3×3 mosaic autocorrelation secondary peak ≤ 0.35, and no feature > 12% local L\* contrast in the text zone (central 70%) | Above |
+| Decoded seams | Same strips at least 48 device px long along the repeat axis | Excess jump ≤ 3/255 and gradient ≤ `max(1.5, min(block p90, 2.0))`. For a decoded fill axis with mean adjacent difference < 0.6/255, replace the gradient test with mean absolute wrap difference ≤ 1.5/255 | Any miss |
+| Repetition | F | At both decoded densities, 3×3 mosaic autocorrelation secondary peak ≤ 0.35, and no feature > 12% local L\* contrast in the text zone (central 70%) | Above |
 | Text zone, dark fill | F-dark | Text zone mean L\* ≤ 32, p5–p95 L\* spread ≤ 12. `#F3F4F6` and `#FFCC00` ≥ 4.5:1 against the Y of the 95th-percentile **lightest** pixel | Above or below |
 | Text zone, light fill | F-light | Text zone mean L\* ≥ 78, p5–p95 L\* spread ≤ 12. Body ink `#281C12` ≥ 4.5:1 and dark gold `#774100` headings (large text, ≥ 24 px) ≥ 3:1 against the Y of the 5th-percentile **darkest** pixel | Above or below |
 | Label zone | Face | Central 60% × 50% of the face. Rest (P02): `#FFCC00` and `#FFFFFF` ≥ 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L\* spread ≤ 20 (sheen allowed), no feature > 12% local contrast. Pressed (P04): `#FFFFFF` ≥ 4.5:1, mean Y 55–65% of P02. Disabled (P05): `#8B929E` ≥ 3:1, mean chroma C\*ab ≤ 8 | Any miss |
@@ -317,6 +317,10 @@ For the lit P07 jewel, measure lighting on the metal bezel alone. Compute the be
 **Seam measurement.** Multiply each sRGB channel by alpha before taking differences. For each adjacent pair of columns along a repeat, average the absolute channel differences over the strip height and RGB channels. Use rows for vertical repeats. Excess jump is the first-to-last difference minus the mean of the two differences immediately beside the join. Gradient is the first-to-last difference divided by the mean of all internal differences (denominator floor 1e-8).
 
 For the decoded check, divide each difference across an internal 16-device-pixel block boundary by the same mean. Count block boundaries from the encoded image origin, including the inset before each strip. Take the 90th percentile of those ratios on that strip and axis. The decoded allowance never exceeds 2.0 and cannot relax the pre-encode check. Strips shorter than 48 device px use only the pre-encode check. Control frames repeat horizontally and stretch the short vertical sides, so only the top and bottom have wrap seams. Surface frames repeat on both axes.
+
+**Quiet fills.** Apply the low-signal rule independently along each axis of decoded P13 and P14 at 1× and 2×. Compare the unadjusted mean absolute difference between the first and last columns or rows against 1.5/255. At exactly 0.6/255 internal difference, retain the normal gradient test. Keep both pre-encode tests, decoded excess jump and a visual check of the decoded 3×3 sheet at both densities.
+
+**Secondary peak.** Compute the normalised circular autocorrelation of mean-centred L* on one decoded tile. Find local maxima using a 5×5 neighbourhood with wrap-around before excluding the central 8 CSS px radius (8 device px at 1×, 16 at 2×). Take the largest remaining peak. This excludes the falling slope of the central peak while still detecting repeated grids and checkerboards.
 
 ### 7.2 Visual review (reviewer)
 
@@ -354,7 +358,9 @@ No integration into `rebuild/next` before a kit passes. There is no separate own
 
 **Flow (decided 15 December 2026, no pilot preview and no OrcDev wait):** Human P01–P17 → process → Opus or Neon quality gate (§7). Once Human passes, which proves the prompts, Orc, Night Elf and Undead run straight after in parallel → process → gate → integrate → links to OrcDev. Requests: `docs/art-v2/pilot-<race>-request.md`.
 
-### 8.1 Asset list per race (17 accepted images, 3 candidates each)
+### 8.1 Asset list per race
+
+Use three candidates per generated part. Human and Orc each generate 17 parts. Night Elf and Undead each generate 16 and share Orc P12 c2. Keep the existing Human shade. Deliver the shared plate once per density and count its bytes against each consuming race’s Card budget.
 
 Kinds and blocks follow §7.1 and art bible §5. **FULL** = `<RACE>-STYLE-v2` + `<RACE>-MATERIALS-v2`. **STYLE** = `<RACE>-STYLE-v2` only. **BRUSH** = `BRUSH-v2`. "Concept" is the race's concept pick.
 
@@ -373,7 +379,7 @@ Kinds and blocks follow §7.1 and art bible §5. **FULL** = `<RACE>-STYLE-v2` + 
 | P06 | `key-glow` | T-GLOW | B | none | 16:9 | Black | P01 | Ring on the P01 opening (aspect within 3%) |
 | P07 | `jewels` | T-JEWELS | M | FULL | 1:1 | Race key (Undead: green `#00FF00`) | Concept, P09 | Jewel 12, stud 8, bead 8 |
 | P08 | `crest-shoulders` | T-SHOULDERS | M | FULL | 16:9 | Race key | Human P01 only, other races P09 and P01 | Left and right end shoulders, 44 tall, 12–16 wide, outward bleed ≤ 10 |
-| P12 | `keep-shade` | T-SHADE | W | none | 16:9 | White | none | Shade band 32 |
+| P12 | `keep-shade` | T-SHADE | W | none | 16:9 | White | none | Shade band 32. Night Elf and Undead reuse Orc c2 |
 | P15 | `plaque` | T-PLAQUE | M | FULL | 16:9 | Race key | Concept, P09 | Height 40, end caps 48, dark central panel |
 | P16 | `divider` | T-DIVIDER | M | FULL | 16:9 | Race key | Concept, P09 | Height 12, finials 24 |
 | P17 | `ornaments` | T-ORNAMENTS | M | FULL | 1:1 | Race key | Concept, P09 | Ornaments 24–48. Rhythm piece 16–28 |

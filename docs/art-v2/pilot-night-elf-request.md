@@ -27,6 +27,7 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/night-elf night-elf-keep-caps-c1 \
 - Hot rose `#FF0080` key on every keyed part. Nothing in the Night Elf palette sits within 35° of it. Yellow clips moss and leaf tips, red clips the bark, blue clips the violet crystals.
 - Top-heavy: the two upper caps are leafy and the two lower caps are rooted (P09).
 - Moss only on upward-facing edges. No runes, glyphs or faces anywhere, including on stone.
+- Reuse the accepted Orc P12 c2 Keep shade. Skip P12 generation for this race.
 
 ## Parts
 
@@ -45,7 +46,6 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/night-elf night-elf-keep-caps-c1 \
 | P06 | `key-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P01` | Rest and selected rim glow, 9-slice without fill. Keep the ends fixed and periodise the horizontal centre. |
 | P07 | `jewels` | M | 1:1 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | concept `nightelf-ui-kit-4.jpg`, accepted `P09` | Sprites: jewel 12 CSS px (master 48), stud 8 CSS px (master 32), bead 8 CSS px (master 32). |
 | P08 | `crest-shoulders` | M | 16:9 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | accepted `P09`, accepted `P01` | Left and right end shoulders for the Crest button: 44 CSS px tall (the P01 frame height), 12–16 CSS px wide, outward bleed ≤ 10 CSS px. |
-| P12 | `keep-shade` | W | 16:9 | none (plate) | pure white `#FFFFFF` (shadow plate, not matted, `multiply`) | none | Inner shade, 9-slice with fill, band 32 CSS px, used with `multiply`. |
 | P15 | `plaque` | M | 16:9 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | concept `nightelf-ui-kit-4.jpg`, accepted `P09` | Title plaque, 3-slice: height 40 CSS px, end caps 48 CSS px (masters 192 × 160). |
 | P16 | `divider` | M | 16:9 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | concept `nightelf-ui-kit-4.jpg`, accepted `P09` | Divider, 3-slice: height 12 CSS px, finials 24 CSS px (master 96). |
 | P17 | `ornaments` | M | 1:1 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | concept `nightelf-ui-kit-4.jpg`, accepted `P09` | Ornaments 24–48 CSS px (masters up to 192). The rhythm piece is 16–28 CSS px. |
@@ -342,25 +342,6 @@ Subject: two separate end shoulders for a primary command button, side by side w
 - Each is as tall as the P01 frame, with a straight inner side that butts against the frame end. Neither collides with a 44 px button's top or bottom.
 - Material, trim and lip match P01.
 - No halo after matting (hue-ring test 0 for this part's key, fringe-colour check passes), no text or glyphs, no cast shadow on the background, no enclosed holes showing the key.
-
-### P12 · `keep-shade`
-
-- **Aspect:** 16:9 · **Kind:** W · **Blocks:** none (plate)
-- **Background:** pure white `#FFFFFF` (shadow plate, not matted, `multiply`)
-- **References:** none
-- **Targets:** Inner shade, 9-slice with fill, band 32 CSS px, used with `multiply`.
-- **Prompt file:** `docs/art-v2/prompts/night-elf/P12-keep-shade.prompt.txt`
-
-```text
-Subject: shadow only, on pure flat white #FFFFFF. A soft dark inner shadow around the inside edge of a rectangle about two times as wide as tall, filling about 85% of the image: darker along the top and left inside edges and lighter along the bottom and right, fading smoothly to pure white towards the centre. Pure white outside the rectangle and in the centre. No lines, no objects, no texture, no colour.
-```
-
-**Accept when:**
-
-- Pure white outside the rectangle and in its centre (≥ 253/255).
-- Darker along the top and left inside edges, with a smooth falloff and no lines.
-- No colour (mean chroma C*ab ≤ 4).
-- Clean plate: no object, frame, text or texture.
 
 ### P15 · `plaque`
 
