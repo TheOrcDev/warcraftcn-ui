@@ -13,6 +13,19 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def key_cast(rgb, color, slack=.22):
+    # For keys with a distinct middle channel, match its position along
+    # the chroma axis. A simple R > G test also catches warm bark on rose.
+    low, mid, high = np.argsort(color)
+    if color[low] < color[mid] < color[high]:
+        target = (color[mid]-color[low]) / (color[high]-color[low])
+        span = rgb[...,high]-rgb[...,low]
+        middle = rgb[...,mid]-rgb[...,low]
+        return (middle > 0) & (span > middle) & (abs(middle-target*span) <= slack*span)
+    return (rgb[...,color == color.max()].min(axis=-1) >
+            rgb[...,color == color.min()].max(axis=-1))
+
+
 def matte(source, key, tolerance, holes):
     """Flood only the outside and nominated holes. Keep enclosed highlights."""
     require(0 <= tolerance < 128, "invalid key tolerance")
@@ -20,7 +33,10 @@ def matte(source, key, tolerance, holes):
     color = np.array(ImageColor.getrgb(key), dtype=np.float32)
     rgb = rgba[:, :, :3].astype(np.float32)
     distance = np.max(abs(rgb - color), axis=2)
-    mask = ImageOps.expand(Image.fromarray((distance <= tolerance).astype("uint8")), 1, 1)
+    keyed = distance <= tolerance
+    if len(set(color)) == 3:
+        keyed &= key_cast(rgb, color, slack=.10)
+    mask = ImageOps.expand(Image.fromarray(keyed.astype("uint8")), 1, 1)
     ImageDraw.floodfill(mask, (0, 0), 2)
     for x, y in holes:
         require(0 <= x < source.width and 0 <= y < source.height, "hole outside source")
@@ -31,13 +47,12 @@ def matte(source, key, tolerance, holes):
     # Only unmix a one-pixel fringe with a measurable key cast and a
     # matching foreground sample across the edge. Neutral keys lack a
     # chromatic signal, so keep their non-key pixels untouched.
-    high, low = color == color.max(), color == color.min()
     if color.max() == color.min():
         return Image.fromarray(rgba)
     rim = np.asarray(Image.fromarray(clear).filter(ImageFilter.MaxFilter(3)))
-    ys, xs = np.nonzero(rim & (distance > tolerance) & (rgba[:, :, 3] == 255))
+    ys, xs = np.nonzero(rim & ~keyed & (rgba[:, :, 3] == 255))
     pixels = rgb[ys, xs]
-    spill = pixels[:, high].min(axis=1) > pixels[:, low].max(axis=1)
+    spill = key_cast(pixels, color)
     for y, x in zip(ys[spill], xs[spill], strict=True):
         delta = rgb[y, x] - color
         best = 2.0  # Allow for quantization of the composite.
@@ -50,7 +65,7 @@ def matte(source, key, tolerance, holes):
             if not (0 <= iy < source.height and 0 <= ix < source.width):
                 continue
             foreground = rgb[iy, ix]
-            if rgba[iy, ix, 3] != 255 or foreground[high].min() > foreground[low].max():
+            if rgba[iy, ix, 3] != 255 or key_cast(foreground, color):
                 continue
             # Project onto the key-to-foreground line. Reject a bad fit instead
             # of interpreting changes in the painted color as transparency.
@@ -65,7 +80,7 @@ def matte(source, key, tolerance, holes):
     return Image.fromarray(rgba)
 
 
-def resize(image, size):
+def resize(image, size, wrap=""):
     """One linear-light Lanczos pass on premultiplied planes."""
     if image.size == size:
         out = np.array(image.convert("RGBA"))
@@ -75,9 +90,16 @@ def resize(image, size):
     rgb, alpha = pixels[:, :, :3], pixels[:, :, 3:]
     linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
     planes = np.concatenate((linear * alpha, alpha), axis=2)
+    box = None
+    if wrap:
+        # Keep the source rectangle exact even for a fractional reduction.
+        x, y = (int(np.ceil(3*n/d)) if a in wrap else 0
+                for a,n,d in zip("xy",image.size,size))
+        planes = np.pad(planes, ((y,y),(x,x),(0,0)), mode="wrap")
+        box = (x,y,x+image.width,y+image.height)
     result = np.stack(
         [
-            np.asarray(Image.fromarray(p).resize(size, Image.Resampling.LANCZOS))
+            np.asarray(Image.fromarray(p).resize(size, Image.Resampling.LANCZOS, box=box))
             for p in planes.transpose(2, 0, 1)
         ],
         axis=2,

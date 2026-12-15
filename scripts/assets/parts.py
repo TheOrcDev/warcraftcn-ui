@@ -1,0 +1,240 @@
+"""Art v2 stock. All source boxes are left, top, right, bottom."""
+from functools import lru_cache
+
+import numpy as np
+from PIL import Image, ImageColor, ImageFilter
+from scipy.ndimage import distance_transform_edt
+
+from .frames import key_cast, matte, require, resize
+from .tiles import heal_axis
+
+
+def clean_edges(image, key=None):
+    """Replace straight RGB only. Keep coverage and opaque paint intact."""
+    data = np.array(image)
+    alpha = data[..., 3]
+    edge = (alpha > 0) & (alpha < 250)
+    if not edge.any():
+        return image
+    solid = alpha >= 250
+    if key:
+        solid &= ~key_cast(data[..., :3].astype(float), np.array(ImageColor.getrgb(key)))
+    require(solid.any(), "no clean opaque paint")
+    nearest = distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    data[edge, :3] = data[tuple(nearest[:, edge])][:, :3]
+    return Image.fromarray(data)
+
+
+def scaled(image, size, wrap=""):
+    require(all(a >= b > 0 for a, b in zip(image.size, size)), f"upscale {image.size} -> {size}")
+    # Lanczos lobes can drive green negative at gold-to-transparent edges.
+    return clean_edges(resize(image, size, wrap))
+
+
+def linear(image):
+    p = np.asarray(image, dtype=np.float32) / 255
+    rgb, a = p[..., :3], p[..., 3:]
+    return np.dstack((np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055)**2.4) * a, a))
+
+
+def straight(p):
+    a = p[..., 3:]
+    rgb = p[..., :3] / np.maximum(a, 1e-6)
+    rgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * rgb**(1 / 2.4) - .055)
+    return Image.fromarray(np.rint(np.dstack((rgb, a)) * 255).clip(0, 255).astype("uint8"))
+
+
+def period(image, vertical=False):
+    """Match two seam columns, then blend 32 source pixels across the cut."""
+    axis = 0 if vertical else 1
+    stock = linear(image).swapaxes(0, axis)
+    alpha = stock[...,3] >= .5
+    require(alpha.any(axis=1).all(), "broken run")
+    tolerance = max(2, round(alpha.shape[1]*.1))
+    for side in (alpha, alpha[:,::-1]):
+        require(np.ptp(side.argmax(axis=1)) <= tolerance, "hardware bump in run")
+    n = len(stock)
+    require(n >= 100, "short run")
+    samples = stock.reshape(n, -1)
+    pairs = ((i, j) for i in range(16, min(64, n//4))
+             for j in range(max(n - 64, 3*n//4), n - 15) if (j-i) % 2 == 0)
+    start, end = min(pairs, key=lambda ij: abs(samples[ij[0]] - samples[ij[1]]).mean())
+    return straight(heal_axis(stock[start-16:end+16], 16).swapaxes(0, axis))
+
+
+def tile(image):
+    require(image.getchannel("A").getextrema() == (255, 255), "key inside fill crop")
+    blur = linear(image.filter(ImageFilter.GaussianBlur(min(image.size) / 12)))
+    p = linear(image)
+    p *= (blur.mean(axis=(0, 1)) / np.maximum(blur, 1e-6)).clip(.96, 1.04)
+    return straight(heal_axis(heal_axis(p, 32).swapaxes(0, 1), 32).swapaxes(0, 1))
+
+
+def frame(crops, size, inset):
+    runs = {e:period(crops[e], e in "LR") for e in "TBLR"}
+    for factor in (4, 3, 2):
+        w, h = (n*factor for n in size)
+        x, y = (n*factor for n in inset)
+        targets = {e:(x,h-2*y) if e in "LR" else (w-2*x,y) for e in runs}
+        if w%4 == h%4 == 0 and all(im.width >= a and im.height >= b
+                for e,im in {**crops, **runs}.items() for a,b in [targets.get(e,(x,y))]):
+            break
+    else:
+        raise ValueError("insufficient frame stock")
+    require(0 < 2*x < w and 0 < 2*y < h, "bad slice")
+    out = Image.new("RGBA", (w, h))
+    for edge, pos in (("T", (x, 0)), ("B", (x, h-y)), ("L", (0, y)), ("R", (w-x, y))):
+        vertical = edge in "LR"
+        target = (x, h-2*y) if vertical else (w-2*x, y)
+        run = scaled(runs[edge], target, "y" if vertical else "x")
+        out.paste(run, pos)
+        # Mode B continues real horizontal paint under the detached caps.
+        if not vertical:
+
+            for side, left in (("L", 0), ("R", w-x)):
+                corner = ("U" if edge == "T" else "B") + side
+                if corner in crops:
+                    joint = scaled(crops[corner], (x, y))
+                else:
+                    require(run.width >= x, "run too narrow for joint")
+                    offset = run.width - x if side == "L" else 0
+                    joint = run.crop((offset, 0, offset+x, y))
+                out.paste(joint, (left, pos[1]))
+    return out
+
+
+@lru_cache(maxsize=4)
+def source(path, key, tolerance, holes, hard):
+    image = Image.open(path).convert("RGB")
+    if not key:
+        return image.convert("RGBA")
+    require(key in {"#ff00ff","#ff0080","#00ff00"}, "invalid chroma key")
+    image = matte(image, key, tolerance, holes)
+    # JPEG chroma subsampling leaves coloured edge pixels that cannot
+    # satisfy the exact foreground projection in matte(). Unmix residual
+    # screen colour only on the 3 px rim connected to the clear mask.
+    rim = np.asarray(image.getchannel("A").filter(ImageFilter.MinFilter(7))) == 0
+    data = np.array(image)
+    pixels = data[rim].astype(float)
+    r,g,b,a = pixels.T
+    if key == "#00ff00":
+        cast = g-np.maximum(r,b)
+    else:
+        cast = np.minimum(r-g,(b-g)*(2 if key == "#ff0080" else 1))
+    spill = np.clip(cast/255,0,1)
+    screen = np.array(ImageColor.getrgb(key))
+    if key == "#ff0080":
+        spill *= key_cast(pixels[:,:3], screen)
+    clean = (pixels[:,:3]-spill[:,None]*screen)/np.maximum(1-spill[:,None],.001)
+    data[rim] = np.rint(np.column_stack((clean,a*(1-spill)))).clip(0,255).astype("uint8")
+    image = Image.fromarray(data)
+    if hard:
+        alpha = image.getchannel("A")
+        image.putalpha(Image.blend(alpha, alpha.filter(ImageFilter.MinFilter(3)), .5))
+    image = clean_edges(image, key)
+    alpha = image.getchannel("A")
+    ring = (np.asarray(alpha) >= 26) & (np.asarray(alpha.filter(ImageFilter.MinFilter(7))) < 26)
+    hue, sat, _ = np.asarray(image.convert("RGB").convert("HSV"))[ring].T
+    target = Image.new("RGB",(1,1),key).convert("HSV").getpixel((0,0))[0]
+    distance = abs(hue.astype(float)-target)
+    require(not ((np.minimum(distance,255-distance)*360/255 <= 25) & (sat > .3*255)).any(),
+            "key hue on silhouette")
+    return image
+
+
+def wrap_axes(job):
+    if job["kind"] == "run":
+        return "y" if job.get("vertical") else "x"
+    return "xy" if job["kind"] == "fill" else ""
+
+
+def master(job, root):
+    kind = job["kind"]
+    if job.get("key"):
+        job["key"] = job["key"].lower()
+    crops = {}
+    for name, spec in job["crops"].items():
+        key = job.get("key")
+        if kind in {"shade", "glow"}:
+            require(not key, "never key a light plate")
+        interior = kind in {"face","fill"}
+        image = source(root / spec["file"], None if interior else key, job.get("tolerance", 96),
+                       tuple(map(tuple, spec.get("holes", []))), job.get("hard", False))
+        l, t, r, b = spec["box"]
+        require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
+        crops[name] = image.crop((l, t, r, b))
+        if interior and key:
+            rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
+            screen = np.array(ImageColor.getrgb(key))
+            mask = abs(rgb - screen).max(axis=2) > job.get("tolerance", 96)
+            if len(set(screen)) == 3:
+                mask |= ~key_cast(rgb, screen, slack=.10)
+            require(mask[t:b,l:r].all(), "key inside interior crop")
+            if kind == "face":
+                job["outline"] = list(Image.fromarray(mask).getbbox())
+    w, h = job["size"]
+    size = (4*w, 4*h)
+    if kind == "frame":
+        return frame(crops, job["size"], job["inset"])
+    image = crops["part"]
+    if kind in {"cap", "ornament", "rhythm", "jewel"}:
+        bounds = image.getbbox()
+        require(bounds, "empty sprite")
+        l,t,r,b = bounds
+        if job.get("trim", True):
+            l,t = l-4,t-4
+            image = image.crop((l,t,r+4,b+4))
+        else:
+            l,t = 0,0
+        if job.get("anchor") is not None:
+            ax, ay = job["anchor"]
+            job["anchor"] = [(ax-l)/image.width, (ay-t)/image.height]
+    if kind == "run":
+        image = period(image, job.get("vertical", False))
+    if kind == "fill":
+        image = tile(image)
+    if kind == "rhythm" and job.get("gap"):
+        # Transparent spacing contributes no paint to the density target.
+        gap = job["gap"]
+        require(0 < gap < w, "invalid spacing")
+        factor = min(4, image.width//(w-gap), image.height//h)
+        while factor >= 2 and (w*factor%4 or h*factor%4):
+            factor -= 1
+        require(factor >= 2, "short rhythm stock")
+        out = Image.new("RGBA", (w*factor,h*factor))
+        out.paste(scaled(image, ((w-gap)*factor,h*factor)), (gap*factor//2,0))
+        if job.get("anchor"):
+            ax,ay = job["anchor"]
+            job["anchor"] = [round(ax*(w-gap)*factor)+gap*factor//2, round(ay*h*factor)]
+        return out
+    if min(image.width / w, image.height / h) < 4:
+        # Keep the largest native master with integral quarter dimensions.
+        size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
+        require(size[0] >= 2*w and size[1] >= 2*h, "stock below 2x")
+    if kind in {"cap","ornament","rhythm","jewel"} and job.get("anchor"):
+        job["anchor"] = [round(a*n) for a,n in zip(job["anchor"],size,strict=True)]
+    if kind == "glow":
+        rgb = np.asarray(image)[...,:3]
+        require(np.percentile(rgb.max(axis=-1),5) <= 2 and rgb.max() > 2, "missing black plate")
+    if kind == "shade":
+        rgb = np.asarray(image)[..., :3]
+        white = np.percentile(rgb, 99, axis=(0, 1))
+        require(white.min() >= 230, "missing white plate")
+        image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
+    if kind in {"fill", "face"}:
+        require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
+    if kind in {"divider", "plaque"} and "cuts" in job:
+        a, b = job["cuts"]
+        cap = round(job["inset"][0] * size[0] / w)
+        require(0 < a < b < image.width and 0 < 2*cap < size[0], "invalid end caps")
+        out = Image.new("RGBA", size)
+        for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
+                               (b,image.width,size[0]-cap,cap)]:
+            out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
+        return out
+    out = scaled(image, size, wrap_axes(job))
+    if kind == "shade":
+        data = np.array(out)
+        data[[0,-1],:,:3] = data[:,[0,-1],:3] = 255
+        return Image.fromarray(data)
+    return out

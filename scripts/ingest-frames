@@ -6,6 +6,8 @@
 """Ingest the private batch-1 frames and swatches. All coordinates are source pixels."""
 
 import argparse
+import os
+import sys
 import csv
 import hashlib
 import json
@@ -61,6 +63,10 @@ def crops(row):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+
+if sys.argv[1:2] == ["--v2"]:
+    binary = Path(__file__).resolve().with_name("ingest-parts")
+    os.execv(binary, [str(binary), *sys.argv[2:]])
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("batch", type=Path)
