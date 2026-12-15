@@ -84,6 +84,8 @@ def strips(pixels, job, dpr):
         return {"run": (pixels.swapaxes(0, 1) if job.get("vertical") else pixels, 0)}
     if kind in {"plaque", "divider", "face"} and job.get("inset"):
         inset = face_inset(job["inset"]) if kind == "face" else job["inset"]
+        if kind == "face" and job.get("centre") == "stretch":
+            return {}  # One continuous plank, no wrap boundary.
         x = inset[0]*dpr
         return {"centre": (pixels[:, x:-x], x)}
     if kind == "fill":
@@ -213,3 +215,35 @@ def bevels(pixels, dpr, *, gem=None):
         rim &= ~((hue > low) & (hue < high) & (np.hypot(a, b) > gem["chroma"]))
     lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
     return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0
+
+
+def cap_lighting(caps, dpr):
+    """Orient every corner as UL and compare like material at the stub cuts."""
+    def rim(p):
+        strip = p[:, -6*dpr:]
+        opaque = strip[..., 3] > .5
+        valid = opaque.sum(axis=0) >= 3*dpr
+        mask = valid & opaque & (opaque.cumsum(axis=0) <= 3*dpr)
+        require(mask.any(), "missing opaque cap stub")
+        return float(rgb2lab(strip[mask, :3])[:, 0].mean())
+
+    h, v = {}, {}
+    for corner, p in caps.items():
+        if "r" in corner:
+            p = p[:, ::-1]
+        if "b" in corner:
+            p = p[::-1]
+        h[corner], v[corner] = rim(p), rim(p.swapaxes(0, 1))
+    require(min(h["bl"], h["br"], v["ur"], v["br"]) > 0, "black cap stub")
+    return dict(tbLeft=h["ul"]/h["bl"], tbRight=h["ur"]/h["br"],
+                lrTop=v["ul"]/v["ur"], lrBottom=v["bl"]/v["br"],
+                bevel=float(bevels(caps["ul"], dpr)))
+
+
+def cap_pass(values, policy):
+    limits = policy["capLight"]
+    sides = values["lrTop"], values["lrBottom"]
+    return (min(values["tbLeft"], values["tbRight"]) >= limits["top"]
+            and min(sides) >= limits["side"]
+            and (values["bevel"] >= policy["bounds"]["lighting"][0]
+                 or max(sides) >= limits["strongSide"]))

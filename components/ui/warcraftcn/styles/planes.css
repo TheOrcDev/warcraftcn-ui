@@ -76,11 +76,12 @@
       z-index: -3;
     }
     &[data-class="control"] > .wc2-face {
+      block-size: var(--wc2-key-face-height, auto);
+      margin-block: auto;
       background: none;
-      /* The vertical slice sets native scale at both densities. */
       border-image:
-        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px repeat
-        stretch;
+        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px
+        var(--wc2-key-face-centre, repeat) stretch;
       &::after {
         z-index: auto;
         content: "";

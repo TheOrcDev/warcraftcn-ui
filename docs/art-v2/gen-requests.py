@@ -148,7 +148,7 @@ PARTS = [
       "The 7 px band still reads at 1×: large material shapes, no miniature bricks or noise.",
       "Light from the upper left on all four sides. Palette and brushwork match P09."]),
     ("P02", "key-face-rest", "T-FACE", "Face", "BRUSH", "16:9", [],
-     "Keep both face ends at native scale and periodise the centre to fill the P01 opening. Any native size above 88 px tall (2× a 44 px button) works.",
+     "Keep both face ends at native scale and choose the centre mode at the P02 gate (pipeline §4.2). Any native size above 88 px tall (2× a 44 px button) works.",
      ["No frame, border, rivets or symbols. The sheen sits upper left.",
       "Label zone (central 60% × 50%): `#FFCC00` and `#FFFFFF` reach 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L* spread ≤ 20, no feature > 12% local contrast."]),
     ("P03", "key-hover-glow", "T-BELLY", "B", "none", "16:9", ["P02"],

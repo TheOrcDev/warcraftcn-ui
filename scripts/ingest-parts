@@ -14,6 +14,7 @@ from io import BytesIO
 from pathlib import Path
 from subprocess import check_output
 
+from assets.delivery import validate_centre
 from assets.frames import require
 from assets.metrics import fill_retention, pre_seams
 from assets.parts import master, export_part
@@ -62,12 +63,15 @@ for job in jobs:
     public = stage / "public/art/v2" / race
     private.mkdir(parents=True, exist_ok=True)
     public.mkdir(parents=True, exist_ok=True)
+    if kind == "face":
+        job.setdefault("centre", "repeat")
+    validate_centre(job, policy)
     original = deepcopy(job)
     rest = re.sub("-(pressed|disabled)$", "-rest", name)
     image = master(job, root, reference=faces.get((race, rest)))
     image.save(private / "master.png")
     proof(image, private, "master")
-    fields = "race component class kind id size inset anchor bleed key vertical hard outline".split()
+    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
     row.update(files=[], variance=None, master=list(image.size), crop=job["crops"].get("part", {}).get("box"))

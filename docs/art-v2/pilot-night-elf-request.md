@@ -39,7 +39,7 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/night-elf night-elf-keep-caps-c1 \
 | P13 | `stone-fill` | F-dark | 1:1 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | concept `nightelf-ui-kit-4.jpg` | Tile 256 CSS px. Native master about 900 px (≈ 3.5×) with bleed for healing. Below 512 px clean is rejected. |
 | P14 | `paper-fill` | F-light | 1:1 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | none | Tile 256 CSS px. Same sizing as P13. **Light fill**, dark text. |
 | P01 | `key-frame` | M | 16:9 | `NIGHTELF-STYLE-v2` + `NIGHTELF-MATERIALS-v2` | hot rose `#FF0080` key (matted) | concept `nightelf-ui-kit-4.jpg`, accepted `P09` | Control frame: band 7 CSS px, corner 18 CSS px, button height 44 CSS px. Master corner 72 px (4×), minimum 36 px clean (2×). |
-| P02 | `key-face-rest` | Face | 16:9 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | none | Keep both face ends at native scale and periodise the centre to fill the P01 opening. Any native size above 88 px tall (2× a 44 px button) works. |
+| P02 | `key-face-rest` | Face | 16:9 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | none | Keep both face ends at native scale and choose the centre mode at the P02 gate (pipeline §4.2). Any native size above 88 px tall (2× a 44 px button) works. |
 | P03 | `key-hover-glow` | B | 16:9 | none (plate) | pure black `#000000` (glow plate, not matted, `plus-lighter`) | accepted `P02` | Centre the belly glow sprite at the face height and keep its aspect ratio. Low-frequency, any size. |
 | P04 | `key-face-pressed` | Face | 16:9 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | accepted `P02` | Same plate as P02. |
 | P05 | `key-face-disabled` | Face | 16:9 | `BRUSH-v2` | thin hot rose `#FF0080` border (opaque interior crop, not matted) | accepted `P02` | Same plate as P02. |
@@ -201,7 +201,7 @@ Subject: one complete small command-button frame, a wide rectangle about three t
 - **Aspect:** 16:9 · **Kind:** Face · **Blocks:** `BRUSH-v2`
 - **Background:** thin hot rose `#FF0080` border (opaque interior crop, not matted)
 - **References:** none
-- **Targets:** Keep both face ends at native scale and periodise the centre to fill the P01 opening. Any native size above 88 px tall (2× a 44 px button) works.
+- **Targets:** Keep both face ends at native scale and choose the centre mode at the P02 gate (pipeline §4.2). Any native size above 88 px tall (2× a 44 px button) works.
 - **Prompt file:** `docs/art-v2/prompts/night-elf/P02-key-face-rest.prompt.txt`
 
 ```text

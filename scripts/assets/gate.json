@@ -1,7 +1,7 @@
 {
   "quality": {
     "fill": 95,
-    "face": 86,
+    "face": 92,
     "frame": 88,
     "run": 88,
     "plaque": 88,
@@ -22,6 +22,10 @@
     "targets": { "pressed": 0.6, "disabled": 0.5 }
   },
   "radius": 8,
+  "plankFaces": {
+    "orc": ["key-face-rest", "key-face-pressed", "key-face-disabled"]
+  },
+  "capLight": { "top": 1.2, "side": 0.95, "strongSide": 1.1 },
   "rim": 0.25,
   "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },
   "bounds": {

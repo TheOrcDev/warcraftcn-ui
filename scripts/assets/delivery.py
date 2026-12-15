@@ -25,6 +25,19 @@ def check(ok, message):
         raise ValueError(message)
 
 
+def validate_centre(job, policy):
+    mode = job.get("centre")
+    if job["kind"] != "face":
+        check(mode is None, "centre mode only applies to faces")
+        return
+    check(mode in ("repeat", "stretch"), "unknown face centre")
+    check(job.get("inset") and 0 < 2*job["inset"][0] < job["size"][0], "missing face ends")
+    if mode == "stretch":
+        check(job["id"] in policy["plankFaces"].get(job["race"], [])
+              and not job.get("vertical") and job["size"] == [220, 32]
+              and job.get("inset") == [44, 8], "unapproved plank stretch")
+
+
 def inventory():
     if not MANIFEST.exists():
         return []
@@ -46,6 +59,7 @@ def location(row, file):
 
 
 def render(rows, races, local=False):
+    policy = json.loads(Path(__file__).with_name("gate.json").read_text())
     totals, library = Counter(), Counter()
     races = {k:v.replace('"', "").replace(", ", ",") for k,v in races.items()}
     selectors = dict(races)
@@ -85,6 +99,13 @@ def render(rows, races, local=False):
             urls.append(f'url("{url}")')
         var = "--wc2-" + name
         base = groups[slug][scope, 1]
+        if kind == "face":
+            validate_centre(row, policy)
+        if kind == "face" and name == "key-face-rest":
+            mode = row["centre"]
+            base.append(f"--wc2-key-face-centre:{mode};")
+            limit, height = ("520px", "32px") if mode == "stretch" else ("100%", "auto")
+            base.append(f"--wc2-key-face-limit:{limit};--wc2-key-face-height:{height};")
         if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
