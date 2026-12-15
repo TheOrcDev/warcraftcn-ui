@@ -23,10 +23,11 @@
       )
     );
     position: relative;
-    min-inline-size: calc(2 * var(--cap) + 1ch);
+    min-inline-size: calc(2 * var(--wc2-cap-w, var(--cap)) + 1ch);
     min-block-size: calc(2 * var(--cap));
     padding: calc(var(--band) + var(--wc2-gutter, 4px));
     overflow: visible;
+    font-family: var(--wc2-command);
     color: var(--wc2-label);
     appearance: none;
     background: var(--fallback);
@@ -62,7 +63,7 @@
     &::before {
       z-index: -2;
       content: "";
-      border: 1px solid var(--wc2-iron);
+      border: 1px solid var(--wc2-frame, var(--wc2-iron));
       border-image: var(--run) var(--slice) / var(--joint) round;
     }
     & > .wc2-face {
@@ -110,11 +111,11 @@
         right top,
         left bottom,
         right bottom;
-      background-size: var(--cap) var(--cap);
+      background-size: var(--wc2-cap-w, var(--cap)) var(--wc2-cap-h, var(--cap));
       &::before,
       &::after {
         position: absolute;
-        top: var(--cap);
+        top: var(--wc2-cap-h, var(--cap));
         width: var(--orn-w, 32px);
         height: var(--orn-h, 48px);
         content: "";
@@ -147,7 +148,11 @@
       --slice: var(--wc2-keep-frame-slice, 25%);
       --joint: var(--band);
       --tile: var(--wc2-stone-fill, none);
-      min-block-size: calc(2 * var(--cap) + var(--orn-h, 48px));
+      min-block-size: calc(
+        2 *
+        var(--wc2-cap-h, var(--cap)) +
+        var(--orn-h, 48px)
+      );
       color: var(--wc2-body);
       &[data-material="paper"] {
         --tile: var(--wc2-paper-fill, none);
@@ -174,14 +179,29 @@
        or a pair before computing the sprite width. */
     & > .wc2-rhythm {
       --piece: var(--wc2-rhythm-w, 24px);
+      --offset: calc(-1 * var(--wc2-rhythm-offset, 0px));
+      --ends: var(--wc2-cap-w, var(--cap));
       --pair: var(--wc2-rhythm-min, calc(2 * var(--piece) + 4px));
       --fit: min(var(--piece), round(down, 100%, var(--pair)));
-      inset: 0 var(--cap) auto;
+      inset: var(--offset) var(--ends) auto;
       height: var(--wc2-rhythm-h, 24px);
       background:
         var(--wc2-rhythm, none) center / var(--fit) 100% space no-repeat;
       &[data-edge="bottom"] {
-        inset-block: auto 0;
+        inset-block: auto var(--offset);
+      }
+      &:is([data-edge="left"], [data-edge="right"]) {
+        --piece: var(--wc2-rhythm-h, 24px);
+        inset: var(--wc2-cap-h, var(--cap)) auto var(--wc2-cap-h, var(--cap))
+          var(--offset);
+        width: var(--wc2-rhythm-w, 24px);
+        height: auto;
+        background-repeat: no-repeat space;
+        background-size: 100% var(--fit);
+      }
+      &[data-edge="right"] {
+        right: var(--offset);
+        left: auto;
       }
     }
     &:is([data-class="control"], [data-class="micro"]) > .wc2-rhythm {
@@ -211,6 +231,7 @@
     }
     &:focus-visible,
     &:has(> :focus-visible) {
+      z-index: 1;
       outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
       outline-offset: 2px;
     }
@@ -271,17 +292,21 @@
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      & > :is(.wc2-face, .wc2-label, .wc2-glow),
+      &,
+      &::before,
+      & > *,
       & > .wc2-face::after {
         translate: none !important;
         transition: none !important;
+        animation: none !important;
       }
     }
     @media (forced-colors: active) {
+      outline-color: Highlight !important;
       border: 1px solid CanvasText;
       &::before,
       & > :is(.wc2-face, .wc2-glow, .wc2-orn, .wc2-rhythm, .wc2-mark) {
-        display: none;
+        display: none !important;
       }
     }
   }
