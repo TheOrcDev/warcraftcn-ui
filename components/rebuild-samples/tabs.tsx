@@ -1,3 +1,4 @@
+import type { Faction } from "@/components/ui/warcraftcn/checkbox";
 import {
   Tabs,
   TabsContent,
@@ -5,9 +6,9 @@ import {
   TabsTrigger,
 } from "@/components/ui/warcraftcn/tabs";
 
-export default function TabsSample() {
+export default function TabsSample({ faction }: { faction?: Faction }) {
   return (
-    <Tabs defaultValue="units">
+    <Tabs defaultValue="units" faction={faction}>
       <TabsList aria-label="Roster">
         <TabsTrigger value="units">Units</TabsTrigger>
         <TabsTrigger value="heroes">Heroes</TabsTrigger>
@@ -15,8 +16,10 @@ export default function TabsSample() {
           Skills
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="units">Footman · 2 armor</TabsContent>
-      <TabsContent value="heroes">Paladin · Level 3</TabsContent>
+      <TabsContent value="units">Footman</TabsContent>
+      <TabsContent value="heroes">Paladin</TabsContent>
     </Tabs>
   );
 }
+
+export { TabsSample as LegacyPreview };

@@ -15,37 +15,4 @@
       color-scheme: light;
     }
   }
-
-  .wc2-tab[data-recipe] {
-    flex: 1 0 auto;
-    max-inline-size: 100%;
-    min-block-size: 44px;
-    padding: 8px 16px;
-    overflow-wrap: anywhere;
-    scroll-margin: 4px;
-    &:where([aria-selected="false"]) {
-      color: var(--wc2-label);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      &[aria-selected="false"]:enabled:hover {
-        color: color-mix(in srgb, var(--wc2-label) 60%, white);
-      }
-    }
-    &:disabled {
-      color: var(--wc2-body);
-    }
-    @media (forced-colors: active) {
-      &[aria-selected="true"] {
-        text-decoration: underline;
-      }
-    }
-  }
-
-  .wc2-tab-panel[data-recipe] {
-    flex: 1;
-    min-block-size: 9rem;
-    padding: 24px;
-    font-family: var(--wc2-prose);
-    overflow-wrap: anywhere;
-  }
 }

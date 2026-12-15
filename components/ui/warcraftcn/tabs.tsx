@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  Content as TabsPrimitiveContent,
-  List as TabsPrimitiveList,
-  Root as TabsPrimitiveRoot,
-  Trigger as TabsPrimitiveTrigger,
-} from "@radix-ui/react-tabs";
 import { cva } from "class-variance-authority";
+import { Tabs as Primitive } from "radix-ui";
 import {
   type ComponentPropsWithoutRef,
   type ComponentRef,
@@ -17,6 +12,28 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import "./styles/tabs.css";
+
+const {
+  Root: TabsPrimitiveRoot,
+  List: TabsPrimitiveList,
+  Trigger: TabsPrimitiveTrigger,
+  Content: TabsPrimitiveContent,
+} = Primitive;
+
+// Responsive trigger style enhancements
+const triggerVariants = cva(
+  "wc2-frame wrap-anywhere forced-colors:aria-selected:[&>.wc2-label]:underline",
+  {
+    variants: {
+      disabled: {
+        false:
+          "cursor-pointer aria-[selected=false]:text-(--wc2-label) aria-[selected=false]:hover:text-amber-200",
+        true: "cursor-not-allowed text-(--wc2-muted) forced-colors:text-[GrayText]",
+      },
+    },
+    defaultVariants: { disabled: false },
+  }
+);
 
 type TabsProps = ComponentPropsWithoutRef<typeof TabsPrimitiveRoot> & {
   faction?: "default" | "orc" | "elf" | "night-elf" | "human" | "undead";
@@ -37,6 +54,7 @@ const Tabs = forwardRef<ComponentRef<typeof TabsPrimitiveRoot>, TabsProps>(
 );
 Tabs.displayName = "Tabs";
 
+// Responsive TabsList, keeps scrollability at all sizes and stacks on vertical
 type TabsListProps = ComponentPropsWithoutRef<typeof TabsPrimitiveList>;
 
 const TabsList = forwardRef<
@@ -70,21 +88,20 @@ function painted(children: ReactNode, asChild?: boolean, label = false) {
   return slot ? cloneElement(slot, {}, layers) : layers;
 }
 
-const triggerVariants = cva("wc2-frame wc2-tab", {
-  variants: {
-    disabled: { true: "cursor-not-allowed", false: "cursor-pointer" },
-  },
-});
-
-type TabsTriggerProps = ComponentPropsWithoutRef<typeof TabsPrimitiveTrigger>;
+type TabsTriggerProps = ComponentPropsWithoutRef<
+  typeof TabsPrimitiveTrigger
+> & { disabled?: boolean };
 
 const TabsTrigger = forwardRef<
   ComponentRef<typeof TabsPrimitiveTrigger>,
   TabsTriggerProps
 >(({ className, children, disabled = false, onFocus, ...props }, ref) => (
   <TabsPrimitiveTrigger
-    aria-disabled={disabled}
-    className={cn(triggerVariants({ disabled }), className)}
+    className={cn(
+      triggerVariants({ disabled }),
+      "min-h-11 max-w-full flex-[1_0_auto] scroll-m-1 px-4 py-2",
+      className
+    )}
     data-recipe="tab"
     data-rule="action"
     data-tile="enamel"
@@ -101,12 +118,16 @@ const TabsTrigger = forwardRef<
 ));
 TabsTrigger.displayName = "TabsTrigger";
 
+// Responsive content panel sizing and paddings
 const TabsContent = forwardRef<
   ComponentRef<typeof TabsPrimitiveContent>,
   ComponentPropsWithoutRef<typeof TabsPrimitiveContent>
 >(({ className, children, ...props }, ref) => (
   <TabsPrimitiveContent
-    className={cn("wc2-frame wc2-tab-panel", className)}
+    className={cn(
+      "wc2-frame wrap-anywhere min-h-36 flex-1 p-6 [font-family:var(--wc2-prose)]",
+      className
+    )}
     data-recipe="panel"
     data-rule="base"
     data-tile="stone"
