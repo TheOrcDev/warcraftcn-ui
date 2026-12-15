@@ -1,14 +1,8 @@
 # Human pilot codec results
 
-These are the fourteen accepted sources available on 15 December 2026. All passed
-the private audit and the combined public manifest check at both densities.
+The first fourteen Human picks passed private and public audits at both densities.
 WebP encoding used cwebp 1.6.0 with `-sharp_yuv -m 6 -alpha_q 100`.
-The original artwork and measurement receipts remain in private staging.
-
-## Payload and quality
-
-All paired measurements show 1× then 2×. The subtotals include both fills,
-all four caps and both pairs of runs. They exclude outstanding parts.
+Pairs show 1× then 2×. Subtotals exclude outstanding parts.
 
 | Part | Quality | 1× bytes | 2× bytes | Measurement |
 | --- | ---: | ---: | ---: | --- |
@@ -34,21 +28,19 @@ repeat score was 0.3324 against 0.35.
 
 ## Decoded gradient ceiling
 
-Each row shows the worst decoded wrap gradient at that density, the
-90th percentile at internal 16 px block boundaries on that same strip,
-and its limit after clamping that percentile to [1.5, 2.0]. Every repeating
-strip passed the independent pre-encode check at 1.5 and the excess jump
-limit of 3/255. The vertical sides of the Control frame stretch.
+Rows show the worst gradient per part and density. Block p90 uses the encoded
+image grid. All strips passed the 1.5 pre-encode gradient and 3/255 excess jump
+checks. Control frame vertical sides stretch.
 
 | Part | Density | Strip | Gradient | Block p90 | Limit |
 | --- | --- | --- | ---: | ---: | ---: |
-| P01 | 1× | Top | 1.621 | 2.267 | 2.000 |
-| P01 | 2× | Bottom | 1.400 | 1.278 | 1.500 |
+| P01 | 1× | Top | 1.621 | 1.932 | 1.932 |
+| P01 | 2× | Bottom | 1.400 | 3.746 | 2.000 |
 | P13 | 1× | X | 1.861 | 2.003 | 2.000 |
 | P13 | 2× | X | 1.383 | 1.756 | 1.756 |
 | P14 | 1× | Y | 1.446 | 1.682 | 1.682 |
 | P14 | 2× | Y | 1.235 | 1.507 | 1.507 |
-| P16 | 1× | Centre | 1.275 | 2.406 | 2.000 |
+| P16 | 1× | Centre | 1.275 | 2.423 | 2.000 |
 | P16 | 2× | Centre | 1.910 | 2.398 | 2.000 |
 
 ## Negative controls

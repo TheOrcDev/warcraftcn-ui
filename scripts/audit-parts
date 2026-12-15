@@ -47,8 +47,8 @@ def check_seams(label, bands, file, measured):
             require(all(np.isclose(before[k], measured[side][k]) for k in before), f"stale seam {label}")
             before = measured[side]
         score(f"{label} {side} pre", before)
-    for side, strip in bands.items():
-        decoded = m.seam(strip, decoded=True)
+    for side, (strip, origin) in bands.items():
+        decoded = m.seam(strip, decoded=True, origin=origin)
         if decoded:
             score(f"{label} {side} decoded", decoded)
 
@@ -116,8 +116,8 @@ def measure(row, file):
         if dpr != 2 or not json.loads(row["hard"]):
             values.pop("rise")
         if kind in policy["bevels"] or name.endswith(("-cap-ul","-shoulder-left")):
-            sapphire = (race, kind, name) == ("human", "jewel", "jewel-lit")
-            values["lighting"] = m.bevels(pixels, dpr, sapphire=sapphire)
+            gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
+            values["lighting"] = m.bevels(pixels, dpr, gem=gem)
     if not plate or kind == "face":
         values.update(m.highlights(pixels))
     if kind in {"face","fill"}:

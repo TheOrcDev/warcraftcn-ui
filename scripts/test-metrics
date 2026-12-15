@@ -41,13 +41,33 @@ assert 1.5 < noisy["gradient"] < noisy["blockP90"]
 assert noisy["jump"] > 3
 assert "blockP90" not in m.seam(noise)
 
+# Cropping a strip cannot move the 16 px block grid. X and Y insets differ.
+grid = np.ones((128,128,4))
+grid[..., :3] = (np.indices((128,128))//16).sum(axis=0)[...,None]/16
+for kind in ("frame", "divider", "plaque"):
+    for dpr in (1, 2):
+        job = {"kind":kind, "inset":[18, 11], "class":"surface"}
+        for side, (strip, origin) in m.strips(grid, job, dpr).items():
+            assert origin == (11 if side in ("left", "right") else 18)*dpr
+            assert m.seam(strip, decoded=True)["blockP90"] == 0
+            assert m.seam(strip, decoded=True, origin=origin)["blockP90"] > 10
+
+policy = json.loads(Path("scripts/assets/gate.json").read_text())
 # A bright blue gem in the shadowed half must not count as lit metal.
 bezel = np.full((12,12,4), [.8, .6, .2, 1.])
 bezel[6:,:,:3] = [.4, .3, .1]
 bezel[7:11,1:11,:3] = [.3, .75, 1.]
-assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, sapphire=True)
+assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"]["human"])
 bezel[:6,:,:3] = [.4, .3, .1]
-assert m.bevels(bezel, 2, sapphire=True) < 1.2
+assert m.bevels(bezel, 2, gem=policy["litGem"]["human"]) < 1.2
+
+# Isolate each stone against neutral metal. An orange mask must leave blue alone.
+bezel = np.full((12,12,4), [.6, .6, .6, 1.])
+bezel[6:,:,:3] = .3
+for race, color in {"orc":"ff7a3d", "night-elf":"c09bff", "undead":"b380ed", "human":"4fc0ff"}.items():
+    bezel[7:11,1:11,:3] = m.color(color)
+    assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"][race]), race
+assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) < 1.2
 
 # A gold joint contaminates the short stone strips if the whole frame is filtered.
 frame = Image.new("RGBA", (336,176), "#353535")
@@ -101,7 +121,6 @@ assert m.halo(thin, *args)["delta"] == 0
 thin[20,:,:3] = [.7, .3, .6]
 assert m.halo(thin, *args)["shift"] > 2
 
-policy = json.loads(Path("scripts/assets/gate.json").read_text())
 for dpr in (1, 2, 4):
     top = np.full((20*dpr, 128*dpr, 4), [.2, .2, .2, 1.])
     top[:3*dpr,:,:3] = .55

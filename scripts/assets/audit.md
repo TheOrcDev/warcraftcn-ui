@@ -16,7 +16,8 @@ stretches its vertical sides, so only its top and bottom repeat.
 Before WebP encoding, the jump limit is 3/255 and the gradient limit is 1.5.
 For decoded strips at least 48 pixels long, keep the same jump limit and
 use the 90th percentile of the strip's own 16-pixel block-boundary
-gradients as the limit, clamped to [1.5, 2.0]. Shorter strips use
+gradients as the limit, clamped to [1.5, 2.0]. Count blocks from the encoded
+image origin, including the inset before each strip. Shorter strips use
 only the pre-encode check. Inspect the decoded repeats in the visual gate.
 
 The policy uses inclusive lower and upper bounds. Null means unbounded. Set
@@ -43,5 +44,7 @@ For a glow plate, a crop can supply `registration` instead of `box`. Set
 the opening and outer bounds on the reference. Each is a left, top, right,
 bottom rectangle. Ingest solves the sample box independently on both axes,
 checks the registered aspect within 3%, and records the resolved source box.
-Only the lit Human jewel omits the emissive sapphire from its bezel check
-(Lab hue 200–320 degrees and chroma above 15). The alpha silhouette stays intact.
+For the lit jewel only, exclude the stone from the bezel check using
+the race's Lab hue range in degrees and minimum chroma in `gate.json`
+(`litGem`). The alpha silhouette stays intact. The non-Human ranges are
+initial settings for the §8.4 colours and need verification on real picks.

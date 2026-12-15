@@ -64,5 +64,11 @@
     "orc": ["ff7a3d"],
     "undead": ["4ade80", "8f6eba"]
   },
+  "litGem": {
+    "human": { "hue": [200, 320], "chroma": 15 },
+    "orc": { "hue": [20, 85], "chroma": 15 },
+    "night-elf": { "hue": [275, 345], "chroma": 15 },
+    "undead": { "hue": [275, 345], "chroma": 15 }
+  },
   "bevels": ["jewel", "plaque", "divider", "ornament", "rhythm"]
 }

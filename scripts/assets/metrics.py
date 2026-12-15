@@ -46,7 +46,7 @@ def repetition(rgb, radius):
     far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
     return corr[far].max(initial=0) / max(corr.max(), 1e-10)
 
-def seam(strip, *, decoded=False):
+def seam(strip, *, decoded=False, origin=0):
     # The encoder may freely change RGB where alpha is zero.
     if decoded and strip.shape[1] < 48:
         return None  # too few internal block boundaries
@@ -56,27 +56,29 @@ def seam(strip, *, decoded=False):
     jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
     result = dict(jump=(jump-diff[[0, -1]].mean())*255, gradient=jump/typical)
     if decoded:
-        result["blockP90"] = np.percentile(diff[15::16], 90)/typical
+        result["blockP90"] = np.percentile(diff[(15-origin) % 16::16], 90)/typical
     return result
 
 def strips(pixels, job, dpr):
+    """Pair each strip with its device-pixel origin on the encoded repeat axis."""
     kind = job["kind"]
     if kind == "frame":
+        x, y = (v*dpr for v in job["inset"])
         bands = edges(pixels, job["inset"], dpr)
         if job["class"] == "control":
-            return {"top": bands[0], "bottom": bands[2]}  # vertical sides stretch
-        return dict(zip(("top","left","bottom","right"), bands))
+            return {"top": (bands[0], x), "bottom": (bands[2], x)}  # vertical sides stretch
+        return dict(zip(("top","left","bottom","right"), zip(bands, (x, y, x, y))))
     if kind == "run":
-        return {"run": pixels.swapaxes(0, 1) if job.get("vertical") else pixels}
+        return {"run": (pixels.swapaxes(0, 1) if job.get("vertical") else pixels, 0)}
     if kind in {"plaque", "divider"}:
         x = job["inset"][0]*dpr
-        return {"centre": pixels[:, x:-x]}
+        return {"centre": (pixels[:, x:-x], x)}
     if kind == "fill":
-        return {"x": pixels, "y": pixels.swapaxes(0, 1)}
+        return {"x": (pixels, 0), "y": (pixels.swapaxes(0, 1), 0)}
     return {}
 
 def pre_seams(image, job, dpr):
-    return {name: seam(strip) for name, strip in strips(np.asarray(image)/255, job, dpr).items()}
+    return {name: seam(strip) for name, (strip, _) in strips(np.asarray(image)/255, job, dpr).items()}
 
 def silhouette(strip):
     alpha = strip[..., 3] >= .5
@@ -183,18 +185,18 @@ def run_lighting(lit, shaded, dpr):
         return rgb2lab(paint)[:,0].mean() if len(paint) else np.nan
     return outer(lit) / max(outer(shaded[::-1]), 1e-8)
 
-def bevels(pixels, dpr, *, sapphire=False):
+def bevels(pixels, dpr, *, gem=None):
     alpha = pixels[...,3] > .5
     inset = ndi.distance_transform_edt(np.pad(alpha, 1))[1:-1,1:-1]
     dy,dx = np.gradient(inset)
     lab = rgb2lab(pixels[...,:3])
     level = lab[...,0]
     rim = alpha & (inset <= 3*dpr)
-    if sapphire:
-        # Keep the original silhouette normals. Exclude only the emissive
-        # sapphire from the Human lit jewel's gold bezel measurement.
+    if gem:
+        # Keep the silhouette normals intact while masking the lit stone.
+        low, high = gem["hue"]
         a, b = lab[...,1], lab[...,2]
         hue = np.degrees(np.arctan2(b, a)) % 360
-        rim &= ~((hue > 200) & (hue < 320) & (np.hypot(a, b) > 15))
+        rim &= ~((hue > low) & (hue < high) & (np.hypot(a, b) > gem["chroma"]))
     lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
     return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0
