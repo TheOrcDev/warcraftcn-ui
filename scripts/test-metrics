@@ -119,6 +119,16 @@ for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
     flat[::2] = 0
     assert m.repetition(flat, 8) > .99
 
+# A soft spot has a wide central lobe, but no secondary peak. A grid or
+# checkerboard repeats at a real offset, including across the tile boundary.
+y, x = np.indices((256,256))
+spot = np.exp(-((x-128)**2 + (y-128)**2)/256)
+def texture(values):
+    return np.repeat((.3 + .1*values)[...,None], 3, axis=2)
+assert m.repetition(texture(spot), 8) < .1
+for pattern in [(x%64 == 0) | (y%64 == 0), (x//64 + y//64)%2]:
+    assert m.repetition(texture(pattern), 8) > .99
+
 plate = np.zeros((64,64,3))
 plate[20:44,20:44] = m.color("4fa8ff")
 assert m.black_plate(plate, ["4fa8ff"])["hue"] < .01

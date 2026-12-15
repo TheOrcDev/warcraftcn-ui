@@ -1,0 +1,41 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Run with the private artv2-pilot directory to recheck the selected and rejected fills."""
+import json
+import sys
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+from assets.metrics import repetition
+
+scripts = Path(__file__).resolve().parent
+root = Path(sys.argv[1]).resolve()
+policy = json.loads((scripts / "assets/gate.json").read_text())
+for race, name, pick, pad, accepted in [
+    ("orc", "stone-fill", 2, 162, True), ("orc", "paper-fill", 2, 62, True),
+    ("orc", "stone-fill", 2, 62, False), ("orc", "stone-fill", 1, 62, False),
+    ("human", "stone-fill", 2, 62, False),
+]:
+    src = root / race / f"{race}-{name}-c{pick}.jpg"
+    crop = dict(file=str(src), box=[pad, pad, 1024-pad, 1024-pad])
+    job = dict(id=name, kind="fill", race=race, size=[256,256], component="card",
+               crops={"part":crop}, key="#ff00ff", **{"class":"surface"})
+    with TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        jobs = stage / "jobs.json"
+        jobs.write_text(json.dumps([job]))
+        run([scripts / "ingest-parts", jobs, stage], check=True)
+        scores = []
+        for d in (1, 2):
+            file, = (stage / "public/art/v2" / race).glob(f"{name}@{d}x.*.webp")
+            rgb = np.asarray(Image.open(file).convert("RGB")) / 255
+            scores.append(float(repetition(rgb, policy["radius"]*d)))
+        print(src.name, crop["box"], *[round(v, 4) for v in scores])
+        limit = policy["bounds"]["repeat"][1]
+        assert (max(scores) <= limit if accepted else scores[0] > limit), src

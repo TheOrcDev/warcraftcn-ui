@@ -44,7 +44,10 @@ def repetition(rgb, radius):
     h, w = y.shape
     yy, xx = np.ogrid[:h, :w]
     far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
-    return corr[far].max(initial=0) / max(corr.max(), 1e-10)
+    # Find peaks before excluding the centre. Masking first would create a
+    # false peak where a broad, steadily falling central lobe meets the mask.
+    peaks = corr == ndi.maximum_filter(corr, size=5, mode="wrap")
+    return corr[far & peaks].max(initial=0) / max(corr.max(), 1e-10)
 
 def seam(strip, *, decoded=False, origin=0, flat_fill_below=None):
     # The encoder may freely change RGB where alpha is zero.
