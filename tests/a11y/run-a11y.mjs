@@ -18,6 +18,7 @@ import {
   formatWithLocalBiome,
   LEGACY_COMPONENTS,
 } from "../helpers/components.mjs";
+import { auditRebuild } from "./rebuild.mjs";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(THIS_DIR, "../..");
@@ -315,6 +316,13 @@ async function main() {
       for (const theme of opts.themes) {
         records.push(await auditRoute(context, axe, opts, slug, theme));
       }
+    }
+    if (
+      opts.mode === "preview" &&
+      !opts.writeBaseline &&
+      !process.argv.includes("--slug")
+    ) {
+      await auditRebuild(context, axe, opts.baseUrl);
     }
     await context.close();
   } finally {
