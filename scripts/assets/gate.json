@@ -1,9 +1,6 @@
 {
-  "fraction": 0.7,
   "radius": 8,
   "rim": 0.25,
-  "dark": ["f3f4f6", "ffcc00"],
-  "light": ["281c12", "774100"],
   "keyed": [
     "frame",
     "run",
@@ -23,35 +20,52 @@
     "plaque",
     "divider",
     "jewel",
-    "face",
-    "fill"
+    "face"
   ],
-  "halo": {
-    "hue": 300,
-    "width": 3,
-    "opacity": 0.1,
-    "saturation": 0.3,
-    "angle": 25
-  },
+  "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },
   "bounds": {
     "density": [2, null],
-    "sharpness": [0.85, null],
+    "sharpness": [0.9, null],
     "rise": [null, 2],
     "fringe": [null, 0],
-    "delta": [null, 6],
+    "delta": [null, 10],
     "jump": [null, 3],
     "gradient": [null, 1.5],
     "repeat": [null, 0.35],
-    "feature": [null, 0.12],
-    "dark": [null, 0.18],
-    "light": [0.7, null],
-    "spread": [null, 0.1],
-    "rms": [null, 0.1],
-    "contrast": [4.5, null],
+    "feature": [null, 12],
+    "dark": [null, 32],
+    "light": [78, null],
+    "spread": [null, 12],
     "bump": [null, 2],
     "lighting": [1.2, null],
     "bright": [null, 0.02],
     "clipped": [null, 0],
-    "alignment": [null, 2]
-  }
+    "alignment": [null, 2],
+    "labelSpread": [null, 20],
+    "shift": [null, 2],
+    "hue": [null, 15],
+    "white": [253, null],
+    "black": [null, 2],
+    "chroma": [null, 8],
+    "tint": [null, 4],
+    "pressed": [0.55, 0.65],
+    "body": [4.5, null],
+    "gold": [4.5, null],
+    "heading": [3, null],
+    "muted": [3, null]
+  },
+  "inks": {
+    "dark": { "body": "f3f4f6", "gold": "ffcc00" },
+    "light": { "body": "281c12", "heading": "774100" },
+    "rest": { "body": "ffffff", "gold": "ffcc00" },
+    "pressed": { "body": "ffffff" },
+    "disabled": { "muted": "8b929e" }
+  },
+  "glow": {
+    "human": "4fa8ff",
+    "night-elf": "14b8a6",
+    "orc": "ff7a3d",
+    "undead": "4ade80"
+  },
+  "bevels": ["jewel", "plaque", "divider", "ornament", "rhythm"]
 }

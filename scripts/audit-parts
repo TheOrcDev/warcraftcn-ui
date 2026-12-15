@@ -53,36 +53,52 @@ def measure(row, file):
     pixels = np.asarray(img)/255
     rgb = pixels[..., :3]
     values = {}
-    if dpr == 2:
+    require(path.stat().st_size <= 1024*file["kib"], label)
+    if kind == "shade":
+        values.update(m.white_plate(rgb))
+    elif kind == "glow":
+        values.update(m.black_plate(rgb, policy["glow"][race]))
+    elif dpr == 2:
         native = json.loads(row["master"])
         values["density"] = min(n/s for n,s in zip(native, size))
+        reference = float(row["variance"])
         if args.stage:
             master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
             require(list(master.size) == native, label)
-            reference = m.sharpness(np.asarray(resize(master, img.size))/255)
-            values["sharpness"] = m.sharpness(pixels)/reference if reference > 1e-10 else 1
+            require(np.isclose(reference, m.sharpness(resize(master,img.size))), "stale master")
+        values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
     if kind in policy["keyed"]:
-        values.update(m.halo(pixels, **policy["halo"]))
+        require(row["key"] in {"#ff00ff","#ff0080","#00ff00"}, f"missing key {label}")
+        values.update(m.halo(pixels, row["key"], **policy["halo"]))
+        if dpr != 2 or not json.loads(row["hard"]):
+            values.pop("rise")
+        if kind in policy["bevels"] or name.endswith("-cap-ul"):
+            values["lighting"] = m.bevels(pixels)
     if kind in policy["highlights"]:
         values.update(m.highlights(pixels))
-    if kind in {"face","jewel"}:
-        states[race, name, dpr] = pixels[...,3]
     if kind in {"face","fill"}:
-        light = name == "paper-fill"
-        tone = "light" if light else "dark"
-        text = m.text_metrics(rgb, policy["fraction"], light, policy[tone])
-        text[tone] = text.pop("mean")
-        if kind == "face":
-            text.pop("feature")
+        mode = name.split("-")[-1] if kind == "face" else ("light" if name == "paper-fill" else "dark")
+        text, mean = m.text_metrics(rgb, mode, policy["inks"][mode])
         values.update(text)
+        if kind == "face":
+            states[race, name, dpr] = (mean,json.loads(row["outline"]),row["crop"])
+    if kind in {"plaque","divider"}:
+        x = json.loads(row["inset"])[0]*dpr
+        values.update(m.seam(pixels[:,x:-x]))
     if kind == "fill":
+        if row["class"] in {"surface","hero"}:
+            require(min(size) >= 256, "undersized tile")
         values["repeat"] = m.repetition(rgb, policy["radius"]*dpr)
         for i, strip in enumerate((pixels, pixels.swapaxes(0, 1))):
             score(f"{label} axis {i}", m.seam(strip))
     if kind in {"run","frame"}:
         if kind == "frame":
             bands = m.edges(pixels, json.loads(row["inset"]), dpr)
-            values["lighting"] = m.light_ratio(bands, policy["rim"])
+            if name == "key-frame":
+                values["lighting"] = m.light_ratio(bands, policy["rim"])
+            else:
+                for i, band in enumerate(bands[:2]):
+                    score(f"{label} lit {i}", dict(lighting=m.bevels(band)))
         else:
             bands = [pixels.swapaxes(0, 1) if json.loads(row["vertical"]) else pixels]
         for i, strip in enumerate(bands):
@@ -94,11 +110,14 @@ with manifest.open() as stream:
     for row in csv.DictReader(stream):
         for file in json.loads(row["files"]):
             measure(row, file)
-for (race, name, dpr), alpha in states.items():
-    rest = re.sub("-(pressed|selected|disabled|lit)$", "-rest", name)
+for (race, name, dpr), (mean, outline, crop) in states.items():
+    rest = re.sub("-(pressed|disabled)$", "-rest", name)
     if rest != name:
-        original = states[race, rest, dpr]
-        require(original.shape == alpha.shape, f"unaligned {name}")
-        score(f"{race}/{name}@{dpr}x", dict(alignment=abs(original-alpha).mean()*255))
+        base, original, box = states[race, rest, dpr]
+        require(crop == box and outline and original, f"unaligned {name}")
+        values = dict(alignment=max(abs(a-b) for a,b in zip(outline,original,strict=True)))
+        if name.endswith("-pressed"):
+            values["pressed"] = mean/max(base,1e-8)
+        score(f"{race}/{name}@{dpr}x", values)
 if bad:
     raise SystemExit(f"Rejected: {bad}")

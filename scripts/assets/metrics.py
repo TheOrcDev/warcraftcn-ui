@@ -13,24 +13,37 @@ def contrast(a, b):
     return (np.maximum(a, b) + .05) / (np.minimum(a, b) + .05)
 
 
-def zone(rgb, fraction):
+def zone(rgb, width, height):
     h, w = rgb.shape[:2]
-    dx, dy = round((1-fraction)*w/2), round((1-fraction)*h/2)
-    return luminance(rgb[dy:h-dy, dx:w-dx])
+    dx, dy = round((1-width)*w/2), round((1-height)*h/2)
+    return rgb[dy:h-dy, dx:w-dx]
 
 
-def text_metrics(rgb, fraction, light, inks):
-    y = zone(rgb, fraction)
-    low, high = np.percentile(y, [5, 95])
-    background = low if light else high
-    colors = np.array([list(bytes.fromhex(ink)) for ink in inks]) / 255
-    return dict(mean=y.mean(), spread=high-low, rms=y.std(),
-                contrast=contrast(background, luminance(colors)).min(),
-                feature=abs(y - ndi.gaussian_filter(y, 3)).max())
+def color(hexcode):
+    return np.array(list(bytes.fromhex(hexcode.lstrip("#"))))/255
+
+
+def text_metrics(rgb, mode, inks):
+    patch = zone(rgb, .7, .7) if mode in {"dark","light"} else zone(rgb,.6,.5)
+    lab = rgb2lab(patch)
+    level = lab[...,0]
+    y = luminance(patch)
+    bg = np.percentile(y, 5 if mode == "light" else 95)
+    values = {key:contrast(bg,luminance(color(ink))) for key,ink in inks.items()}
+    if mode in {"dark","light","rest"}:
+        low, high = np.percentile(level, [5,95])
+        values["labelSpread" if mode == "rest" else "spread"] = high-low
+        values["feature"] = abs(level-ndi.gaussian_filter(level,3)).max()
+    if mode in {"dark","light"}:
+        values[mode] = level.mean()
+    if mode == "disabled":
+        values["chroma"] = np.linalg.norm(lab[...,1:],axis=-1).mean()
+    return values, y.mean()
 
 
 def repetition(rgb, radius):
-    y = luminance(rgb)
+    # Circular correlation of one period equals the central tile of a 3×3 mosaic.
+    y = rgb2lab(rgb)[...,0]
     power = abs(np.fft.fft2(y-y.mean()))**2
     corr = np.fft.fftshift(np.fft.ifft2(power).real)
     h, w = y.shape
@@ -40,7 +53,7 @@ def repetition(rgb, radius):
 
 
 def seam(strip):
-    rgb = strip[..., :3] * strip[..., 3:]
+    rgb = strip[..., :3]
     diff = abs(np.diff(rgb, axis=1))
     jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
     return dict(jump=(jump-diff[:, [0, -1]].mean())*255,
@@ -69,25 +82,31 @@ def light_ratio(bands, fraction):
     return sum(levels[:2]) / max(sum(levels[2:]), 1e-8)
 
 
-def halo(pixels, hue, width, opacity, saturation, angle):
+def halo(pixels, key, width, opacity, saturation, angle):
     rgb, alpha = pixels[..., :3], pixels[..., 3]
+    hue = rgb2hsv(color(key))[0]*360
     if not (alpha < opacity).any():
         return dict(fringe=0, delta=0, rise=0)
-    distance = ndi.distance_transform_edt(alpha > opacity)
+    distance = ndi.distance_transform_edt(alpha >= opacity)
     rim = (distance > 0) & (distance <= width)
+    if not rim.any():
+        return dict(fringe=0, delta=100, rise=max(alpha.shape))
     h, s, _ = rgb2hsv(rgb[rim]).T
     fringe = (abs((h*360-hue+180) % 360 - 180) <= angle) & (s > saturation)
     # Match each rim pixel to the nearest solid interior, without mixing
     # transparent black or proof backgrounds into the colour difference.
-    inner = (distance > 2) & (alpha >= .9)
-    boundary = (distance > 0) & (distance <= 2)
+    inner = (distance >= 3) & (distance <= 5) & (alpha == 1)
+    boundary = (distance > 0) & ((distance <= 2) | (alpha <= .99))
     if not inner.any() or not boundary.any():
         return dict(fringe=fringe.sum(), delta=100, rise=max(alpha.shape))
     _, idx = ndi.distance_transform_edt(~inner, return_indices=True)
     lab = rgb2lab(rgb)
-    delta = deltaE_ciede2000(lab[boundary], lab[tuple(idx[:, boundary])])
+    outer, core = lab[boundary], lab[tuple(idx[:, boundary])]
+    delta = deltaE_ciede2000(outer, core)
+    direction = rgb2lab(color(key))[1:]
+    shift = (outer-core)[:,1:] @ (direction/np.linalg.norm(direction))
     rise = ndi.distance_transform_edt(alpha < .9)[alpha > .1].max(initial=0)
-    return dict(fringe=fringe.sum(), delta=delta.mean(), rise=rise)
+    return dict(fringe=fringe.sum(), delta=delta.mean(), shift=shift.mean(), rise=rise)
 
 
 def highlights(pixels):
@@ -98,5 +117,36 @@ def highlights(pixels):
                 clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
 
 
-def sharpness(pixels):
-    return ndi.laplace(luminance(pixels[..., :3])*pixels[..., 3]).var()
+def sharpness(image):
+    y = np.asarray(image.convert("L"), dtype=float)
+    # WebP may replace RGB in fully transparent pixels. Zero them exactly
+    # as the pre-encode Lanczos output does.
+    y[np.asarray(image)[...,3] == 0] = 0
+    return ndi.laplace(y)[1:-1,1:-1].var()
+
+
+def black_plate(rgb, target):
+    value = rgb.max(axis=2)
+    background = ndi.distance_transform_edt(value < .05) > .1*rgb.shape[1]
+    hot = value >= np.percentile(value,95)
+    if not background.any() or not value.any():
+        return dict(black=255, hue=180)
+    hue = rgb2hsv(rgb[hot])[:,0]*360
+    expected = rgb2hsv(color(target))[0]*360
+    return dict(black=rgb[background].max(initial=0)*255,
+                hue=abs((hue-expected+180)%360-180).max())
+
+
+def white_plate(rgb):
+    return dict(white=255*min(rgb[[0,-1]].min(),rgb[:,[0,-1]].min(),zone(rgb,.2,.2).min()),
+                tint=np.linalg.norm(rgb2lab(rgb)[...,1:],axis=-1).mean())
+
+
+def bevels(pixels):
+    alpha = pixels[...,3] > .5
+    inset = ndi.distance_transform_edt(np.pad(alpha, 1))[1:-1,1:-1]
+    dy,dx = np.gradient(inset)
+    level = rgb2lab(pixels[...,:3])[...,0]
+    rim = alpha & (inset <= 3)
+    lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
+    return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0
