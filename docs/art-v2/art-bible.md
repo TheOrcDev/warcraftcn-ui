@@ -39,7 +39,7 @@ The art is painted for the size it shows at. Every part belongs to exactly one c
 | **Hero** | Dialog, Sheet, home campaign panel | 24–34 | 48–80 | 24–64, may overhang 16 outside | 6 px |
 | **Surface** | Card (Keep), Alert, Panel-heavy menus | 16–24 | 36–56 | 16–48, may overhang 12 | 5 px |
 | **Panel** | Tabs panel, Popover, Dropdown, Tooltip-large | 12–16 | 28–40 | 12–24, overhang ≤ 6 | 4 px |
-| **Control** | Button (Key/Crest), Tab, Well (Input, Textarea), Select | 6–8 | 14–20 | 8–16 jewels and studs. No overhang, except the Crest end shoulders: up to 10 px outward on the left and right | 3 px |
+| **Control** | Button (Key/Crest), Tab, Well (Input, Textarea), Select | 6–8 | 14–20 | 8–16 jewels and studs. Crest end shoulders may extend 10 px left and right. Orc Control corner spikes may extend 6 px (P01 gate exception). No other overhang | 3 px |
 | **Micro** | Tag, Tip, Rail, Socket, Checkbox, Radio | 3–4 | 8–12 | none or one 6–8 stud | 2 px |
 
 Smallest readable motif means the smallest feature that must stay visible at 1× (a rivet, a jewel facet, a leaf). Anything smaller is simplified in the painting, not left for the downsampler to blur. The band ranges follow the research's measured proportions: a dialog rim is 7–10% of the panel's narrowest side, a heavy hero rim 10–14%. Caps are 2–2.5× the band, heavier than the game's 1.5×, because the approved concepts carry bigger corner ornaments.
