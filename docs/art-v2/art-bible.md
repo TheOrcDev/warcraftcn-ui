@@ -39,7 +39,7 @@ The art is painted for the size it shows at. Every part belongs to exactly one c
 | **Hero** | Dialog, Sheet, home campaign panel | 24–34 | 48–80 | 24–64, may overhang 16 outside | 6 px |
 | **Surface** | Card (Keep), Alert, Panel-heavy menus | 16–24 | 36–56 | 16–48, may overhang 12 | 5 px |
 | **Panel** | Tabs panel, Popover, Dropdown, Tooltip-large | 12–16 | 28–40 | 12–24, overhang ≤ 6 | 4 px |
-| **Control** | Button (Key/Crest), Tab, Well (Input, Textarea), Select | 6–8 | 14–20 | 8–16 jewels and studs, no overhang | 3 px |
+| **Control** | Button (Key/Crest), Tab, Well (Input, Textarea), Select | 6–8 | 14–20 | 8–16 jewels and studs. No overhang, except the Crest end shoulders: up to 10 px outward on the left and right | 3 px |
 | **Micro** | Tag, Tip, Rail, Socket, Checkbox, Radio | 3–4 | 8–12 | none or one 6–8 stud | 2 px |
 
 Smallest readable motif means the smallest feature that must stay visible at 1× (a rivet, a jewel facet, a leaf). Anything smaller is simplified in the painting, not left for the downsampler to blur. The band ranges follow the research's measured proportions: a dialog rim is 7–10% of the panel's narrowest side, a heavy hero rim 10–14%. Caps are 2–2.5× the band, heavier than the game's 1.5×, because the approved concepts carry bigger corner ornaments.
@@ -47,7 +47,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 ### 3.2 Light, depth and planes
 
 - **One light direction for everything:** the key light comes from the upper left (about 135° screen angle). Upper and left outer faces carry the highlight. Lower and right faces carry the crevice shadow. Brief every part with this light, including fills, which take a soft upper-left falloff and never a centre hotspot.
-- **Light temperature per race:** Human has a cool steel-blue key with a faint warm hearth bounce (`#9E350C`, 10–18%) in the lowest crevices. Orc has a warm key with an ember bounce. Night Elf has a cool moonlit key. Undead has a pale key with a faint green-violet bounce from its own glowing cracks. Highlights lean warm and shadows lean cool (indigo, olive-bronze, purple-umber), never neutral grey.
+- **Light temperature per race:** Human has a cool steel-blue key with a subtle warm burnt-orange tint (`#9E350C`, 10–18%) in the lowest crevices, painted as pigment, never as emitted light. Orc has a warm key with a warm umber tint in its crevices. Night Elf has a cool moonlit key. Undead has a pale key with cold shadows. All emitted light (ember, fel, teal, violet) lives only in the black glow plates, never in keyed paint. Highlights lean warm and shadows lean cool (indigo, olive-bronze, purple-umber), never neutral grey.
 - **Planes, back to front:** (1) recessed fill, (2) painted inner shade cast by the frame onto the fill, (3) **contact AO trench**, a 1–3 CSS px near-black line (L* 8–15, measured at `#202020` in the reference) between the inner lip and the band, (4) inner lip, a thin bright line around the opening in the race's own material (Human gold, Orc dark iron, Night Elf moon-silver, Undead olive-bronze or bone), (5) the frame band, (6) silhouette overhang, corner caps and ornaments, (7) glow and state overlays, (8) text. Planes 3–5 are painted into the runs and caps. Every Surface, Panel or Hero part shows planes 1 to 6. Controls show 1, 3, 4, 5 and 7, plus jewels from 6.
 - **Value tiers:** metal and gem highlights at 80–95% luminance, the structural material at 25–55%, and the recessed fill dark and calm: mean luminance ≤ 18%, and a 5th–95th percentile spread ≤ 10 points in the text zone. The game's own fills measure 3–13% mean with a 5–6 point spread. Batch 1 collapsed all three tiers into the middle.
 - **Matte and specular discipline:** stone, timber, bark, bone, leather, cloth and parchment are dry matte. Sharp specular glints belong only to thin metal fillets, chamfered steel edges, rivet domes, jewels and enamel faces.
@@ -80,7 +80,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 | Rest | On at 35% | Dim, lit from within | Rest face |
 | Hover (fine pointer) | 70% | Lit | Rest face, unchanged, plus the painted **belly glow** (a soft elliptical cloud of race light over the face centre) fading in to 100% |
 | Pressed | 55% | Lit | Pressed face (painted 35–45% darker, top-left cushion turned into a sunken trench), label and face down 1.5 px, frame fixed |
-| Selected, active or armed | 100% plus Spark | Fully lit | Selected face (brighter) and white label |
+| Selected, active or armed | 100% (plus Spark when armed) | Fully lit | No separate face: the rest face plus the belly glow at 60%, the rim glow at 100%, the lit jewel and a white label. A painted selected face is added only if the gate finds this composition too weak |
 | Disabled | Off | Unlit, cold | Disabled face, flat charcoal. Small controls (Checkbox, Radio, tick) turn their trim to pewter `#8C9096`. Buttons and Tabs dim their trim. The pilot decides whether they go fully pewter |
 | Invalid (fields) | Race warning rim at 80% (§4 per race) | n/a | Rest |
 | Focus-visible | Unchanged. The system 2 px focus outline sits above all art | — | — |
@@ -93,46 +93,52 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
 
 ### 4.1 Human: fortified keep
 
-- **Concept anchor:** `human-ui-kit-1`. Grey dressed ashlar with polished brass corner plates, a cobalt enamel inner channel, gold fillets, and fleur-like gold filigree at the inner corners.
-- **Construction:** symmetric, stepped and orthogonal. Corners are square stepped blocks with a brass shoulder plate and two dome rivets. The band is layered from outside in: grey ashlar course, then a brass fillet, then a cobalt enamel channel, then the gold inner fillet.
-- **Materials:** dressed grey ashlar (chipped arrises, mortar joints every 64–96 CSS px), hammered steel plate, polished brass and antique gold, glassy cobalt enamel, royal blue cloth for banners.
+- **Concept anchor:** `human-ui-kit-1`. Grey dressed ashlar with brushed brass corner plates, a sapphire enamel inner channel, gold fillets, and fleur-like gold scroll brackets at the inner corners.
+- **Construction:** symmetric, stepped and orthogonal. Corners are square stepped blocks carrying a brushed gold L-shaped plate with three dome rivets (one at the outer corner, one on each arm) around a central sapphire cabochon, as in the concept. **Keep cross-section (fixed, identical in caps P09 and runs P10/P11), outside to inside:** a course of grey ashlar stone, a thin dark groove, a deep sapphire enamel channel, a thin dark groove, then the antique-gold inner lip. This is the concept's top-left frame as NB3 painted it in the first P09 calibration (`c1`). A separate brass fillet was dropped because it doubled the stone wall. Caps are about 2.4× the band: the band is 35–42% of the cap width, and the stubs are plain band with no hardware.
+- **Materials:** dressed grey ashlar (chipped arrises, mortar joints every 64–96 CSS px), hammered steel plate, brushed brass and antique gold, deep sapphire enamel, royal blue cloth for banners.
 - **Palette:**
 
 | Role | Hex |
 | --- | --- |
 | Stone | `#464A52`, highlight `#7E848F` (`#656059`) |
 | Gold and brass | `#D4A338`, mid `#AA916C`, shadow `#5C3B0E` |
-| Cobalt | `#2563EB`, deep `#203858` (`#25476E`) |
+| Sapphire (paint) | `#142D54` to `#203858` (`#25476E` sampled). The plan's `#2563EB` stays a CSS token and is never used as a paint colour: it reads as a web button and gives gold labels only 3.4:1 |
 | Fill | navy slate `#121721` to `#1D2F47` |
 | Glow | `#4FA8FF` (hover face `#409AD0`) |
 | Warning rim | `#E0523A` |
 
-- **Light:** cool steel-blue key with warm gold glints, and a faint warm hearth bounce in the lowest stone crevices. Enamel reflects a crisp horizontal sheen band near the top.
+- **Light:** cool steel-blue key with warm gold glints, and a subtle warm burnt-orange tint in the lowest stone crevices (pigment, not emitted light). Enamel reflects a crisp horizontal sheen band near the top.
 - **Density:** medium. Order comes from repetition: regular courses, evenly spaced rivets.
 - **Texture scale:** ashlar blocks 48–96 CSS px long in Surface bands. The slate fill grain is fine (2–4 px features).
 
 | Motif | Where | Class and layer |
 | --- | --- | --- |
-| Monolithic stepped L-capstone with brass shoulder and a cobalt jewel (no weak mitre seam) | Every frame corner | Cap, Surface/Panel/Control |
-| Gold filigree bracket (inner corner) | Inner corner of Surface and Hero apertures | Ornament overlay |
+| Monolithic stepped L-capstone with brass shoulder and a sapphire jewel (no weak mitre seam) | Every frame corner | Cap, Surface/Panel/Control |
+| Compact, solid, chunky beveled gold fleur clasp (inner corner). Solid metal: no openwork, no pierced holes | Inner corner of Surface and Hero apertures, never reaching past the inner lip | **Baked into each Surface cap (P09)**, painted for its own corner. Never a separate overlay, never at Control size |
 | Brass rivet pair on a small steel plate | Corner caps. Along Surface runs about every 96–128 px | In cap, and a rhythm overlay (never painted into the run) |
-| Pointed steel lancet-ear finial flanked by two tiny rivets (original diamond or shield ear, not the familiar spearhead) | Crest button ends, dialog header flanks | Crest cap |
+| Pointed steel lancet-ear finial flanked by two tiny rivets (original diamond or shield ear, not the familiar spearhead) | Crest button left and right ends, dialog header flanks | Crest end shoulders (P08), one left and one right painting |
 | Crenellated merlon steps on the top edge | Hero only (Dialog, home panel) | In the Hero top run |
 | Pointed hexagonal title plaque (stone with gold border) | Top centre of Card, Dialog and Sheet headers | 3-slice overlay |
 | Banner end-caps (grey steel spearhead finials) | Plaque and Divider ends | Ornament |
-| Cobalt enamel channel | Between the outer course and the inner fillet on Surface bands | In run |
-| Cobalt jewel in a gold bezel | Button corners, Radio orb, Spinner hub | Jewel sprite (rest and lit) |
+| Sapphire enamel channel | Between the stone course and the inner lip on Surface bands, with a dark groove on each side (Keep cross-section) | In run and cap stubs |
+| Sapphire cabochon in a gold bezel | Button corners, Radio orb, Spinner hub | Jewel sprite (rest and lit) |
 | Gold tick, gold L-brackets | Checkbox mark, Armed (autocast) | Marks |
 
-- **States:** the cobalt enamel face brightens to sky blue `#409AD0` and the inner rim glows. Selected tabs show a raised bright gold lip. Disabled turns the enamel to slate grey, with no glow.
+- **States:** on hover the sapphire enamel face lights up under the sky-blue `#4FA8FF` belly glow, and the inner rim glows. Selected tabs show a raised bright gold lip. Disabled turns the enamel to slate grey, with no glow.
 - **Do / don't:**
   - Do: square steps, symmetric corners, a crisp gold fillet. Don't: round, organic corners or any asymmetry.
-  - Do: one jewel per corner, cobalt in a gold bezel. Don't: a jewel on every rivet. Gems are rare.
+  - Do: one jewel per corner, sapphire in a gold bezel. Don't: a jewel on every rivet. Gems are rare.
   - Do: ashlar courses with real mortar joints along the run. Don't: a smooth grey bar with a blue stripe (batch 1).
-  - Do: a deep navy fill with faint stone grain. Don't: saturated cobalt as a large fill behind body text.
-- **NB3 style block `HUMAN-STYLE-v2`:**
+  - Do: a deep navy fill with faint stone grain. Don't: saturated bright blue as a large fill behind body text, or the web-button blue `#2563EB` anywhere in the paint.
+- **NB3 style blocks.** `HUMAN-STYLE-v2` (form, light and palette) goes on every keyed part. `HUMAN-MATERIALS-v2` follows it on parts that carry the race's construction (frames, caps, shoulders, jewels, plaque, divider, ornaments). Runs describe their own materials, and fills and faces use the shared `BRUSH-v2` (§5). Neither block mentions glow or emitted light: glows live only on black plates.
 
-> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked directional key light from the upper left: upper and left bevels catch crisp highlights, lower and right faces fall into deep cool crevice shadow, and every overlapping piece sits in a tight dark contact shadow. Human kingdom fortress style: symmetric, orderly, stepped square forms. Materials: chunky dressed blue-grey ashlar stone with chipped edges and pitch-black mortar joints, dry matte, with a faint warm hearth glow in the lowest crevices; hammered dark steel plate; antique gold and brass trim with hard planar facets; glassy cobalt-blue enamel; small cobalt cabochon gems in gold bezels; dome rivets. Sharp specular glints only on the gold, steel edges and gems. Palette: stone grey #464A52 with highlights #7E848F, gold #D4A338, cobalt #2563EB, deep navy slate #121721. Restrained wear, bright polished edges, darker grime in crevices. No text, letters, runes, numbers, crests, logos, heraldic animals, insignia, characters, watermarks or cast shadows on the background.
+`HUMAN-STYLE-v2`:
+
+> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked directional key light from the upper left: upper and left bevels catch crisp highlights, lower and right faces fall into deep cool crevice shadow, and every overlapping piece sits in a tight dark contact shadow. Human kingdom fortress style: symmetric, orderly, stepped square forms. Stone stays dry matte; crisp specular highlights only on gold edges, steel chamfers and gems. Restrained wear: bright worn outer edges, darker grime and a subtle warm burnt-orange tint in the lowest crevices. Palette: stone grey #464A52 with highlights #7E848F, antique gold #D4A338, deep sapphire #142D54 to #203858, navy slate #121721. No text, letters, runes, numbers, crests, logos, heraldic animals, insignia, characters, watermarks or cast shadows on the background.
+
+`HUMAN-MATERIALS-v2`:
+
+> Materials: chunky dressed blue-grey ashlar stone blocks with chipped edges and pitch-black mortar joints; hammered dark steel plate; hand-painted beveled antique brushed gold and brass trim with hard planar facets; deep sapphire-blue enamel; small sapphire cabochon gems in gold bezels; dome rivets.
 
 ### 4.2 Orc: warpath timber and iron
 
@@ -161,7 +167,7 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
 | Iron L-bracket with pyramid rivets and an outward spike | Every frame corner | Cap |
 | Crossed rawhide X-lashing | Corner caps, and beside each rhythm band | Cap and rhythm overlay |
 | Iron band with a single spike, wrapping the beam | Along Surface and Panel runs, 1 per 120–200 px | Rhythm overlay (never painted into the run) |
-| 45° iron or timber gusset inside the inner corner | Inner corners of Surface and Hero apertures | Ornament overlay |
+| 45° iron or timber gusset inside the inner corner | Inner corners of Surface and Hero apertures | **Baked into each Surface cap (P09)**, painted for its own corner |
 | Lashed bone tusk | Left and right sides of Card, Dialog and Plaque (one per side, not repeated) | Ornament overlay, overhang |
 | Spiked iron boss | Radio orb, Spinner hub, Socket | Sprite |
 | Red war-paint slash | Along beams, sparse (≤ 1 per run period) | In run |
@@ -173,9 +179,15 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
   - Do: tusks and spikes breaking the outline. Don't: a tidy rectangle with a brown stroke (batch 1).
   - Do: a dark charred fill behind text. Don't: plank wallpaper behind text (batch 1 Stone).
   - Do: asymmetry in the paint (different strap spacing on each side). Don't: copy the same tusk onto all four sides.
-- **NB3 style block `ORC-STYLE-v2`:**
+- **NB3 style blocks.** `ORC-STYLE-v2` (form, light and palette) goes on every keyed part. `ORC-MATERIALS-v2` follows it on parts that carry the race's construction (frames, caps, shoulders, jewels, plaque, divider, ornaments). Runs describe their own materials, and fills and faces use the shared `BRUSH-v2` (§5). Neither block mentions glow or emitted light: glows live only on black plates.
 
-> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked warm directional key light from the upper left: upper and left bevels catch highlights, lower and right faces fall into deep purple-brown crevice shadow with a faint ember bounce, and every overlapping piece sits in a tight dark contact shadow. Orc war-camp style: brutal, hand-built, asymmetric. Materials: rough-hewn dark umber timber beams painted with bold sweeping grain strokes, notched edges and sparse red ochre war-paint streaks, dry matte; black hand-hammered iron brackets and bands with faceted pyramid bolts crushed into countersunk wood and short spikes; coarse tan rawhide X-lashings; matte bleached bone tusks with fibrous strokes and olive-taupe shadows; charred hide. Sharp specular glints only on iron edges and bolt facets. Palette: timber #4A3524 with highlights #78583D, iron #2F2A27, leather #582E1F, bone #D8C9A8, war-paint crimson #C53030, ember glow #FF7A3D. Heavy wear, bright worn iron edges, darker grime in crevices. No text, letters, runes, numbers, emblems, logos, insignia, characters, watermarks or cast shadows on the background.
+`ORC-STYLE-v2`:
+
+> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked warm directional key light from the upper left: upper and left bevels catch highlights, lower and right faces fall into deep purple-brown crevice shadow, and every overlapping piece sits in a tight dark contact shadow. Orc war-camp style: brutal, hand-built, asymmetric. Timber, hide and bone stay dry matte; crisp specular highlights only on iron edges and bolt facets. Heavy wear: bright worn iron edges, darker grime and soot in crevices. Palette: timber #4A3524 with highlights #78583D, iron #2F2A27, leather #582E1F, bone #D8C9A8, war-paint crimson #C53030. No text, letters, runes, numbers, emblems, logos, insignia, characters, watermarks or cast shadows on the background.
+
+`ORC-MATERIALS-v2`:
+
+> Materials: rough-hewn dark umber timber beams painted with bold sweeping grain strokes, notched edges and sparse red ochre war-paint streaks; black hand-hammered iron brackets and bands with faceted pyramid bolts crushed into countersunk wood, and short spikes; coarse tan rawhide X-lashings; bleached bone tusks with fibrous strokes and olive-taupe shadows; charred hide.
 
 ### 4.3 Night Elf: moonlit grove (`nightelf-ui-kit-4`)
 
@@ -198,7 +210,7 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
 - **Light:** the upper-left key light is cooler (moonlight). Glows are teal-to-violet gradients, never a single flat hue.
 - **Density:** the highest of the four kits on Surface frames. Leaves and tendrils are allowed to be busy on the frame, never on the fill.
 - **Texture scale:** stone slabs 80–160 CSS px. Bark furrows 2–4 px. Leaves 6–12 px on Surface and 4–6 px on Panel. No leaves on Control frames, only moss specks.
-- **Key colour:** magenta is fine for bark, stone and silver. Violet crystal and glow work uses a yellow `#FFFF00` or green `#00FF00` key, never magenta (§pipeline 3.4).
+- **Key colour:** hot rose `#FF0080` on every keyed part (§5). Magenta would clip the violet crystals, yellow the moss and leaf tips, and red the bark.
 
 | Motif | Where | Class and layer |
 | --- | --- | --- |
@@ -209,7 +221,7 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
 | Gnarled root gripping the stone | The two lower caps | Cap (BL/BR) |
 | Carved spiral stone keystone | Bottom centre of Hero frames | Ornament overlay |
 | Teal crystal (faceted, vertical) | Slider thumb, Radio orb | Sprite |
-| Glowing teal-violet vein | Inside the inner fillet (calm, continuous) | In run, plus the glow overlay |
+| Teal-violet vein light | Along the inner lip (calm, continuous) | **Glow plate only** (the rim glow carries it). Never painted into a keyed run |
 | Curled vine scroll | Plaque and Divider ends | Ornament |
 
 - **States:** the face is dark bark-brown at rest with a teal hairline glow. Hover is a teal-violet aurora face. Selected shows a teal lip with a pointed drop. Disabled is grey stone with no glow and no colour in the crystals.
@@ -218,9 +230,15 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
   - Do: vines that grow along the run and join seamlessly across the repeat. Don't: median-sampled vines that smear into a brown band.
   - Do: moss mainly on top edges. Don't: an even green tint everywhere.
   - Do: a teal-to-violet glow. Don't: a flat teal enamel button (batch 1).
-- **NB3 style block `NIGHTELF-STYLE-v2`:**
+- **NB3 style blocks.** `NIGHTELF-STYLE-v2` (form, light and palette) goes on every keyed part. `NIGHTELF-MATERIALS-v2` follows it on parts that carry the race's construction (frames, caps, shoulders, jewels, plaque, divider, ornaments). Runs describe their own materials, and fills and faces use the shared `BRUSH-v2` (§5). Neither block mentions glow or emitted light: glows live only on black plates.
 
-> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked cool moonlit key light from the upper left: upper and left bevels catch soft silver highlights, lower and right faces fall into deep shadow, and every overlapping leaf, root and guard sits in a tight dark contact shadow. Ancient night elf grove style: organic and graceful, living wood grown over old stone, heavier with leaves at the top and with roots at the bottom. Materials: weathered pale grey-green carved stone slabs, dry matte; deeply furrowed warm-brown living bark in stepped plates with sunlit upper-left bevels; twisting vines with hand-painted serrated leaves showing clear midribs and sunlit yellow-green tips; olive moss on upper edges only; polished moon-silver leaf-shaped guards; faceted violet and teal crystals with a soft inner glow. Sharp specular glints only on the silver and the crystals. Palette: stone #696253, bark #3A2D1F, moss #4F7A28, silver #A2AFBB, teal glow #14B8A6, violet #8B5CF6. Gentle wear. No text, letters, runes, numbers, glyphs, logos, insignia, characters, faces, watermarks or cast shadows on the background.
+`NIGHTELF-STYLE-v2`:
+
+> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked cool moonlit key light from the upper left: upper and left bevels catch soft silver highlights, lower and right faces fall into deep shadow, and every overlapping leaf, root and guard sits in a tight dark contact shadow. Ancient night elf grove style: organic and graceful, living wood grown over old stone, heavier with leaves at the top and with roots at the bottom. Stone, bark and leaves stay dry matte; crisp specular highlights only on silver edges and crystal facets. Gentle wear. Palette: stone #696253, bark #3A2D1F, moss #4F7A28, silver #A2AFBB, crystal violet #8B5CF6. No text, letters, runes, numbers, glyphs, logos, insignia, characters, faces, watermarks or cast shadows on the background.
+
+`NIGHTELF-MATERIALS-v2`:
+
+> Materials: weathered pale grey-green carved stone slabs; deeply furrowed warm-brown living bark in stepped plates with sunlit upper-left bevels; twisting vines with hand-painted serrated leaves showing clear midribs and yellow-green tips; olive moss on upper edges only; hand-painted beveled moon-silver leaf-shaped guards; small opaque faceted violet crystals.
 
 ### 4.4 Undead: bone crypt (`undead-ui-kit-3`)
 
@@ -255,7 +273,7 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
 | Slung rusted chain | One diagonal drape per Surface frame (top right or left), never repeated | Ornament overlay, overhang |
 | Tattered cloth hanging | Bottom edge of Surface and Hero, 1–2 pieces | Ornament overlay, overhang below |
 | Ribcage crest | Plaque top ends, Dialog title | Ornament |
-| Fel-green crack glow | Inside cracks in runs and fill edges only | In run, plus the glow overlay |
+| Fel-green crack light | Along the inner lip and in the face | **Glow plate and face only.** Keyed cracks stay dark, so green never meets the key |
 | Skull ring | Spinner, Avatar portrait frame | Sprite |
 | Bone toggle | Slider thumb | Sprite |
 
@@ -265,25 +283,49 @@ Each kit lists: concept anchor, construction, materials, palette, light notes, d
   - Do: cracks that emit light. Don't: green paint on the surface.
   - Do: torn cloth that breaks the bottom edge. Don't: cloth on all four sides.
   - Do: one skull per corner at Surface size. Don't: skulls at Control size, where they turn into blobs. Use the stud block there.
-- **NB3 style block `UNDEAD-STYLE-v2`:**
+- **NB3 style blocks.** `UNDEAD-STYLE-v2` (form, light and palette) goes on every keyed part. `UNDEAD-MATERIALS-v2` follows it on parts that carry the race's construction (frames, caps, shoulders, jewels, plaque, divider, ornaments). Runs describe their own materials, and fills and faces use the shared `BRUSH-v2` (§5). Neither block mentions glow or emitted light: glows live only on black plates.
 
-> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked pale directional key light from the upper left: upper and left bevels catch crisp highlights, lower and right faces fall into deep cold crevice shadow, and every bone, chain and stud sits in a tight dark contact shadow. Undead crypt style: heavy, broken, macabre but not gory. Materials: fractured matte blue-black crypt stone with sharp angular V-grooves and chipped corners; pale bleached bones and original stylised skulls painted with fibrous strokes and olive-taupe shadows, matte; pitted rusted iron bands and chains; corroded olive-bronze trim with verdigris in the recesses; faceted pyramid-cut tarnished brass studs; oval deep-amethyst cabochons; tattered grey-blue cloth; eerie fel-green and violet light glowing from inside cracks, a small bright core with only local spill. Sharp specular glints only on brass facets, bronze edges and gems. Palette: stone #2A2C33 with highlights #525663, bone #C9BE9E, iron #453A34, brass #A68A4B, cold green glow #4ADE80, violet #8F6EBA. Heavy wear. No text, letters, runes, numbers, seals, emblems, logos, insignia, characters, blood, gore, watermarks or cast shadows on the background.
+`UNDEAD-STYLE-v2`:
+
+> Original hand-painted fantasy strategy game interface art in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly planes and hard-edged deliberate brushwork. Locked pale directional key light from the upper left: upper and left bevels catch crisp highlights, lower and right faces fall into deep cold crevice shadow, and every bone, chain and stud sits in a tight dark contact shadow. Undead crypt style: heavy, broken, macabre but not gory. Stone and bone stay dry matte; crisp specular highlights only on brass facets and bronze edges. Heavy wear. Palette: stone #2A2C33 with highlights #525663, bone #C9BE9E, iron #453A34, olive-bronze #5E5A3E, brass #A68A4B. No text, letters, runes, numbers, seals, emblems, logos, insignia, characters, blood, gore, watermarks or cast shadows on the background.
+
+`UNDEAD-MATERIALS-v2`:
+
+> Materials: fractured matte blue-black crypt stone with sharp angular V-grooves, chipped corners and dark hairline cracks; pale bleached bones and original stylised skulls painted with fibrous strokes and olive-taupe shadows; pitted rusted iron bands and chains; corroded olive-bronze trim with verdigris in the recesses; faceted pyramid-cut tarnished brass studs; tattered grey-blue cloth.
 
 ## 5. Prompt structure and versioning
 
-Every NB3 prompt is assembled the same way, and the job manifest records the version of each block:
+Every NB3 prompt is assembled from versioned blocks, and the job manifest records each block's version. Which blocks a part gets depends on its kind (`pipeline-v2.md` §8.1 lists them per part):
 
-1. `<RACE>-STYLE-v2`: verbatim from §4.
-2. `PART-<id>-v1`: the part template from `pipeline-v2.md` §8 (subject, layout on the canvas, isolation and background rule).
-3. `<RACE>` subject line for that part (pipeline §8 tables).
-4. References: the concept anchor, plus the kit's **material anchor**, the first accepted corner cap for that race. From the third accepted part onward, the closest accepted sibling part also goes in (for example, the Button frame when generating the Button face).
+| Part kind | Blocks, in order |
+| --- | --- |
+| Construction parts (small frame, caps, crest shoulders, jewels, plaque, divider, ornaments) | `<RACE>-STYLE-v2`, `<RACE>-MATERIALS-v2`, part subject |
+| Runs | `<RACE>-STYLE-v2`, part subject (the run line names its own materials, so the hardware in the materials list never reaches a hardware-free run) |
+| Fills, faces and face edits | `BRUSH-v2`, part subject (no architectural light, bevels or hardware) |
+| Glow and shadow plates | Part subject only |
+
+`BRUSH-v2` (shared by all races):
+
+> Original hand-painted fantasy strategy game interface texture in the classic early-2000s real-time-strategy style, a strictly flat orthographic front-on 2D game UI asset with zero perspective. Chunky readable painterly brushwork with hard-edged deliberate strokes. No text, letters, runes, numbers, glyphs, crests, logos, emblems, insignia, characters, faces, watermarks or cast shadows on the background.
+
+**Key colours** (verified against each palette with the hue-ring test, ±25° at saturation > 0.3, nothing within 35°):
+
+| Race | Key | Exception |
+| --- | --- | --- |
+| Human | magenta `#FF00FF` | none |
+| Orc | magenta `#FF00FF` | none |
+| Night Elf | hot rose `#FF0080` | none. Yellow clips moss and leaf tips, red clips the bark (furrow at 26° from red), blue clips the violet crystals |
+| Undead | magenta `#FF00FF` | P07 jewels on green `#00FF00`, because the amethyst sits on magenta's ring edge |
+
+References: the concept anchor, plus the kit's **material anchor** (the accepted P09 corner caps) and the closest accepted sibling, as listed per part. Fills, face edits and plates take fewer references (pipeline §8.1), so frame paint doesn't leak into them.
 
 A change to any block bumps its version. Parts generated under an older block version keep their record and are re-reviewed against the new one before reuse.
 
 ## 6. Race identity checks (part of the quality gate)
 
-- **Grayscale silhouette test:** render Button and Card for all four races at 1×, desaturated, on mid-grey. A reviewer who hasn't seen the labels names all four correctly.
-- **Swap test:** recolour the Orc kit with the Human palette. It must still read as Orc (construction and motifs), not as a "brown Human".
+- **Grayscale silhouette test (four-race gate):** render Button and Card for all four races at 1×, desaturated, on mid-grey. A reviewer who hasn't seen the labels names all four correctly.
+- **Swap test (four-race gate):** recolour the Orc kit with the Human palette. It must still read as Orc (construction and motifs), not as a "brown Human".
+- **Human-only proxy (Human gate, before the other kits exist):** put the desaturated Human Button and Card beside the four desaturated concept sheets. The reviewer matches them to `human-ui-kit-1` and to no other concept, naming at least three construction cues (stepped square caps, ashlar courses, the gold lip and sapphire channel). The full lineup and the swap test run at the four-race gate.
 - **Motif checklist:** every part has its required motifs from the race table above, legible at 1×.
 
 ## 7. Research fold-in
@@ -299,7 +341,7 @@ Source: `docs/research/wc3-art2-research.md` (Neon, 15 December 2026). It indepe
 - Hardware-free runs: no discrete hardware is painted into a run. The game does put hardware on its runs (it tiles whole tiles), but `border-image` would clip it at arbitrary widths. Recurring hardware (Orc bands, Human rivet plates, Undead clamps, Night Elf moss tufts) is now a separate rhythm overlay, spaced by CSS without clipping (pipeline §6).
 - Hover as an additive belly-glow sprite on top of the unchanged face. Pressed darkens 35–45% and sinks the cushion. Disabled also turns the trim to pewter → §3.5.
 - Night Elf vertical gravity (leaves above, roots below, different upper and lower caps) → §4.3.
-- Human lancet-ear finial for Crest, monolithic L-capstone, hearth bounce, Hero-only merlons → §4.1.
+- Human lancet-ear finial for Crest, monolithic L-capstone, warm crevice tint (the research's hearth bounce, painted as pigment), Hero-only merlons → §4.1.
 - Orc X-lashing and inner corner gussets → §4.2. Undead olive-bronze, amethyst cabochons and talons → §4.4.
 - Prompt vocabulary: "strictly flat orthographic front-on 2D game UI asset, zero perspective", "chunky readable painterly planes", "hard-edged deliberate brushwork", contact shadows, and the matte and specular wording. Banned words: no pixel counts, no "transparent background", no "hyper-detailed", "intricate", "photorealistic" or "glossy" on matte materials, and no franchise names.
 - Cabochon refraction: a small specular dot at the top left, with the internal colour brightest on the lower-right rim → jewel prompts (pipeline §8).

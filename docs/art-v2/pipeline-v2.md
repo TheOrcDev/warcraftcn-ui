@@ -39,12 +39,12 @@ One component skin is a stack of separately generated, separately processed part
 | **Corner cap** | `<recipe>-cap-{ul,ur,bl,br}` | No slice. Fixed size, anchored to the band corner, may overhang | Straight alpha | Ornament (plane 6) | Stepped block, iron L-bracket, leaf guard, skull and claws |
 | **Frame joint** | Generated with the runs | 9-slice corners under the caps. Only needs to be continuous | Straight alpha | Frame | Plain mitre of the run |
 | **Fill** | `<material>-fill` | Seamless XY tile, ≥256 CSS px (Surface) | Opaque | Fill (plane 1) | Navy slate, charred hide, earthen bark, crypt stone, parchment |
-| **Face** | `<recipe>-face-{rest,pressed,disabled,selected}` | 9-slice with `fill`, middle stretched (low-frequency paint only) | Opaque | Fill (controls) | Enamel, ember timber, aurora, plague slate |
+| **Face** | `<recipe>-face-{rest,pressed,disabled}` (Selected is composed, art bible §3.5) | Opaque interior crop, 9-slice with `fill`, middle stretched (low-frequency paint only) | Opaque, never matted | Fill (controls) | Enamel, ember timber, aurora, plague slate |
 | **Inner shade** | `<recipe>-shade` | 9-slice with `fill`, stretched | Opaque on white, blended `multiply` | Plane 2 | Shadow the frame casts onto the fill |
-| **Ornament** | `<race>-orn-<name>` | No slice. Positioned by anchor | Straight alpha | Plane 6 | Tusk, leaf cluster, chain drape, cloth, filigree bracket, clasp |
+| **Ornament** | `<race>-orn-<name>` | No slice. Positioned by anchor | Straight alpha | Plane 6 | Tusk, leaf cluster, chain drape, cloth, clasp, boss |
 | **3-slice ornament** | `plaque`, `divider` | Left cap, stretchable or repeating centre, right cap | Straight alpha | Plane 6 | Title plaque, divider bar with finials |
 | **Jewel and mark sprite** | `<race>-jewel-{rest,lit}`, `stud`, `marks` | Sprite, fixed size | Straight alpha | Plane 6 | Corner jewel, stud, tick |
-| **State overlay** | `<recipe>-glow`, `spark` | 9-slice (`fill` off) or sprite | Opaque on black, blended `plus-lighter` | Plane 7 | Rim glow, belly glow, spark |
+| **State overlay** | `<recipe>-glow` (rim), `<recipe>-hover-glow` (belly), `spark` | Rim: 9-slice **without** `fill` (the black centre is never painted). Belly: one stretched background sprite. Spark: sprite | Opaque on black, blended `plus-lighter`, never matted | Plane 7 | Rim glow, belly glow, spark |
 
 Rules:
 - **Caps hide joints.** Runs meet in a plain joint under each cap. A cap must cover the band thickness plus at least 4 CSS px along each run. Cross-section matching at the corners is no longer needed.
@@ -87,19 +87,19 @@ Use one part family per image, so a reject costs one family. The Image Gen Coord
 
 | Part kind | Background | Why |
 | --- | --- | --- |
-| Hard-edged opaque parts (runs, caps, ornaments, plaques, sprites) | Flat key: magenta `#FF00FF`. Night Elf violet and teal work, and any violet glow in the part, uses yellow `#FFFF00` or green `#00FF00` | Keyed matte with spill recovery (existing processor) |
-| Glows, sparks and highlight sweeps | **Pure black** `#000000` | Composited with `mix-blend-mode: plus-lighter`. Black adds nothing, so **no matte and no halo** |
-| Inner shade and AO | **Pure white** `#FFFFFF` | Composited with `multiply`. White multiplies to nothing, so **no matte** |
-| Fills and faces | Key padding (crop clean interior) | Opaque. The key never enters the crop |
+| **Matted parts:** small frame, caps, crest shoulders, runs, jewels, plaque, divider, ornaments | Flat key per race (art bible §5): magenta `#FF00FF` for Human, Orc and Undead, hot rose `#FF0080` for Night Elf, green `#00FF00` for Undead jewels | Keyed matte with spill recovery (existing processor) |
+| **Black plates:** rim glow, belly glow, spark | **Pure black** `#000000` | Composited with `mix-blend-mode: plus-lighter`. Black adds nothing, so **no matte and no halo** |
+| **White plates:** inner shade | **Pure white** `#FFFFFF` | Composited with `multiply`. White multiplies to nothing, so **no matte** |
+| **Interior crops:** fills (Stone, Paper) and faces (rest, pressed, disabled) | Thin key border, cropped well inside the painted edge | Opaque, **never matted**. The key never enters the crop, so halo checks don't apply |
 
-**Never bake light into a keyed part.** Batch-1 briefs asked frames to be "alive" with a glow at the inner edge. That glow is semi-transparent over the key and turns into a coloured halo after keying (Human Key, Orc Key). In v2 every keyed part is unlit by effects, and all glow comes from the black-background overlays.
+**Never bake light into a keyed part.** Batch-1 briefs asked frames to be "alive" with a glow at the inner edge. That glow is semi-transparent over the key and turns into a coloured halo after keying (Human Key, Orc Key). In v2 no keyed prompt and no style block mentions glow, glowing, emitted light, hearth, ember, fel or aurora light. All emitted light comes from the black plates. Lit jewels are painted as a bright opaque core inside a hard-edged opaque setting, with zero aura.
 
 **Experiment (pilot):** two-plate alpha for soft-edged keyed parts (leaves, cloth, chain). Generate the part on black, then edit-by-reference on white with "change only the background". If the plates register within 1 px, alpha = 1 − (white − black)/255 gives exact soft edges. Adopt it only if two of three pilot parts register.
 
 ### 3.5 Consistency
 
 - **References per prompt:** the race concept anchor, plus the race **material anchor** (the first accepted cap sheet), plus the nearest accepted sibling (art bible §5). Never game screenshots.
-- **State variants by edit:** pressed, disabled and selected faces are generated with the accepted rest face as reference and the "reproduce exactly, change only" wording from batch 1. After matting, check alignment by difference: mean absolute difference of alpha ≤ 2/255 against the rest face.
+- **State variants by edit:** pressed and disabled faces are generated with the accepted rest face as the only reference and the "reproduce exactly, change only" wording from batch 1. Faces are interior crops, so alignment is checked on the plate outline: the key-mask bounding box matches P02 within 2 source px on every side, and the same crop rectangle is cut from all three.
 - **Seeds:** the agy route has no seed control. Repeatability comes from verbatim versioned blocks, references and recorded hashes. Never regenerate an accepted part. Re-shoot only on rejection.
 
 ## 4. Post-processing
@@ -229,7 +229,7 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
     & > .wc2-glow {
       position: absolute; inset: var(--wc2-glow-inset); z-index: -1;
       border: var(--wc2-glow-w) solid transparent;
-      border-image: var(--wc2-glow-img) var(--wc2-glow-slice) fill / var(--wc2-glow-w) stretch;
+      border-image: var(--wc2-glow-img) var(--wc2-glow-slice) / var(--wc2-glow-w) stretch;   /* no fill: the centre stays unpainted */
       mix-blend-mode: plus-lighter;
       opacity: var(--wc2-glow-rest, .35);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -271,38 +271,55 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 
 ### 7.1 Per part (numeric, automated)
 
-| Check | Pass | Fail |
-| --- | --- | --- |
-| Source density | Source px ≥ 2× the 4× master for caps, ornaments and runs | Under |
-| Sharpness at 2× | Laplacian variance of the 2× file ≥ 0.85 × that of the master reduced the same way with an ideal filter. Silhouette 10–90% rise ≤ 2 device px | Below or wider |
-| Halo | Hue-ring test (§4.1) finds 0 key-hue pixels. CIEDE2000 between the 2 px rim and the interior over black, grey and white ≤ 6 on average | Any key pixel, or ΔE > 6 |
-| Seams | Run wrap and 3×3 fill mosaic: mean RGB jump at the seam ≤ 3/255 above the neighbouring mean, and seam gradient ≤ 1.5 × the mean | Above |
-| Repetition | Fill autocorrelation secondary peak ≤ 0.35, and no feature > 12% contrast in the text zone | Above |
-| Text zone, dark fills (Stone, faces) | Fill mean luminance ≤ 18%, 5th–95th percentile spread ≤ 10 points, RMS contrast ≤ 0.10. Light text (`#F3F4F6`, gold `#FFCC00`) ≥ 4.5:1 against the 95th-percentile **lightest** pixel | Above or below |
-| Text zone, light fills (Paper) | Fill mean luminance ≥ 70%, p5–p95 spread ≤ 10 points, RMS contrast ≤ 0.10. Dark ink `#281C12` body and dark gold `#774100` headings ≥ 4.5:1 against the 5th-percentile **darkest** pixel | Above or below |
-| Runs | No discrete hardware (silhouette bumps in the alpha profile along the run) | Any |
-| Light | Mean L* of the upper and left outer rims ≥ 1.2 × lower and right | Under |
-| Highlights | ≤ 2% of pixels with L* > 92, no clipped 2×2 white plateaus (existing check) | Over |
-| Alignment (state variants) | Alpha MAD ≤ 2/255 against the rest part | Over |
-| Bytes | Within the §5.2 caps | Over |
+**Measures.** *L\** is CIELAB lightness (D65) computed from sRGB, 0–100, used for calmness and spread. *Y* is WCAG relative luminance (linear), used only for contrast ratios. Percentiles are taken over the zone named in the row. Straight alpha is used everywhere. Nothing is measured composited over a background unless the row says so.
 
-### 7.2 Per component and per kit (visual, reviewer)
+**Part kinds** (from §3.4): **M** matted parts (P01, P07, P08, P09, P10, P11, P15, P16, P17). **F-dark** dark fill (P13). **F-light** light fill (P14). **Face** interior-cropped faces (P02, P04, P05). **B** black plates (P03, P06). **W** white plate (P12).
+
+| Check | Applies to | Pass | Fail |
+| --- | --- | --- | --- |
+| Source density | M, F, Face | Clean native source ≥ **2× the CSS target** on the part's governing dimension (cap width, band thickness, tile width, plaque height, finial width). 4× preferred. Never upscaled | Below 2× |
+| Encode sharpness | M, F, Face | Laplacian variance of the encoded 2× file ≥ 0.90 × that of the same 2× image before encoding (Lanczos-3 in linear light from the master, §4.3). Measures encoder loss only | Below |
+| Hard-edge acutance | M, hard-edged materials only (stone, metal, timber, bone, gems) | Silhouette 10–90% alpha rise ≤ 2 device px at 2×. Soft-edged pieces (leaves, moss, cloth, chain, fur, vines) are excluded | Wider |
+| Halo: hue ring | M | 0 pixels with alpha ≥ 0.1 within 3 px of the silhouette, hue within ±25° of the part's key and saturation > 0.3 | Any |
+| Halo: fringe colour | M | On straight-alpha RGB, compare each rim pixel (alpha 0.1–0.99, plus opaque pixels within 2 px of the silhouette) with the nearest fully opaque pixel 3–5 px inward. Mean ΔE00 ≤ 10, and the mean a\*b\* shift toward the key's a\*b\* direction ≤ 2 | Above |
+| Plate purity | B | Background pixels (more than 10% of the image width from the light) ≤ 2/255 in every channel. The brightest 5% of pixels within ±15° of the target glow hue | Above, or off-hue |
+| Plate purity | W | Outside the rectangle and in its centre ≥ 253/255. Mean chroma C\*ab ≤ 4. No lines or texture | Below, or tinted |
+| Seams | M runs, 3-slice centres (plaque, divider shaft), F | Mean RGB jump at the wrap ≤ 3/255 above the neighbouring mean, and seam gradient ≤ 1.5 × the mean | Above |
+| Repetition | F | 3×3 mosaic autocorrelation secondary peak ≤ 0.35, and no feature > 12% local L\* contrast in the text zone (central 70%) | Above |
+| Text zone, dark fill | F-dark | Text zone mean L\* ≤ 32, p5–p95 L\* spread ≤ 12. `#F3F4F6` and `#FFCC00` ≥ 4.5:1 against the Y of the 95th-percentile **lightest** pixel | Above or below |
+| Text zone, light fill | F-light | Text zone mean L\* ≥ 78, p5–p95 L\* spread ≤ 12. Body ink `#281C12` ≥ 4.5:1 and dark gold `#774100` headings (large text, ≥ 24 px) ≥ 3:1 against the Y of the 5th-percentile **darkest** pixel | Above or below |
+| Label zone | Face | Central 60% × 50% of the face. Rest (P02): `#FFCC00` and `#FFFFFF` ≥ 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L\* spread ≤ 20 (sheen allowed), no feature > 12% local contrast. Pressed (P04): `#FFFFFF` ≥ 4.5:1, mean Y 55–65% of P02. Disabled (P05): `#8B929E` ≥ 3:1, mean chroma C\*ab ≤ 8 | Any miss |
+| Hardware | M runs (P10, P11) | No discrete bumps in the alpha profile along the run | Any |
+| Light direction | P01 (whole frame), the UL piece of P08 and P09, the lit band of P10 (upper) and P11 (left), P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Shadowed bands, the UR, BL and BR caps, fills, faces and plates are judged visually, not by this number | Under |
+| Highlights | M, Face | ≤ 2% of pixels with L\* > 92, and no clipped 2×2 white plateaus (existing check) | Over |
+| Alignment | P04, P05 | Key-mask bounding box within 2 source px of P02 on every side | Off |
+| Bytes | Every shipped file | Within the §5.2 caps | Over |
+
+### 7.2 Visual review (reviewer)
 
 The evidence sheet shows: actual-size crops at DPR 1 and 2 (corners, a seam, an ornament, text on fill), the component at three widths (minimum, typical, wide), every state, grayscale, and the concept pick side by side at the same scale.
 
 Each axis is scored 1–5:
 
 1. **Concept fidelity:** reads as the approved concept (construction, layers, ornament weight).
-2. **Race identity:** the grayscale and swap tests (art bible §6) pass on their own.
+2. **Race identity:** the identity tests in art bible §6.
 3. **Material quality:** painterly and specific (grain, chips, wear), not flat, noisy or plastic.
-4. **Composition and depth:** at least the required planes, the frame weight fits the size class, and ornaments are placed with intent.
+4. **Composition and depth:** for a component, the required planes are present, the frame weight fits the size class, and ornaments are placed with intent. For a single part: silhouette, proportions and bevel ratio.
 5. **Consistency across parts:** one light, one bevel ratio, one palette. Caps, runs, fills and faces look painted by one hand.
 6. **Legibility:** labels and body text read instantly at 1×. Art never competes with text.
-7. **States:** rest glows, hover, pressed, selected and disabled are distinct, painted and aligned.
+7. **States:** rest glows, hover, pressed, selected and disabled are distinct and aligned.
 
-**Pass:** every numeric check passes, every visual axis ≥ 4, and the mean ≥ 4.2.
+**Which axes apply where:**
+
+| Level | Axes |
+| --- | --- |
+| Single part | 1, 3, 4 for every non-plate part. 5 against the accepted siblings, for every part after P09. 6 for faces, fills and the plaque. 7 for P03–P06, judged against P02. Plates (P03, P06, P12) get only "clean plate: yes or no" plus 7 where listed |
+| Component (Button, Card) | 1–7. Axis 2 uses the Human-only proxy at the Human gate |
+| Race kit, four-race gate | 1–7. Axis 2 uses the full grayscale lineup and the swap test |
+
+**Pass:** every applicable numeric check passes, every applicable axis ≥ 4, and the mean ≥ 4.2.
 **Fix and recheck:** one numeric miss within 10% of its limit, or one axis at 3 with a concrete fix named.
-**Fail (re-brief or re-shoot):** any axis ≤ 2, two or more axes at 3, any halo or seam fail, or a failed grayscale identity test.
+**Fail (re-brief or re-shoot):** any axis ≤ 2, two or more axes at 3, any halo or seam fail, or a failed identity test (the proxy at the Human gate).
 
 No integration into `rebuild/next` before a kit passes. There is no separate owner sign-off for the pilot (decided 15 December 2026). OrcDev reviews the finished kits from the links.
 
@@ -316,102 +333,107 @@ No integration into `rebuild/next` before a kit passes. There is no separate own
 
 ### 8.1 Asset list per race (17 accepted images, 3 candidates each)
 
-| # | Part ID | Part template | Aspect | Key or plate | Ref (beyond concept) | Size class and targets |
-| --- | --- | --- | --- | --- | --- | --- |
-| P01 | `key-frame` | T-FRAME-SMALL | 16:9 | Key | — | Control: band 7, cap 18 |
-| P02 | `key-face-rest` | T-FACE | 16:9 | Key | P01 | Control face, 9-slice 25% |
-| P03 | `key-hover-glow` | T-BELLY | 16:9 | Black | P02 | Belly cloud over the face centre |
-| P04 | `key-face-pressed` | T-FACE-EDIT (pressed) | 16:9 | Key | P02 | — |
-| P05 | `key-face-disabled` | T-FACE-EDIT (disabled) | 16:9 | Key | P02 | — |
-| P06 | `key-glow` | T-GLOW | 16:9 | Black | P01 | Rest and selected rim. Ring matches the P01 inner edge |
-| P07 | `jewels` | T-JEWELS | 1:1 | Key | P01 | Jewel 12 CSS, stud 8 CSS, spark 16 CSS |
-| P08 | `crest-caps` | T-CAPS (crest) | 1:1 | Key | P01 | Crest shoulders 20–24 CSS |
-| P09 | `keep-caps` | T-CAPS (surface) | 1:1 | Key | — (becomes the **material anchor**) | Surface cap 48 CSS |
-| P10 | `keep-run-h` | T-RUNS-H | 16:9 | Key | P09 | Surface band 20 |
-| P11 | `keep-run-v` | T-RUNS-V | 9:16 | Key | P09, P10 | Surface band 20 |
-| P12 | `keep-shade` | T-SHADE | 16:9 | White | — | Shade band 32 |
-| P13 | `stone-fill` | T-FILL | 1:1 | Key | P09 | Tile 256 CSS |
-| P14 | `paper-fill` | T-FILL | 1:1 | Key | P09 | Tile 256 CSS |
-| P15 | `plaque` | T-PLAQUE | 16:9 | Key | P09 | Height 40 CSS, caps 48 CSS |
-| P16 | `divider` | T-DIVIDER | 16:9 | Key | P09 | Height 12 CSS, finials 24 CSS |
-| P17 | `ornaments` | T-ORNAMENTS | 1:1 | Key (Night Elf: yellow) | P09 | 24–48 CSS each. One of the four is the race's rhythm piece (16–28 CSS) |
+Kinds and blocks follow §7.1 and art bible §5. **FULL** = `<RACE>-STYLE-v2` + `<RACE>-MATERIALS-v2`. **STYLE** = `<RACE>-STYLE-v2` only. **BRUSH** = `BRUSH-v2`. "Concept" is the race's concept pick.
 
-Order: P09 first (material anchor), then P10, P11, P13, P01, P02, then the rest. Night Elf uses a yellow `#FFFF00` key on every part, because violet crystals and teal veins sit in caps, runs and ornaments. Undead uses magenta, but its violet glow appears only in black-plate parts.
+| # | Part ID | Template | Kind | Blocks | Aspect | Background | References | Targets (CSS px) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P09 | `keep-caps` | T-CAPS | M | FULL | 1:1 | Race key | Concept (Human re-shoot: also the rejected `c1`, for materials and light only) | Cap 48 wide, band 20. **Material anchor** |
+| P10 | `keep-run-h` | T-RUNS-H | M | STYLE | 16:9 | Race key | Concept, P09 | Band 20, period ≥ 128 |
+| P11 | `keep-run-v` | T-RUNS-V | M | STYLE | 9:16 | Race key | Concept, P09, P10 | Band 20, period ≥ 128 |
+| P13 | `stone-fill` | T-FILL | F-dark | BRUSH | 1:1 | Thin race key border | Concept | Tile 256 |
+| P14 | `paper-fill` | T-FILL | F-light | BRUSH | 1:1 | Thin race key border | none | Tile 256 |
+| P01 | `key-frame` | T-FRAME-SMALL | M | FULL | 16:9 | Race key | Concept, P09 | Band 7, corner 18, button height 44 |
+| P02 | `key-face-rest` | T-FACE | Face | BRUSH | 16:9 | Race key | none | Face fills the P01 opening, 9-slice 25% |
+| P03 | `key-hover-glow` | T-BELLY | B | none | 16:9 | Black | P02 | Belly cloud over the face |
+| P04 | `key-face-pressed` | T-FACE-EDIT (pressed) | Face | BRUSH | 16:9 | Race key | P02 only | Same plate as P02 |
+| P05 | `key-face-disabled` | T-FACE-EDIT (disabled) | Face | BRUSH | 16:9 | Race key | P02 only | Same plate as P02 |
+| P06 | `key-glow` | T-GLOW | B | none | 16:9 | Black | P01 | Ring on the P01 opening (aspect within 3%) |
+| P07 | `jewels` | T-JEWELS | M | FULL | 1:1 | Race key (Undead: green `#00FF00`) | Concept, P09 | Jewel 12, stud 8, bead 8 |
+| P08 | `crest-shoulders` | T-SHOULDERS | M | FULL | 16:9 | Race key | P09, P01 | Left and right end shoulders, 44 tall, 12–16 wide, outward bleed ≤ 10 |
+| P12 | `keep-shade` | T-SHADE | W | none | 16:9 | White | none | Shade band 32 |
+| P15 | `plaque` | T-PLAQUE | M | FULL | 16:9 | Race key | Concept, P09 | Height 40, end caps 48, dark central panel |
+| P16 | `divider` | T-DIVIDER | M | FULL | 16:9 | Race key | Concept, P09 | Height 12, finials 24 |
+| P17 | `ornaments` | T-ORNAMENTS | M | FULL | 1:1 | Race key | Concept, P09 | Ornaments 24–48. Rhythm piece 16–28 |
+
+The table is in run order. P09 is the material anchor and passes the gate before anything that references it. Race keys: art bible §5. The Spark belongs to the Armed state and is outside this pilot.
 
 ### 8.2 Prompt assembly
 
-`prompt = <RACE>-STYLE-v2 (art bible §4) + "\n\n" + template (below, with {KEY} and the race line filled in)`. `--ref` takes the concept anchor plus the refs in the table. `{KEY}` is "flat saturated magenta #FF00FF" (Night Elf: "flat saturated yellow #FFFF00"). Each template ends with the race line from §8.4.
+`prompt = blocks (per the table, separated by a blank line) + blank line + subject`. The subject is the template below with `{KEY}` and the race slots filled from §8.4. `{KEY}` reads "flat saturated <colour name> <hex>", for example "flat saturated magenta #FF00FF". `docs/art-v2/gen-requests.py` assembles every prompt from this section and from art bible §4–§5, and writes the request files and prompt files. Never hand-edit a prompt: change the spec and regenerate.
 
-### 8.3 Part templates (v1)
+### 8.3 Part templates (v2)
 
 **T-FRAME-SMALL:**
-> Subject: one complete small command-button frame, a wide rectangle about three times as wide as tall, seen straight on, centred, filling about 85% of the image width, with generous {KEY} padding all around it and the same {KEY} filling the empty opening. The band is even in thickness all the way round. The four corners are chunky pieces clearly larger than the band. The straight lengths between the corners carry real material texture along their whole length but no unique ornaments, no studs and no straps. A thin bright inner lip lines the opening, separated from the band by a thin dark contact groove. No glow and no light spill: the opening is perfectly {KEY}, and {KEY} never appears inside the painted frame. {RACE: frame}
+> Subject: one complete small command-button frame, a wide rectangle about three times as wide as tall, seen straight on, centred, filling about 85% of the image width, with generous {KEY} padding all around it and the same {KEY} filling the empty opening. The band is even in thickness all the way round. The four corners are chunky pieces clearly larger than the band, all four the same size. The straight lengths between the corners carry real material texture along their whole length but no unique ornaments, no studs and no straps. A thin bright inner lip lines the opening, separated from the band by a thin dark contact groove. The opening is perfectly {KEY}, and {KEY} never appears inside the painted frame. Every shape is solid, with no openwork. {RACE frame}
 
 **T-FACE:**
-> Subject: one flat rectangular face plate, the front surface of a command button, about three times as wide as tall, seen straight on, filling about 90% of the image width, with {KEY} padding around it. A soft broad sheen in the upper left, slightly darker toward the lower right, the edges a touch darker than the middle. The centre is calm and even so a label can sit on it. A plain straight rectangular outline: no frame, no border, no rivets, no symbols. {RACE: face}
+> Subject: one flat rectangular face plate, the front surface of a command button, about three times as wide as tall, seen straight on, filling about 90% of the image width, with {KEY} padding around it. A soft broad sheen in the upper left, a touch darker toward the lower right. The centre is calm and even so a label can sit on it. A plain straight rectangular outline: no frame, no border, no rivets, no symbols. The surface is {RACE face}.
 
-**T-FACE-EDIT** (ref = the accepted rest face):
-> Subject: the reference image is this race's accepted button face. Reproduce exactly the same plate, with the same outline, size and position in the image, so the result overlays the reference pixel for pixel, on the same {KEY} background. Change only this: {TREATMENT}.
+**T-FACE-EDIT** (reference: the accepted rest face only):
+> Subject: the reference image is this race's accepted button face. Reproduce exactly the same plate, with the same outline, size and position in the image, so the result overlays the reference pixel for pixel, on the same {KEY} background. Change only this: {TREATMENT}
 
 | Treatment | Text |
 | --- | --- |
 | pressed | the face is pushed in: about 40% darker overall, the bright upper-left cushion turned into a dark sunken groove along the upper and left inner edges, and the sheen moved to the lower right. |
-| disabled | the face is dead and cold: desaturated to {RACE disabled}, about half the brightness, with no inner light and no sheen. |
+| disabled | the face is dead and cold: desaturated to {RACE disabled}, about half the brightness, with no sheen. |
 
-**T-GLOW:**
-> Subject: light only. A thin rectangular ring of soft glowing {RACE glow} light, about three times as wide as tall, filling about 85% of the image width, brightest along the ring line and fading smoothly outward and inward over a short distance. Pure flat black #000000 everywhere else, including the whole centre. No frame, no object, no texture, no sparkles.
+**T-GLOW** (reference: the accepted small frame):
+> Subject: light only, on pure flat black #000000. A thin rectangular ring of soft {RACE glow} light that traces the inner edge of the opening of the frame in the reference image, with the same size, proportions and position, brightest along the ring line and fading smoothly outward and inward over a short distance. Pure black everywhere else, including the whole centre. Do not draw the frame: no object, no texture, no sparkles, light only.
 
-**T-BELLY** (hover glow, ref = the accepted rest face for size):
-> Subject: light only. One soft elliptical cloud of glowing {RACE glow} light, about three times as wide as tall, the size and position of the button face in the reference image, brightest in the middle and fading smoothly to nothing well before its edges. Pure flat black #000000 everywhere else. No frame, no object, no texture, no sparkles.
+**T-BELLY** (reference: the accepted rest face):
+> Subject: light only, on pure flat black #000000. One soft elliptical cloud of {RACE glow} light, about three times as wide as tall, the size and position of the button face in the reference image, brightest in the middle and fading smoothly to nothing well before its edges. Pure black everywhere else. Do not draw the face: no object, no texture, no sparkles, light only.
 
 **T-JEWELS:**
-> Subject: a sprite sheet of three small separate objects and one light, in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, all seen straight on and lit from the upper left. Top left: {RACE jewel}, unlit, seated deep in its setting, with a tiny sharp white highlight on its upper left and its colour brightest along the lower-right rim where light refracts through it. Top right: the same jewel glowing from inside in {RACE glow}, the light contained within the jewel and its bezel with no glow spilling outside it. Bottom left: {RACE stud}. Bottom right: {RACE small corner ornament}.
+> Subject: a sprite sheet of four small separate opaque objects in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, all seen straight on and lit from the upper left. Top left: {RACE jewel}, unlit, seated deep in its setting, with a tiny sharp white highlight on its upper left and its colour richest along the lower-right rim. Top right: the same jewel with its core lit bright {RACE jewel lit} from inside, the colour kept entirely inside the opaque hard-edged setting, with zero aura, bloom or halo beyond it. Bottom left: {RACE stud}. Bottom right: {RACE bead}. Every object is solid, with no openwork.
 
-The Spark is a separate black-plate image (T-GLOW wording with "a small four-pointed star glint"). It belongs to the Armed state, which is outside this pilot.
+**T-SHOULDERS** (references: the material anchor and the accepted small frame):
+> Subject: two separate end shoulders for a primary command button, side by side with a wide {KEY} gap between them, seen straight on, with {KEY} all around and nothing touching the image edge. The left piece is painted for the left end of the button and the right piece for the right end, not mirrored copies: the light comes from the upper left on both. Each is about as tall as the frame in the reference image and projects outward, away from the button, by about one third of its height, with a straight inner side that butts against the end of the frame. Every shape is solid, with no openwork. {RACE shoulders}
 
 **T-CAPS:**
-> Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each is an L-shaped corner where two frame bands meet, with both band stubs short and cut off square. All four share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. A thin bright inner lip runs along the inside of each band stub, separated from it by a thin dark contact groove. Wide {KEY} gaps around and between them, and nothing touches the image edge. {RACE: caps (surface or crest)}
+> Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each piece is a solid corner block with two short straight band stubs leaving it, one horizontal and one vertical, each reaching about one third of the piece's width past the block and cut off square. The band is about two fifths as thick as the whole piece is wide. All eight stubs have exactly the same thickness and the same cross-section; from the outer edge to the inner edge facing the centre of the image: {RACE section}. The stubs are plain band only, with no rivets, gems, plates or ornaments on them. All four corner blocks are exactly the same size and share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. Every shape is solid: no openwork, no pierced holes and no enclosed gaps showing the background. Wide {KEY} gaps around and between the pieces, and nothing touches the image edge. {RACE caps}
 
 **T-RUNS-H:**
-> Subject: two separate long straight horizontal frame bands of the same design, one across the upper third and one across the lower third of the image, each running the full image width and cut off cleanly by the left and right image edges, with {KEY} above, between and below them. The upper band is a top edge: its upper face catches the light. The lower band is a bottom edge: its upper face is in shadow and its lower face darker still. Each band keeps exactly the same cross-section profile along its whole length, with a thin bright inner lip along its inner edge behind a thin dark contact groove. Real material texture runs along it, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on it. {RACE: run}
+> Subject: two separate long straight horizontal frame bands of the same design: a top edge across the upper third of the image and a bottom edge across the lower third, each running the full image width and cut off cleanly by the left and right image edges, with {KEY} above, between and below them. Each band's inner edge faces the centre of the image: the top band's inner edge is its lower edge, and the bottom band's inner edge is its upper edge. Cross-section from the outer edge to the inner edge: {RACE section}. Each band keeps exactly this cross-section and thickness along its whole length. The top band's outer upper face catches the light; the bottom band's outer lower face falls into shadow. Real material texture runs along the bands, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on them. {RACE run}
 
 **T-RUNS-V:**
-> Subject: two separate long straight vertical frame bands of the same design, one down the left third and one down the right third of the image, each running the full image height and cut off cleanly by the top and bottom image edges, with {KEY} to the left of, between and to the right of them. The left band is a left edge: its left face catches the light. The right band is a right edge: its left face is in shadow and its right face darker still. Each band keeps exactly the same cross-section profile along its whole length, with a thin bright inner lip along its inner edge behind a thin dark contact groove. Real material texture runs along it vertically, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on it. {RACE: run}
+> Subject: two separate long straight vertical frame bands of the same design: a left edge down the left third of the image and a right edge down the right third, each running the full image height and cut off cleanly by the top and bottom image edges, with {KEY} to the left of, between and to the right of them. Each band's inner edge faces the centre of the image: the left band's inner edge is its right edge, and the right band's inner edge is its left edge. Cross-section from the outer edge to the inner edge: {RACE section}. Each band keeps exactly this cross-section and thickness along its whole length. The left band's outer left face catches the light; the right band's outer right face falls into shadow. Real material texture runs vertically along the bands, but there are no bands, rivets, studs, clamps or other separate hardware anywhere on them. {RACE run}
 
 **T-SHADE:**
 > Subject: shadow only, on pure flat white #FFFFFF. A soft dark inner shadow around the inside edge of a rectangle about two times as wide as tall, filling about 85% of the image: darker along the top and left inside edges and lighter along the bottom and right, fading smoothly to pure white towards the centre. Pure white outside the rectangle and in the centre. No lines, no objects, no texture, no colour.
 
 **T-FILL:**
-> Subject: one square swatch of {RACE fill}, seen straight on, filling almost the whole image, about 94% of its width and height, with only a thin even border of {KEY} on all sides. One uninterrupted surface, evenly lit edge to edge with no vignette, no frame and no gradient. Fine painterly texture with the same density everywhere, and very low contrast so that text can sit anywhere on it. No single feature stands out.
+> Subject: one square swatch of {RACE fill}, seen straight on, filling almost the whole image, about 94% of its width and height, with only a thin even border of {KEY} on all sides. One uninterrupted surface, evenly lit edge to edge, with no vignette, no frame and no gradient. Fine painterly texture with the same density everywhere, and very low contrast so that text can sit anywhere on it. No single feature stands out.
 
 **T-PLAQUE:**
-> Subject: one title plaque, a long horizontal plate about five times as wide as tall, seen straight on, filling about 85% of the image width, with {KEY} padding around it. A decorated left end and a decorated right end. Between them, a plain flat central panel whose texture is the same along its whole length so it can be stretched. Nothing written on it. {RACE plaque}
+> Subject: one title plaque, a long horizontal plate about five times as wide as tall, seen straight on, filling about 85% of the image width, with {KEY} padding around it. A decorated left end and a decorated right end, each painted for its own side with the light from the upper left on both. Between them, a plain flat central panel whose texture is the same along its whole length so it can be stretched. Nothing written on it. Every shape is solid, with no openwork. {RACE plaque}
 
 **T-DIVIDER:**
-> Subject: one horizontal divider, a long thin bar spanning about 90% of the image width, seen straight on, centred, with {KEY} all around. A small ornamental finial at each end. The shaft between the finials is plain and uniform along its whole length. {RACE divider}
+> Subject: one horizontal divider, a long thin bar spanning about 90% of the image width, seen straight on, centred, with {KEY} all around. A small ornamental finial at each end, each painted for its own side with the light from the upper left on both. The shaft between the finials is plain and uniform along its whole length. {RACE divider}
 
 **T-ORNAMENTS:**
-> Subject: four separate decorative pieces in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, seen straight on and lit from the upper left. {RACE ornaments}
+> Subject: four separate decorative pieces in a 2 by 2 grid, each centred in its quarter with wide {KEY} gaps, seen straight on and lit from the upper left. Every shape is solid, with no openwork and no pierced holes. {RACE ornaments}
 
 ### 8.4 Race lines
 
 | Slot | Human | Orc | Night Elf | Undead |
 | --- | --- | --- | --- | --- |
-| frame (P01) | Grey ashlar stone band with a polished antique-gold inner lip; each corner a square stepped steel block with a brass shoulder plate | Rough-hewn dark timber band with a dark hammered-iron inner lip; each corner a black iron L-bracket with faceted pyramid bolts and one short spike | Pale grey-green stone band with a thin moon-silver inner lip; each corner a silver leaf-shaped guard with a tiny violet crystal | Blue-black cracked crypt stone band with a corroded olive-bronze inner lip; each corner a squared stone block with a brass pyramid stud |
-| face (P02) | Deep glassy cobalt-blue enamel, navy at the edges, gold-flecked | Dark oiled timber with long grain, red-brown, faint ember light in the grain | Dark polished bark-brown wood with a faint teal-violet aurora sheen | Dark slate with faint fel-green light seeping through hairline cracks |
-| glow | sky blue #4FA8FF | ember orange #FF7A3D | teal #14B8A6 shading into violet #8B5CF6 | cold green #4ADE80 shading into violet #8F6EBA |
+| section | a course of chunky dressed blue-grey ashlar stone, a thin dark groove, a channel of deep sapphire enamel, a thin dark groove, then a thin hand-painted beveled antique-gold inner lip | a rough-hewn dark umber timber beam, a thin dark groove, then a dark hand-hammered iron inner lip | a course of weathered pale grey-green stone slabs with a dark bark root twisting along its outer half, a thin dark groove, then a thin hand-painted beveled moon-silver inner lip | a band of fractured blue-black crypt stone with a pale bone laid along its outer half, a thin dark groove, then a thin corroded olive-bronze inner lip |
+| caps | Each corner block is square stepped ashlar carrying a hand-painted beveled antique brushed gold L-shaped plate with three dome rivets, one at the outer corner and one on each arm, around a central sapphire cabochon. Tucked tightly into the inner corner sits a compact, solid, chunky beveled antique-gold fleur clasp: solid metal with no openwork and no pierced holes, not reaching past the inner lip | Each corner block is the overlapping log-cabin ends of two timber beams, lashed with crossed rawhide and wrapped by a black iron L-bracket with faceted pyramid bolts and one outward spike, with a small solid 45° iron gusset plate in the inner corner | The two upper corner blocks are mossy stone crowned by overlapping serrated leaves with clear midribs, held by a moon-silver leaf guard set with a small violet crystal. The two lower corner blocks are the same stone gripped by a gnarled bark root with few leaves, with the same silver guard and crystal | Each corner block is cracked crypt stone gripped by an original stylised skull with clawed bone fingers, with one brass pyramid stud |
+| run | The ashlar blocks are each about two and a half times as long as the band is thick, with chipped edges and pitch-black mortar joints | The timber shows three to five bold sweeping grain strokes across its width, notched edges and sparse red ochre war-paint streaks | The root loops back on itself so the pattern can repeat, and moss grows only on upward-facing edges | The bones lie end to end, and a few dark hairline cracks cross the stone |
+| frame | Grey ashlar stone band with a hand-painted beveled antique-gold inner lip; each corner a square stepped steel block with a brushed brass shoulder plate | Rough-hewn dark timber band with a dark hand-hammered iron inner lip; each corner a black iron L-bracket with faceted pyramid bolts and one short spike | Pale grey-green stone band with a thin moon-silver inner lip; each corner a silver leaf-shaped guard with a small violet crystal | Blue-black cracked crypt stone band with a corroded olive-bronze inner lip; each corner a squared stone block with a brass pyramid stud |
+| face | deep sapphire-blue enamel, navy at the edges, with subtle painterly brushwork | dark oiled timber with long red-brown grain and a faint warm orange tint deep in the grain | matte dark furrowed bark-brown wood with a faint teal-violet sheen | dark slate with thin pale fel-green veins in hairline cracks |
 | disabled | a near-grey cold slate | a near-grey ashen brown | a near-grey weathered stone | a lifeless near-grey |
-| jewel | a domed cobalt-blue cabochon gem in a polished gold marquise bezel | a domed ember-orange carnelian cabochon in a black iron spiked setting | a faceted violet crystal in a moon-silver leaf setting | an oval deep-amethyst cabochon in a corroded bronze talon setting |
-| stud | a polished brass dome rivet | a black iron pyramid rivet | a small moon-silver leaf stud | a tarnished brass pyramid stud |
-| small corner ornament | a tiny gold filigree corner bracket | a tiny iron corner spike | a tiny curled vine with two leaves | a tiny bone claw tip |
-| caps: crest (P08) | Projecting steel lancet-ear shoulders, each a pointed diamond-shaped forged flange flanked by two tiny dome rivets, with gold trim and a cobalt jewel, wider than the band | Heavy iron shoulders with two outward spikes and leather lashing | Sweeping moon-silver leaf wings with a violet crystal | Bone claws curling around a brass-studded stone block |
-| caps: surface (P09) | A large square stepped ashlar corner block topped with a polished brass plate, two dome rivets and a cobalt jewel, with a gold filigree bracket reaching into the inner corner | Overlapping log-cabin beam ends lashed with crossed leather, wrapped by a black iron L-bracket with pyramid rivets and an outward spike | The two upper corners: a mossy stone corner block crowned by overlapping serrated leaves with clear midribs, held by a moon-silver leaf guard with a violet crystal. The two lower corners: the same stone block gripped by a gnarled bark root with few leaves, and the same silver guard and crystal | A skull with clawed bone fingers gripping a cracked crypt-stone corner block, a brass pyramid stud, thin fel-green light in the cracks |
-| run (P10, P11) | A course of chunky dressed blue-grey ashlar blocks, each about two and a half times as long as the band is thick, with chipped edges and pitch-black mortar joints, then a polished brass fillet, then a channel of cobalt enamel, then the thin gold inner lip | A rough-hewn timber beam painted with three to five bold sweeping grain strokes across its width, notched edges and sparse red ochre war-paint streaks, then the dark iron inner lip | A course of weathered pale stone slabs with one dark bark root twisting along the top of the stones and looping back on itself so the pattern can repeat, moss on the upper edge only, then the moon-silver inner lip | A band of fractured crypt stone with long pale bones laid end to end along it, thin fel-green light in a few cracks, then the olive-bronze inner lip |
-| fill (P13) | Deep navy slate stone, faint fine grain | Charred dark hide stretched flat, very faint creases | Dark earthen bark-brown stone, faint soft mottling | Blue-black crypt stone, faint mineral flecks |
-| paper (P14) | Warm aged parchment, faint fibres | Pale scraped hide, faint pores | Pale silvery leaf-paper, faint veins | Grey-green burial linen, faint weave |
-| plaque | Grey stone plate with a polished gold border and pointed hexagonal ends with steel spear finials | Timber plank bound by iron straps at each end, a bone tusk lashed to each end | Stone plate with a moon-silver rim, a curled vine scroll and a violet crystal at each end | Crypt stone plate with a bone rim and a small ribcage crest at each end |
-| divider | A thin gold rod with small steel spear-point finials | A thin iron bar with spiked finials and a leather wrap at each end | A thin silver vine stem with a leaf finial at each end | A thin bone shaft with knuckle-joint ends |
-| ornaments (P17) | Top left: a gold filigree inner-corner bracket. Top right: a cobalt jewel in a gold diamond clasp. Bottom left: a small steel shield-shaped boss without any emblem. Bottom right (rhythm piece): a small hammered steel plate with two brass dome rivets, made to sit across a stone band | Top left: a bleached bone tusk lashed with rawhide (pointing down). Top right: the same tusk pointing down, painted for the right side. Bottom left (rhythm piece): a black iron band wrapping a beam, one short spike, crossed rawhide lashing beside it. Bottom right: a 45° iron corner gusset plate with two bolts | Top left: a leaf cluster with a curling tendril, hanging left. Top right: a different leaf cluster hanging right. Bottom left (rhythm piece): a moss tuft with two small leaves, sitting on a top edge. Bottom right: a moon-silver crescent clasp with a violet crystal | Top left: a slung rusted iron chain, a short diagonal drape. Top right: a tattered grey-blue cloth hanging, ragged bottom edge. Bottom left (rhythm piece): an iron clamp around a bone with a brass pyramid stud. Bottom right: a bone ribcage crest piece |
+| glow | sky blue #4FA8FF | ember orange #FF7A3D | teal #14B8A6 shading into violet #8B5CF6 | cold green #4ADE80 shading into violet #8F6EBA |
+| jewel | a domed sapphire-blue cabochon in a hand-painted beveled antique-gold marquise bezel | a domed carnelian cabochon in a black iron spiked setting | a small faceted violet crystal in a moon-silver leaf setting | an oval deep-amethyst cabochon in a corroded olive-bronze talon setting |
+| jewel lit | sky blue | ember orange | pale violet | amethyst |
+| stud | a hand-painted beveled antique-gold dome rivet | a black iron pyramid rivet | a small moon-silver leaf stud | a tarnished brass pyramid stud |
+| bead | a tiny round antique-gold boss | a tiny round iron boss | a tiny moon-silver bead | a tiny bone bead in a brass ring |
+| shoulders | Each shoulder is a pointed steel lancet ear: a diamond-shaped forged flange pointing outward, flanked by two tiny dome rivets, with antique-gold trim and a small sapphire cabochon | Each shoulder is a heavy black iron plate with two outward spikes and rawhide lashing | Each shoulder is a sweeping moon-silver leaf wing with a small violet crystal | Each shoulder is a clawed bone hand gripping a brass-studded stone end block |
+| fill | deep navy slate stone with a faint fine grain | charred dark hide stretched flat, with very faint creases | dark earthen bark-brown stone with faint soft mottling | blue-black crypt stone with faint mineral flecks |
+| paper | warm pale aged parchment with faint fibres | pale scraped hide with faint pores | pale silvery leaf-paper with faint veins | pale grey-green burial linen with a faint weave |
+| plaque | A grey stone plate with an antique-gold border, pointed hexagonal ends with steel spear-point finials, and a dark slate central panel | A timber plank bound by iron straps at each end, a bone tusk lashed to each end, and a dark charred central panel | A stone plate with a moon-silver rim, a curled vine scroll and a small violet crystal at each end, and a dark earthen central panel | A crypt stone plate with a bone rim, a small ribcage crest at each end, and a dark central panel |
+| divider | A thin antique-gold rod with small steel spear-point finials | A thin iron bar with spiked finials and a leather wrap at each end | A thin silver vine stem with a leaf finial at each end | A thin bone shaft with knuckle-joint ends |
+| ornaments | Top left: a small steel shield-shaped boss without any emblem. Top right: an antique-gold diamond clasp set with a sapphire cabochon. Bottom left (rhythm piece): a small hammered steel plate with two gold dome rivets, crossing a stone band: about as tall as the band and narrow along it. Bottom right: two hanging dark iron chain links on an antique-gold mount | Top left: a bleached bone tusk lashed with rawhide, pointing down, painted for the left side. Top right: a different tusk pointing down, painted for the right side. Bottom left (rhythm piece): a black iron band wrapping a beam, one short spike, crossed rawhide beside it: a little taller than the band and narrow along it. Bottom right: a short hanging leather thong with a bone bead | Top left: a leaf cluster with a curling tendril, hanging to the left. Top right: a different leaf cluster hanging to the right. Bottom left (rhythm piece): a moss tuft with two small leaves sitting on a top edge, wide along the edge and low. Bottom right: a moon-silver crescent clasp with a small violet crystal | Top left: a short diagonal drape of rusted iron chain. Top right: a tattered grey-blue cloth hanging, with a ragged bottom edge. Bottom left (rhythm piece): an iron clamp around a bone with a brass pyramid stud, crossing the band: a little taller than the band and narrow along it. Bottom right: a bone ribcage crest piece |
 
 ### 8.5 Pilot exit
 
