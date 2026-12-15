@@ -13,7 +13,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-from assets.frames import assemble, audit_frame, export, require
+from assets.frames import assemble, audit_frame, audit_joins, export, require
 from assets.tiles import swatch
 from PIL import Image, features
 from scipy.ndimage import binary_dilation, binary_propagation
@@ -124,6 +124,7 @@ for row in rows:
     with Image.open(BytesIO(encoded)) as decoded:
         if any(inset):
             audit_frame(decoded, inset)
+            audit_joins(decoded, inset, row)
         else:
             mosaic = np.tile(np.asarray(decoded.convert("RGB")), (3, 3, 1))
             Image.fromarray(mosaic).save(folder / f"{name}.mosaic.png")

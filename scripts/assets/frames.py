@@ -1,6 +1,8 @@
 """Shared processing and validation for 4x frame exports."""
 
+from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps
@@ -133,6 +135,35 @@ def audit_frame(image, inset):
             require((corner >= 128).mean() >= 0.5, "underpainted corner")
     for band in (a[:y, x:-x], a[-y:, x:-x], a[y:-y, :x].T, a[y:-y, -x:].T):
         require((band.max(axis=0) >= 128).all(), "broken frame band")
+
+
+# Only the exact recipes shipped in 0328221 predate join validation.
+# The digest includes both hashes, so every retake must pass both checks.
+_frozen = set(Path(__file__).with_name("pre-join.sha256").read_text().split())
+
+
+def audit_joins(image, inset, row):
+    if sha256(",".join(row.values()).encode()).hexdigest() in _frozen:
+        return
+    y, x = inset
+    a = np.asarray(image.getchannel("A"))
+    for name, band, boundary, depth in (
+        ("top", a[:y], x, "corner_height"),
+        ("bottom", a[-y:], x, "corner_height"),
+        ("left", a.T[:x], y, "corner_width"),
+        ("right", a.T[-x:], y, "corner_width"),
+    ):
+        left, top, right, bottom = map(int, row[name].split())
+        thickness = bottom - top if depth == "corner_height" else right - left
+        require(thickness == int(row[depth]), f"{name} corner/strip scale mismatch")
+        # Compare both endpoints at half alpha, allowing half a CSS pixel
+        # of natural variation on a painted edge at 4x density.
+        for side in (band, band[:, ::-1]):
+            paint = side[:, boundary - 1:boundary + 1] >= 128
+            require(paint.any(axis=0).all(), f"{name} empty corner join")
+            for edge in (paint, paint[::-1]):
+                first, second = edge.argmax(axis=0)
+                require(abs(first - second) <= 2, f"{name} corner join {first} vs {second}")
 
 
 def export(image, fmt, kib, *, quality=82):

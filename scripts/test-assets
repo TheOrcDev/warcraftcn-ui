@@ -5,6 +5,7 @@
 # ///
 """Exercise the sample on existing art without changing the shipped image."""
 
+import csv
 import json
 from pathlib import Path
 from shutil import copytree
@@ -12,7 +13,7 @@ from subprocess import PIPE, run
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from assets.frames import audit_frame, export, matte, require, resize
+from assets.frames import audit_frame, audit_joins, export, matte, require, resize
 from assets.tiles import swatch as prepare_tile
 from PIL import Image
 
@@ -134,6 +135,36 @@ for inset in [(0, 8), (8, 0), (-1, 8), (72, 24), (24, 160)]:
         require(str(error) == "invalid aperture", str(error))
     else:
         raise AssertionError(inset)
+
+
+
+# Check all eight joins. A four-pixel step in either painted edge must fail,
+# even if the opaque strip itself still passes its core and repeat checks.
+with Path("scripts/assets/batch1.csv").open() as f:
+    keep = next(r for r in csv.DictReader(f) if r["id"] == "keep" and r["race"] == "human")
+stock_frame = Image.open("components/ui/warcraftcn/assets/human/keep.webp").convert("RGBA")
+audit_joins(stock_frame, (48, 48), keep)
+try:
+    audit_joins(stock_frame, (48, 48), dict(keep, top="442 69 859 165"))
+except ValueError as error:
+    require("scale mismatch" in str(error), str(error))
+else:
+    raise AssertionError("squeezed strip accepted")
+for side in ("top", "bottom", "left", "right"):
+    for far in (False, True):
+        broken = np.array(stock_frame)
+        alpha = broken[:, :, 3]
+        if side in ("left", "right"):
+            alpha = alpha.T
+        if side in ("bottom", "right"):
+            alpha = alpha[::-1]
+        alpha[:48, -48 if far else 47] = np.roll(alpha[:48, -48 if far else 47], 4)
+        try:
+            audit_joins(Image.fromarray(broken), (48, 48), keep)
+        except ValueError as error:
+            require(f"{side} corner join" in str(error), str(error))
+        else:
+            raise AssertionError(f"{side} discontinuity accepted")
 
 
 def rejected(root, reason):
