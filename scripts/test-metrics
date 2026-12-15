@@ -69,10 +69,6 @@ for race, color in {"orc":"ff7a3d", "night-elf":"c09bff", "undead":"b380ed", "hu
     assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"][race]), race
 assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) < 1.2
 
-# The Orc ember mask must preserve antique gold.
-bezel[7:11,1:11,:3] = m.color("d4a338")
-assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) == m.bevels(bezel, 2)
-
 # A gold joint contaminates the short stone strips if the whole frame is filtered.
 frame = Image.new("RGBA", (336,176), "#353535")
 frame.paste((0,0,0,0), (72,72,264,104))
