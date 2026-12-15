@@ -1,0 +1,55 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Process one local source from a versioned crop map."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from assets.frames import assemble, audit_frame, export, matte, require, resize
+from PIL import Image, features
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("source", type=Path)
+parser.add_argument("recipe", type=Path)
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+spec = json.loads(args.recipe.read_text())
+require(spec["version"] == 1, "unsupported recipe version")
+require(
+    args.output.resolve() not in {args.source.resolve(), args.recipe.resolve()},
+    "keep the master",
+)
+source = Image.open(args.source)
+image = source.convert("RGBA")
+if "key" in spec:
+    image = matte(image, spec["key"], spec.get("tolerance", 24), spec.get("holes", []))
+size = tuple(spec["size"])
+if "inset" in spec:
+    image = assemble(image, size, spec["inset"], spec["crops"])
+    audit_frame(image, spec["inset"])
+else:
+    require(
+        all(a >= b > 0 for a, b in zip(source.size, size, strict=True)),
+        "invalid size or upscale",
+    )
+    image = resize(image, size)
+encoded = export(image, args.output.suffix[1:].upper(), spec["kib"])
+args.output.write_bytes(encoded)
+print(
+    json.dumps(
+        {
+            "recipe": spec,
+            "source_size": source.size,
+            "pillow": Image.__version__,
+            "webp": features.version("webp"),
+            "bytes": len(encoded),
+            "source": hashlib.sha256(args.source.read_bytes()).hexdigest(),
+            "output": hashlib.sha256(encoded).hexdigest(),
+        }
+    )
+)

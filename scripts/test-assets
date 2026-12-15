@@ -1,0 +1,47 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Exercise the sample on existing art without changing the shipped image."""
+
+import json
+from pathlib import Path
+from subprocess import PIPE, run
+from tempfile import TemporaryDirectory
+
+from assets.frames import audit_frame, export, matte, require
+from PIL import Image
+
+recipe = Path("scripts/assets/sample.json")
+spec = json.loads(recipe.read_text())
+art = Image.open("components/ui/warcraftcn/assets/button-bg-sm.webp")
+sample = Image.new("RGB", (art.width + 16, art.height + 16), spec["key"])
+sample.paste(art, (8, 8), art.getchannel("A"))
+with TemporaryDirectory() as tmp:
+    source = Path(tmp) / "source.png"
+    sample.save(source)
+    for fmt in ["png", "webp"]:
+        out = Path(tmp) / f"frame.{fmt}"
+        command = ["scripts/process-assets", source, recipe, out]
+        run(command, check=True, stdout=PIPE)
+        data = out.read_bytes()
+        run(command, check=True, stdout=PIPE)
+        require(data == out.read_bytes(), "non-deterministic export")
+        frame = Image.open(out)
+        require(list(frame.size) == spec["size"], "wrong size")
+        require(frame.getpixel((0, 0))[3] == 0, "key survived")
+        audit_frame(frame, spec["inset"])
+        print(fmt, len(data), "bytes, repeat build identical")
+try:
+    export(frame, "PNG", 0)
+except ValueError as error:
+    require("exceeds" in str(error), "unexpected error")
+else:
+    raise AssertionError("budget not enforced")
+
+# A key-colored highlight survives unless a hole seed explicitly selects it.
+sample.putpixel((400, 120), (255, 0, 255))
+for holes, expected in [([], 255), ([(400, 120)], 0)]:
+    result = matte(sample, spec["key"], 24, holes)
+    require(result.getpixel((400, 120))[3] == expected, "interior matte selection")
