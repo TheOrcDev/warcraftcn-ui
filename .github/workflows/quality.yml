@@ -63,7 +63,9 @@ jobs:
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - if: steps.preview_check.outputs.has_preview == 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.preview_check.outputs.has_preview == 'true'
+      - name: Install Chromium and system dependencies
+        if: steps.preview_check.outputs.has_preview == 'true'
+        timeout-minutes: 6
         run: pnpm exec playwright-core install --with-deps chromium
       - if: steps.preview_check.outputs.has_preview == 'true'
         run: node tests/quality/art-transport.mjs

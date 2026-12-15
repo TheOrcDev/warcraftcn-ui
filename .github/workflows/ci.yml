@@ -88,7 +88,9 @@ jobs:
           diff -u "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
       - if: matrix.check == 'build'
         run: pnpm build
+      - name: Install Chromium and system dependencies
+        if: matrix.check == 'install'
+        timeout-minutes: 6
+        run: pnpm exec playwright-core install --with-deps chromium
       - if: matrix.check == 'install'
-        run: |
-          pnpm exec playwright-core install --with-deps chromium
-          pnpm registry:smoke
+        run: pnpm registry:smoke
