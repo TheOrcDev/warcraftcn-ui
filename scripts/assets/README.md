@@ -126,6 +126,9 @@ through the old tools. Never use its profile assembler for new parts.
 - For cap, ornament, rhythm and jewel isolate one sprite per box. Record
   anchor relative to the source box. The CSV records master coordinates
   after alpha trimming, padding and scaling. Supply bleed in CSS px.
+  Set `"trim": false` for a measured crop that must preserve its exact box.
+  V2 recovers straight RGB from clean solid paint at translucent edges
+  after matting and after each resize. Alpha coverage stays intact.
   Use hard only for rigid pieces. Optional holes are source point pairs on
   each crop. Tolerance defaults to 96. Supply the actual key for the face
   outline and fill contamination checks. Neither interior crop is matted.

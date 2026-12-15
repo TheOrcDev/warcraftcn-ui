@@ -47,8 +47,8 @@ jobs:
           pnpm registry:build
           pnpm assets:check
           pnpm assets:test
-          if test -f scripts/ingest-parts; then scripts/test-parts; fi
-      - if: matrix.check == 'planes' && hashFiles('components/ui/warcraftcn/styles/planes.css') != ''
+          scripts/test-parts
+      - if: matrix.check == 'planes'
         run: |
           pnpm exec playwright-core install --with-deps chromium firefox webkit
           node tests/quality/planes.mjs

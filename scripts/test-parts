@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
 # ///
 """Exercise transport with existing paint without checking in any placeholders."""
 import csv
@@ -13,7 +13,8 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
-from assets.parts import source, master, period
+from assets.frames import resize
+from assets.parts import source, master, period, scaled
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -31,6 +32,28 @@ with TemporaryDirectory() as tmp:
                   crops=dict(part=dict(file="bark.png", box=[0,0,20,20])))
     master(sprite,root)
     assert sprite["key"] == "#ff0080" and sprite["anchor"] == [8,8]
+    # Preserve a measured corner crop and its source-relative anchor.
+    exact = dict(sprite, trim=False, anchor=[5, 10])
+    master(exact, root)
+    assert exact["anchor"] == [4, 8]
+
+    gold = Image.new("RGB", (24,16), "#ff00ff")
+    gold.paste((160,110,30), (5,0,24,16))
+    gold.paste((202,55,140), (4,0,5,16))  # JPEG spill on warm paint
+    gold.save(root/"gold.png")
+    edge = source(root/"gold.png", "#ff00ff", 96, (), True).getpixel((4,8))
+    assert edge[:3] == (160,110,30) and 0 < edge[3] < 250
+
+    # Negative Lanczos lobes push green below zero on the brown outline.
+    patch = Image.new("RGBA", (24,16))
+    patch.paste((92,49,46,255), (5,0,7,16))
+    patch.paste((180,157,72,255), (7,0,24,16))
+    raw = resize(patch, (12,8)).getpixel((2,4))
+    assert raw[1] < min(raw[0], raw[2]) and 0 < raw[3] < 250
+    clean = scaled(patch, (12,8))
+    assert clean.getpixel((2,4)) == (*clean.getpixel((3,4))[:3], raw[3])
+    assert clean.getpixel((2,4))[1] > clean.getpixel((2,4))[2]
+
     bump = Image.new("RGBA", (256,64))
     bump.paste("black",(0,20,256,50))
     bump.paste("black",(80,0,100,30))
