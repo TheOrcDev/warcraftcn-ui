@@ -85,7 +85,7 @@ const payload = /data:image\/([^;]+);base64,([^"]+)/;
 const originals = new Set();
 // These paintings ship in per-recipe styles before any v2 component is public.
 // Keep their exact manifest separate from the v1 install equality check.
-async function verifyStagedFrames() {
+async function verifyStagedPaintings() {
   const directory = join(root, "styles/art");
   const rows = readFileSync("scripts/assets/batch1.csv", "utf8")
     .trim()
@@ -93,7 +93,7 @@ async function verifyStagedFrames() {
   const header = rows.shift().split(",");
   const staged = new Map();
   const races = ["human", "orc", "night-elf", "undead"];
-  const ids = ["key", "well", "panel", "tab"];
+  const ids = ["key", "well", "panel", "tab", "keep", "enamel", "grain"];
   for (const line of rows) {
     // All batch map fields are unquoted numbers, identifiers or space-separated coordinates.
     const fields = line.split(",");
@@ -141,7 +141,7 @@ async function verifyStagedFrames() {
   }
   assert.equal(staged.size, hashes.size);
   process.stdout.write(
-    `Verified ${staged.size} staged frame hashes and CSS payloads\n`
+    `Verified ${staged.size} staged painting hashes and CSS payloads\n`
   );
   return staged;
 }
@@ -217,7 +217,7 @@ try {
     }
   }
   const names = items.map(({ name }) => name);
-  const staged = await verifyStagedFrames();
+  const staged = await verifyStagedPaintings();
   for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
     if (staged.has(file.replaceAll("\\", "/"))) {
       continue;
