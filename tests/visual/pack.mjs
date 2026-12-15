@@ -3,9 +3,15 @@ import { hash } from "node:crypto";
 import fs from "node:fs";
 import { dirname } from "node:path";
 import sharp from "sharp";
-import { manifestPath, readManifest, store } from "./baselines.mjs";
+import {
+  manifestPath,
+  readManifest,
+  resolveArchive,
+  store,
+} from "./baselines.mjs";
 
 const manifest = readManifest();
+const maxBuffer = 128 * 1024 * 1024;
 for (const name of fs
   .readdirSync("components/ui/warcraftcn")
   .filter((file) => file.endsWith(".tsx"))) {
@@ -43,7 +49,7 @@ for (const name of fs
     }
   }
 
-  const bytes = execFileSync(
+  const tar = execFileSync(
     "tar",
     [
       "--mtime=@0",
@@ -51,15 +57,25 @@ for (const name of fs
       "--group=0",
       "--numeric-owner",
       "--mode=644",
-      "-I",
-      "zstd -12 --long=26",
       "-cf",
       "-",
       "--",
       ...entries,
     ],
-    { cwd: root, maxBuffer: 128 * 1024 * 1024 }
+    { cwd: root, maxBuffer }
   );
+  // Different zstd versions can encode identical tar bytes differently.
+  if (manifest.components[slug]) {
+    const archive = await resolveArchive(manifest, slug);
+    const previous = execFileSync("zstd", ["-dc", archive], { maxBuffer });
+    if (tar.equals(previous)) {
+      continue;
+    }
+  }
+  const bytes = execFileSync("zstd", ["-12", "--long=26", "-c"], {
+    input: tar,
+    maxBuffer,
+  });
   manifest.components[slug] = store(bytes);
 }
 fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

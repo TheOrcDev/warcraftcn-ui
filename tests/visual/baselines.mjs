@@ -39,18 +39,21 @@ export function store(bytes) {
   return { size: bytes.length, sha256 };
 }
 
-function verify(bytes, entry) {
-  if (bytes.length !== entry.size || hash("sha256", bytes) !== entry.sha256) {
-    throw new Error(`Size or SHA-256 mismatch for ${entry.sha256}`);
-  }
+function matches(bytes, entry) {
+  return bytes.length === entry.size && hash("sha256", bytes) === entry.sha256;
 }
 
-async function download(url) {
+async function download(url, size) {
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} for ${url}`, {
       cause: response.status,
     });
+  }
+  const length = response.headers.get("content-length");
+  if (length !== null && Number(length) !== size) {
+    await response.body?.cancel();
+    throw new Error(`Content-Length mismatch for ${url}`);
   }
   return Buffer.from(await response.arrayBuffer());
 }
@@ -60,13 +63,15 @@ export async function resolveArchive(manifest, slug) {
   const name = `${entry.sha256}.tar.zst`;
   const path = join(cache, name);
   if (fs.existsSync(path)) {
-    verify(fs.readFileSync(path), entry);
-    return path;
+    if (matches(fs.readFileSync(path), entry)) {
+      return path;
+    }
+    fs.unlinkSync(path);
   }
   const url = `https://github.com/${repo}/releases/download/${manifest.tag}/${name}`;
   let bytes;
   try {
-    bytes = await download(url);
+    bytes = await download(url, entry.size);
   } catch (error) {
     if (!(manifest.bootstrap === true && error.cause === 404)) {
       throw error;
@@ -79,11 +84,14 @@ export async function resolveArchive(manifest, slug) {
       });
     } catch {
       bytes = await download(
-        `https://raw.githubusercontent.com/${repo}/${seed}/${file}`
+        `https://raw.githubusercontent.com/${repo}/${seed}/${file}`,
+        entry.size
       );
     }
   }
-  verify(bytes, entry);
+  if (!matches(bytes, entry)) {
+    throw new Error(`Size or SHA-256 mismatch for ${entry.sha256}`);
+  }
   store(bytes);
   return path;
 }

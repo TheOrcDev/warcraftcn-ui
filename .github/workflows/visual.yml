@@ -36,7 +36,6 @@ jobs:
         with:
           path: coverage/visual-cache
           key: visual-v1-${{ hashFiles('tests/visual/manifest.json') }}
-          restore-keys: visual-v1-
       - run: pnpm build
       - run: pnpm visual-check
       - if: failure()

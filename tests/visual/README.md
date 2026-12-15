@@ -12,7 +12,9 @@ Each component has one lossless tar.zst archive. Playwright reads ordinary PNG a
 
 The default check never writes missing references. It ignores one-level RGB rounding in Chromium (Playwright threshold 0.005) and allows zero pixels beyond that threshold across the entire screenshot, including corners, seams and focus rings. Native cursors are absent from headless screenshots, so the test displays the actual CUR inline and compares its bytes including hotspot coordinates.
 
-Inspect failures under `coverage/visual/` or the CI visual-diffs artifact. Filter by test name or project. For an intentional change, inspect the diff first, then explicitly regenerate only the affected cases and rerun comparison. Use `-u`, `--update-snapshots` or `--update-snapshots=<mode>` to detach shared files before Playwright starts. After success the runner repacks touched components into the ignored cache and updates `tests/visual/manifest.json`. Review the extracted files and manifest diff.
+Inspect failures under `coverage/visual/` or the CI visual-diffs artifact. Filter by test name or project. For an intentional change, inspect the diff first, then explicitly regenerate only the affected cases and rerun comparison. Use `-u`, `--update-snapshots` or `--update-snapshots=<mode>` to detach shared files before Playwright starts. Review the extracted files and manifest diff.
+
+**Repack on Linux/Docker** with GNU tar and zstd. The host runs the packer outside the Playwright container. Use a Linux host or run the entire update from a Linux environment with Docker access. Different zstd versions can produce different compressed bytes. After a successful update the runner compares each touched component's uncompressed tar with the pinned one. It preserves the original digest for identical tar bytes and compresses only changed or new archives into the ignored cache, updating `tests/visual/manifest.json`.
 
 ```sh
 pnpm visual-check --grep 'tabs elf' --project 360-dark
@@ -22,26 +24,42 @@ pnpm visual-check
 
 ## Reference storage
 
-The manifest pins a release tag, byte length and SHA-256 per component. The runner reads `coverage/visual-cache/<sha256>.tar.zst` or downloads that filename anonymously from the project's GitHub Release. It verifies both length and digest on every read before extraction. A missing asset or mismatch fails the run. Remove a corrupt cache entry to retry. Once migration is complete, Actions caches these same files across runs.
+The manifest pins a release tag, byte length and SHA-256 per component. The runner reads `coverage/visual-cache/<sha256>.tar.zst` or downloads that filename anonymously from the project's GitHub Release. It verifies both length and digest on every read before extraction. A corrupt cache entry is deleted and fetched again. The runner rejects a conflicting Content-Length before reading the body and checks the actual bytes even when that header is absent. A missing or invalid download fails the run. After migration, Actions restores only the exact manifest's cache.
 
 During migration only, `"bootstrap": true` permits a release 404 to use the original archives at commit `d0569a7e67df1917ea193b0b73d13887611b30c9` from local Git or the public raw URL for shallow clones. The same verification applies. This cannot supply changed baselines.
 
 ### One-time migration after owner approval
 
-A maintainer with repository contents write access runs the following from a reviewed checkout with an authenticated GitHub CLI. The first command creates the fixed tag and a public prerelease excluded from Latest. Keep the release open for new assets and never move the tag.
+Run these commands from the **repository root of a reviewed checkout containing PR #69**. Use an authenticated GitHub CLI with repository contents write access. The first command creates the fixed tag and a public prerelease excluded from Latest. Keep the release open for new assets and never move the tag.
 
 ```sh
 gh release create visual-baselines-v1 --repo TheOrcDev/warcraftcn-ui \
   --target d0569a7e67df1917ea193b0b73d13887611b30c9 --prerelease --latest=false \
   --title "Visual baselines v1" --notes "SHA-256-pinned visual regression references."
+node tests/visual/upload.mjs
 node tests/visual/upload.mjs --upload
 ```
 
-Remove the manifest's `bootstrap` field, run `pnpm visual-check` with an empty cache to verify all public downloads and commit the switch. Retain all earlier assets for historical checkouts.
+After all 18 uploads, make the following changes together in the switch commit.
+
+1. Remove `bootstrap` from `tests/visual/manifest.json`.
+2. Delete the `seed` constant and the entire 404 fallback branch (Git and raw URL) from `tests/visual/baselines.mjs`. Download directly from the release. Remove the bootstrap test and its `seed` import from `tests/visual/storage.test.mjs`.
+3. Delete the `storage` step and the cache step's `if:` in `.github/workflows/visual.yml`. Keep the manifest-keyed cache step.
+4. Remove the migration instructions and bootstrap note from this guide.
+
+Before committing, verify a cold run from the same repository root. Clearing the cache also deletes unpublished local archives, so use a checkout with no pending baseline changes.
+
+```sh
+rm -rf coverage/visual-cache
+node --test tests/visual/storage.test.mjs
+pnpm visual-check
+```
+
+All archives must now download from the public release. Retain earlier assets for historical checkouts.
 
 ### Later changes
 
-Run `node tests/visual/upload.mjs` for a local dry run. Have a trusted maintainer reproduce and review the changed references locally, then run the uploader with `--upload` before submitting the new manifest. It requires an existing release, skips matching assets and never replaces an asset. Keep write credentials out of PR jobs. Commit only the manifest alongside the code changes.
+Run `node tests/visual/upload.mjs` for a read-only dry run. It requires the release to exist, checks all pages of assets and reports matching and missing files. Have a trusted maintainer reproduce and review the changed references locally, then run the uploader with `--upload` before submitting the new manifest. It requires an existing release, skips matching assets and never replaces an asset. Keep write credentials out of PR jobs. Commit only the manifest alongside the code changes.
 
 ## Known legacy issues
 

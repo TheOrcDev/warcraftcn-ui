@@ -7,27 +7,34 @@ if (upload && (process.env.CI || process.env.GITHUB_ACTIONS)) {
   throw new Error("Run uploads locally from a trusted checkout");
 }
 const manifest = readManifest();
+const releases = `repos/${repo}/releases`;
+const id = execFileSync(
+  "gh",
+  ["api", `${releases}/tags/${manifest.tag}`, "--jq", ".id"],
+  { encoding: "utf8" }
+).trim();
+const pages = JSON.parse(
+  execFileSync(
+    "gh",
+    ["api", "--paginate", "--slurp", `${releases}/${id}/assets?per_page=100`],
+    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }
+  )
+);
+const existing = new Map(
+  pages.flat().map((asset) => [asset.name, asset.digest])
+);
 const paths = new Set();
 for (const slug of Object.keys(manifest.components)) {
   paths.add(await resolveArchive(manifest, slug));
 }
 
-const existing = upload
-  ? JSON.parse(
-      execFileSync(
-        "gh",
-        ["api", `repos/${repo}/releases/tags/${manifest.tag}`],
-        { encoding: "utf8" }
-      )
-    ).assets
-  : [];
 for (const path of paths) {
   const name = basename(path);
-  const asset = existing.find((item) => item.name === name);
-  if (asset) {
-    if (asset.digest !== `sha256:${name.split(".")[0]}`) {
+  if (existing.has(name)) {
+    if (existing.get(name) !== `sha256:${name.split(".")[0]}`) {
       throw new Error(`Unexpected remote digest for ${name}`);
     }
+    process.stdout.write(`Already present: ${name}\n`);
     continue;
   }
   if (upload) {
