@@ -78,10 +78,18 @@
     &[data-class="control"] > .wc2-face {
       block-size: var(--wc2-key-face-height, auto);
       margin-block: auto;
+      container: var(--wc2-key-face-container, none);
       background: none;
       border-image:
         var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px
         var(--wc2-key-face-centre, repeat) stretch;
+      /* A narrow parent can override the minimum. Crop the opaque plank at native scale. */
+      @container wc2-plank (width < 154px) {
+        &::before {
+          content: "";
+          background: var(--face) center / auto 100% no-repeat;
+        }
+      }
       &::after {
         z-index: auto;
         content: "";

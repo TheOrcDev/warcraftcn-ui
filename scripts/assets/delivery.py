@@ -58,6 +58,17 @@ def location(row, file):
     return f"{race}/{name}@{dpr}x.{sha[:10]}.webp"
 
 
+def face_settings(mode):
+    # At 166px the two 6px insets and two 44px ends leave half of the 132px plank.
+    if mode == "stretch":
+        minimum, limit, height, container = "166px", "520px", "32px", "wc2-plank / inline-size"
+    else:
+        minimum, limit, height, container = "116px", "100%", "auto", "none"
+    return (f"--wc2-key-face-centre:{mode};--wc2-key-face-min:{minimum};"
+            f"--wc2-key-face-limit:{limit};--wc2-key-face-height:{height};"
+            f"--wc2-key-face-container:{container};")
+
+
 def render(rows, races, local=False):
     policy = json.loads(Path(__file__).with_name("gate.json").read_text())
     totals, library = Counter(), Counter()
@@ -102,10 +113,7 @@ def render(rows, races, local=False):
         if kind == "face":
             validate_centre(row, policy)
         if kind == "face" and name == "key-face-rest":
-            mode = row["centre"]
-            base.append(f"--wc2-key-face-centre:{mode};")
-            limit, height = ("520px", "32px") if mode == "stretch" else ("100%", "auto")
-            base.append(f"--wc2-key-face-limit:{limit};--wc2-key-face-height:{height};")
+            base.append(face_settings(row["centre"]))
         if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
