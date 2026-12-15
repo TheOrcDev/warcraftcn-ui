@@ -83,6 +83,69 @@ async function initialize() {
 }
 const payload = /data:image\/([^;]+);base64,([^"]+)/;
 const originals = new Set();
+// These paintings ship in per-recipe styles before any v2 component is public.
+// Keep their exact manifest separate from the v1 install equality check.
+async function verifyStagedFrames() {
+  const directory = join(root, "styles/art");
+  const rows = readFileSync("scripts/assets/batch1.csv", "utf8")
+    .trim()
+    .split("\n");
+  const header = rows.shift().split(",");
+  const staged = new Map();
+  const races = ["human", "orc", "night-elf", "undead"];
+  const ids = ["key", "well", "panel", "tab"];
+  for (const line of rows) {
+    // All batch map fields are unquoted numbers, identifiers or space-separated coordinates.
+    const fields = line.split(",");
+    assert.equal(fields.length, header.length);
+    const [race, id] = fields;
+    assert(races.includes(race) && ids.includes(id));
+    const file = `${race}/${id}.webp`;
+    assert(!staged.has(file), file);
+    staged.set(file, fields[header.indexOf("webp_sha256")]);
+  }
+  const hashes = new Set();
+  for (const id of ids) {
+    const css = readFileSync(join(directory, `${id}.css`), "utf8");
+    const imports = Array.from(
+      css.matchAll(/@import "\.\/([^"]+)";/g),
+      (m) => m[1]
+    );
+    assert.deepEqual(
+      imports.sort(),
+      races.map((race) => `${race}-${id}.css`).sort()
+    );
+    assert(!css.includes("data:image/"), id);
+    for (const race of races) {
+      const file = `${race}/${id}.webp`;
+      const expected = staged.get(file);
+      assert.equal(
+        sha(readFileSync(join(root, "assets", file))),
+        expected,
+        file
+      );
+      const leaf = readFileSync(join(directory, `${race}-${id}.css`), "utf8");
+      assert(
+        !leaf.includes("@import") && leaf.includes(`--wc2-art-${id}:`),
+        file
+      );
+      assert.equal(leaf.split("url(").length, 2, file);
+      const [, format, data] = leaf.match(payload);
+      assert.equal(format, "webp", file);
+      const bytes = Buffer.from(data, "base64");
+      assert.equal(sha(bytes), expected, file);
+      assert(!hashes.has(expected), file);
+      hashes.add(expected);
+      await sharp(bytes).raw().toBuffer();
+    }
+  }
+  assert.equal(staged.size, hashes.size);
+  process.stdout.write(
+    `Verified ${staged.size} staged frame hashes and CSS payloads\n`
+  );
+  return staged;
+}
+
 async function verifyImages() {
   const assets = join(app, root, "assets");
   const seen = new Set();
@@ -154,7 +217,11 @@ try {
     }
   }
   const names = items.map(({ name }) => name);
+  const staged = await verifyStagedFrames();
   for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
+    if (staged.has(file.replaceAll("\\", "/"))) {
+      continue;
+    }
     if (/\.(webp|svg|cur|png)$/.test(file)) {
       originals.add(sha(readFileSync(join(root, "assets", file))));
     }

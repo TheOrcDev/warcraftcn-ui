@@ -23,6 +23,18 @@ assets = library / "assets"
 site = Path("public/site")
 races = {"human", "orc", "night-elf", "undead"}
 tiles = {"enamel", "grain", "stone", "paper"}
+paintings = {}
+for manifest in sorted((Path(__file__).parent / "assets").glob("*.csv")):
+    with manifest.open() as sources:
+        rows = csv.DictReader(sources)
+        if not {"race", "id", "key"}.issubset(rows.fieldnames or ()):
+            continue
+        for row in rows:
+            asset = assets / row["race"] / (row["id"] + ".webp")
+            require(asset not in paintings, f"duplicate painting record for {asset}")
+            row["key"] = row["key"].lower().removeprefix("#")
+            require(row["key"] in {"ffff00", "ff00ff"}, f"unknown key for {asset}")
+            paintings[asset] = row
 
 
 def table(name):
@@ -63,6 +75,16 @@ def audit_export(path, image, contract):
             pixels[y:-y, -x:].swapaxes(0, 1),
         ]:
             seam(band)
+            # Ignore the feathered edges, but require an opaque core through
+            # every cross-section of the painted strip, including its joins.
+            alpha = band[:, :, 3]
+            painted = alpha >= 128
+            start = painted.argmax(axis=0)
+            end = len(alpha) - painted[::-1].argmax(axis=0)
+            margin = (end - start) // 4
+            row = np.arange(len(alpha))[:, None]
+            core = (row >= start + margin) & (row < end - margin)
+            require((alpha[core] >= 245).all(), "translucent solid band")
     elif path.stem in tiles:
         require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
         seam(pixels)
@@ -70,7 +92,7 @@ def audit_export(path, image, contract):
     red, green, blue, alpha = pixels.astype(np.int16).transpose(2, 0, 1)
     if path.name == "social.png":
         return  # White type is intentional.
-    yellow = path.parent.name == "night-elf"
+    yellow = paintings.get(path, {}).get("key") == "ffff00"
     other, low = (green, blue) if yellow else (blue, green)
     cast = np.minimum(red, other) - low
     fringe = (alpha >= 16) & (alpha < 255) & (cast >= 64) & (abs(red - other) < 48)
@@ -183,6 +205,8 @@ for path in sorted(files):
             require((assets / race / path.name).is_file(), f"missing {race}/{path.name}")
     try:
         audit_export(path, image, budgets[Path(path.name)])
+        if path in paintings:
+            require(sha == paintings[path]["webp_sha256"], "changed painting hash")
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")

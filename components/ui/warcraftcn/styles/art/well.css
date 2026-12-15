@@ -1,9 +1,13 @@
+@import "./human-well.css";
+@import "./orc-well.css";
+@import "./night-elf-well.css";
+@import "./undead-well.css";
 @layer components {
   .wc2-frame[data-recipe="well"] {
     --wc2-y: 6px;
     --wc2-x: 6px;
     --wc2-slice: 24 24;
     --wc2-image: var(--wc2-art-well, none);
-    --wc2-pending: initial;
+    --wc2-pending: none;
   }
 }

@@ -88,7 +88,7 @@ def resize(image, size):
     return Image.fromarray(out)
 
 
-def assemble(image, size, inset, crops):
+def assemble(image, size, inset, crops, *, robust=False):
     width, height = size
     y, x = inset
     require(width > 2 * x > 0 and height > 2 * y > 0, "invalid aperture")
@@ -108,7 +108,15 @@ def assemble(image, size, inset, crops):
                 w >= dw * (1 if col == 1 else 2) and h >= dh * (1 if row == 1 else 2),
                 name + " lacks source density",
             )
+            if row != 1 and col != 1:
+                require(100 * abs(w * dh - h * dw) <= min(w * dh, h * dw),
+                        name + " corner aspect must match inset within 1%")
             crop = image.crop((left, top, left + w, top + h))
+            if robust and (row == 1 or col == 1):
+                # Median stock profile keeps isolated rivets and bands out of repeats.
+                axis = 0 if row == 1 else 1
+                strip = np.median(np.asarray(crop), axis=axis, keepdims=True)
+                crop = Image.fromarray(np.rint(strip).astype("uint8"))
             # Average along straight stock so repeats can clip at any pixel.
             profile = resize(crop, (1 if col == 1 else dw, 1 if row == 1 else dh))
             frame.paste(profile.resize((dw, dh), Image.Resampling.NEAREST), (xs[col], ys[row]))

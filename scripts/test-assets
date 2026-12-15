@@ -36,6 +36,13 @@ with TemporaryDirectory() as tmp:
         result = run(["scripts/process-assets", jpeg, tile, Path(tmp) / "paper.webp"],
                      capture_output=True)
         require((result.returncode == 0) == valid, result.stderr)
+    skew = json.loads(recipe.read_text())
+    skew["crops"]["UL"][2] += 1  # 65 by 64 exceeds the 1% tolerance.
+    invalid = Path(tmp) / "skew.json"
+    invalid.write_text(json.dumps(skew))
+    result = run(["scripts/process-assets", source, invalid, Path(tmp) / "bad.webp"],
+                 capture_output=True, text=True)
+    require(result.returncode and "UL corner aspect" in result.stderr, result.stderr)
     for field in ("inset", "crops"):
         invalid = Path(tmp) / "invalid.json"
         invalid.write_text(json.dumps({k: v for k, v in spec.items() if k != field}))
@@ -140,7 +147,18 @@ with TemporaryDirectory() as tmp:
         target.parent.mkdir(parents=True)
         run(["scripts/process-assets", root / "source.jpg", recipe, target], check=True, stdout=PIPE)
     rejected(root, "magenta key fringe")
+    faded = frame.copy()
+    faded.putalpha(faded.getchannel("A").point(lambda a: min(a, 240)))
+    faded.save(root / "components/ui/warcraftcn/assets/human/key.webp", lossless=True)
+    rejected(root, "translucent solid band")
     for target in root.glob("components/ui/warcraftcn/assets/*/key.webp"):
+        target.unlink()
+    # Verify a yellow-key painting outside batch 1 and outside Night Elf.
+    (tables / "batch2.csv").write_text("race,id,key,webp_sha256\nhuman,mini,#FFFF00,unused\n")
+    for folder in (root / "components/ui/warcraftcn/assets").iterdir():
+        Image.new("RGBA", (96, 96), (255, 255, 0, 192)).save(folder / "mini.webp", lossless=True)
+    rejected(root, "yellow key fringe")
+    for target in root.glob("components/ui/warcraftcn/assets/*/mini.webp"):
         target.unlink()
     Image.new("RGB", (32, 32), "white").save(site / "favicon.png")
     rejected(root, "clipped highlights")
