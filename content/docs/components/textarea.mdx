@@ -20,7 +20,7 @@ import { Orders } from "@/components/ui/warcraftcn/example/textarea/controlled";
 
 Drag the bottom corner to resize vertically. Browsers supporting
 `field-sizing: content` grow the field as you type. Use `className="field-sizing-fixed"`
-to size by `rows` instead.
+to size by `rows` instead. Supplying `cols` also selects fixed sizing unless you override it.
 
 ## With Default Value
 
@@ -40,7 +40,13 @@ props, including `ref`, `readOnly`, `disabled` and `aria-describedby`.
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/textarea.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/textarea.json
+```
+
+If `components.json` already defines the `@warcraftcn` registry, you can also use its namespace.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/textarea
 ```
 
 ## Usage

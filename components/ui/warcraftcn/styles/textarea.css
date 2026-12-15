@@ -3,52 +3,68 @@
 @import "./art/grain.css";
 
 @layer components {
-  .wc2-textarea {
+  .wc2-textarea.wc2-frame[data-recipe] {
+    --wc2-paint-width: min(100%, var(--wc2-field-width, 100%));
     display: block;
+    min-inline-size: 0;
     width: 100%;
-    min-width: 0;
-    container-type: inline-size;
+    padding: 0;
+    pointer-events: none;
+
     &:where([data-wc2-theme] *) {
       color-scheme: inherit;
     }
-  }
 
-  /* Size the painting from the native control, including manual resize. */
-  .wc2-textarea > .wc2-frame[data-recipe] {
-    display: block;
-    min-inline-size: 0;
-    width: max-content;
-    padding: 0;
-
-    /* Leave the pending tile caption clear of text and the resize handle. */
+    &::before {
+      inset-inline: 0 auto;
+      width: var(--wc2-paint-width);
+    }
+    & > .wc2-face {
+      inset-inline: var(--wc2-x) auto;
+      width: calc(var(--wc2-paint-width) - 2 * var(--wc2-x));
+    }
     &::after {
       position: absolute;
-      inset-inline: 8px 24px;
-      top: 6px;
-      padding-inline: 8px;
+      inset-inline-start: var(--wc2-x);
+      top: var(--wc2-y);
+      width: calc(var(--wc2-paint-width) - 2 * var(--wc2-x));
+      padding-inline: 10px;
       overflow: hidden;
       text-align: start;
       white-space: nowrap;
       background: transparent;
     }
-
     &:has(> :focus-visible) {
       outline: none;
     }
 
     & > textarea {
       display: block;
-      width: 100cqi;
-      max-width: 100cqi;
+      width: 100%;
+      min-width: 16ch;
+      max-width: 100%;
       padding: 4px 10px 6px;
       color: var(--wc2-body);
+      pointer-events: auto;
       background: transparent;
-      /* Keep native scrollbars and the grip inside the painted edges. */
-      border: solid transparent;
-      border-width: 28px var(--wc2-x) var(--wc2-y);
+      /* The transparent inset protects the grip and is structural. */
+      border: solid transparent !important;
+      border-width: var(--wc2-y) var(--wc2-x) !important;
+      @container not style(--wc2-pending: none) {
+        border-top-width: calc(var(--wc2-y) + 22px) !important;
+      }
 
       &::placeholder {
         color: var(--wc2-muted);
+      }
+      &[aria-invalid="true"] {
+        color: var(--wc2-health-low);
+        text-decoration: wavy underline var(--wc2-health-low);
+        text-underline-offset: 3px;
+        &:not(:focus-visible) {
+          outline: 2px dashed currentColor;
+          outline-offset: -8px;
+        }
       }
       &:disabled {
         cursor: not-allowed;
@@ -59,7 +75,7 @@
         outline-offset: 2px;
       }
       @media (forced-colors: active) {
-        border: none;
+        border: none !important;
         &:focus-visible {
           outline-color: Highlight;
         }
