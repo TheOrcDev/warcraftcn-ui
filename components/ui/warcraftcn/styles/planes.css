@@ -5,10 +5,6 @@
 @layer components.wc2-recipes {
   .wc2-frame[data-art="v2"] {
     --band: 7px;
-    --ul: none;
-    --ur: none;
-    --bl: none;
-    --br: none;
     --cap: 18px;
     --bleed: var(--wc2-bleed, 0px);
     --rim: 0.35;
@@ -85,6 +81,7 @@
       }
     }
     & > .wc2-glow {
+      inset: var(--wc2-glow-inset, 0);
       border-image:
         var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) / var(--cap)
         stretch;
@@ -102,10 +99,11 @@
       margin-top: -6px;
       background: var(--jewel) center / contain no-repeat;
     }
-    & > .wc2-orn {
+    &[data-recipe="keep"] > .wc2-orn {
       inset: calc(-1 * var(--bleed));
       background-image:
-        var(--ul, none), var(--ur, none), var(--bl, none), var(--br, none);
+        var(--wc2-keep-cap-ul, none), var(--wc2-keep-cap-ur, none),
+        var(--wc2-keep-cap-bl, none), var(--wc2-keep-cap-br, none);
       background-repeat: no-repeat;
       background-position:
         left top,
@@ -131,21 +129,23 @@
       }
     }
     &[data-recipe="crest"] {
-      --cap: 20px;
-      --joint: 18px;
-      --ul: var(--wc2-crest-cap-ul, none);
-      --ur: var(--wc2-crest-cap-ur, none);
-      --bl: var(--wc2-crest-cap-bl, none);
-      --br: var(--wc2-crest-cap-br, none);
+      min-block-size: 44px;
+      & > .wc2-orn {
+        inset-inline: calc(-1 * var(--wc2-bleed, 10px));
+        background-image:
+          var(--wc2-crest-shoulder-left, none),
+          var(--wc2-crest-shoulder-right, none);
+        background-repeat: no-repeat;
+        background-position:
+          left center,
+          right center;
+        background-size: var(--wc2-shoulder-w, 16px) 44px;
+      }
     }
     &[data-recipe="keep"] {
       --run: var(--wc2-keep-frame, none);
       --slice: var(--wc2-keep-frame-slice, 25%);
       --joint: var(--band);
-      --ul: var(--wc2-keep-cap-ul, none);
-      --ur: var(--wc2-keep-cap-ur, none);
-      --bl: var(--wc2-keep-cap-bl, none);
-      --br: var(--wc2-keep-cap-br, none);
       --tile: var(--wc2-stone-fill, none);
       min-block-size: calc(2 * var(--cap) + var(--orn-h, 48px));
       color: var(--wc2-body);
