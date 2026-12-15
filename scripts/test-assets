@@ -5,6 +5,7 @@
 # ///
 """Exercise the sample on existing art without changing the shipped image."""
 
+import csv
 import json
 from pathlib import Path
 from shutil import copytree
@@ -12,7 +13,8 @@ from subprocess import PIPE, run
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from assets.frames import audit_frame, export, matte, require, resize
+from assets.frames import audit_frame, audit_joins, export, matte, require, resize
+from assets.tiles import swatch as prepare_tile
 from PIL import Image
 
 recipe = Path("scripts/assets/sample.json")
@@ -65,6 +67,26 @@ with TemporaryDirectory() as tmp:
         require(frame.getpixel((0, 0))[3] == 0, "key survived")
         audit_frame(frame, spec["inset"])
         print(fmt, len(data), "bytes, repeat build identical")
+# Offset healing preserves untouched source pixels and softens both cuts.
+ramp = np.indices((96, 160)).sum(axis=0).astype("uint8")
+stock = Image.fromarray(ramp).convert("RGB")
+box = (16, 16, 144, 80)
+master, tile = prepare_tile(stock, box, (64, 32), "ff00ff", bleed=16)
+np.testing.assert_array_equal(np.asarray(master)[16:-16, 16:-16, 0], ramp[32:-32, 32:-32])
+require(tile.size == (64, 32) and tile.getchannel("A").getextrema() == (255, 255), "tile")
+for axis in (0, 1):
+    values = np.asarray(tile, dtype=float).swapaxes(0, axis)
+    require(abs(values[0] - values[-1]).max() < 15, "unhealed swatch cut")
+for key in ("ff00ff", "ffff00"):
+    dirty = stock.copy()
+    dirty.paste("#" + key, (8, 8, 9, 9))
+    try:
+        prepare_tile(dirty, box, (64, 32), key, bleed=16)
+    except ValueError as error:
+        require("key inside" in str(error), str(error))
+    else:
+        raise AssertionError("key inside bleed survived")
+
 try:
     export(frame, "PNG", 0)
 except ValueError as error:
@@ -113,6 +135,36 @@ for inset in [(0, 8), (8, 0), (-1, 8), (72, 24), (24, 160)]:
         require(str(error) == "invalid aperture", str(error))
     else:
         raise AssertionError(inset)
+
+
+
+# Check all eight joins. A four-pixel step in either painted edge must fail,
+# even if the opaque strip itself still passes its core and repeat checks.
+with Path("scripts/assets/batch1.csv").open() as f:
+    keep = next(r for r in csv.DictReader(f) if r["id"] == "keep" and r["race"] == "human")
+stock_frame = Image.open("components/ui/warcraftcn/assets/human/keep.webp").convert("RGBA")
+audit_joins(stock_frame, (48, 48), keep)
+try:
+    audit_joins(stock_frame, (48, 48), dict(keep, top="442 69 859 165"))
+except ValueError as error:
+    require("scale mismatch" in str(error), str(error))
+else:
+    raise AssertionError("squeezed strip accepted")
+for side in ("top", "bottom", "left", "right"):
+    for far in (False, True):
+        broken = np.array(stock_frame)
+        alpha = broken[:, :, 3]
+        if side in ("left", "right"):
+            alpha = alpha.T
+        if side in ("bottom", "right"):
+            alpha = alpha[::-1]
+        alpha[:48, -48 if far else 47] = np.roll(alpha[:48, -48 if far else 47], 4)
+        try:
+            audit_joins(Image.fromarray(broken), (48, 48), keep)
+        except ValueError as error:
+            require(f"{side} corner join" in str(error), str(error))
+        else:
+            raise AssertionError(f"{side} discontinuity accepted")
 
 
 def rejected(root, reason):

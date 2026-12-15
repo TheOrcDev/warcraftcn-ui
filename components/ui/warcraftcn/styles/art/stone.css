@@ -1,9 +1,10 @@
+@import "./human-stone.css";
+@import "./orc-stone.css";
+@import "./night-elf-stone.css";
+@import "./undead-stone.css";
 @layer components {
   .wc2-frame[data-tile="stone"] > .wc2-face {
     background-image: var(--wc2-art-stone, none);
     background-size: 80px 80px;
-  }
-  .wc2-frame[data-recipe][data-tile="stone"] {
-    --wc2-pending: initial;
   }
 }

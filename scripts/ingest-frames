@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
 # ///
-"""Ingest the private batch-1 keyed originals. All coordinates are source pixels."""
+"""Ingest the private batch-1 frames and swatches. All coordinates are source pixels."""
 
 import argparse
 import csv
@@ -13,7 +13,8 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-from assets.frames import assemble, audit_frame, export, require
+from assets.frames import assemble, audit_frame, audit_joins, export, require
+from assets.tiles import swatch
 from PIL import Image, features
 from scipy.ndimage import binary_dilation, binary_propagation
 
@@ -72,6 +73,13 @@ roles = {
     "panel": ("Surface", ["tabs", "accordion", "dropdown-menu", "toggle-group", "button-group",
                          "alert", "popover", "collapsible", "select", "table", "sheet"]),
     "tab": ("Action", ["tabs"]),
+    "keep": ("Surface", ["card", "dialog", "alert-dialog", "sheet"]),
+    "enamel": ("Base", ["button", "tabs", "select"]),
+    "stone": ("Base", ["card", "tabs", "badge", "skeleton", "dropdown-menu", "tooltip",
+                       "dialog", "slider", "toggle", "alert", "popover", "collapsible",
+                       "select", "table", "alert-dialog", "sheet"]),
+    "grain": ("Base", ["textarea", "input", "native-select"]),
+    "paper": ("Base", ["card", "accordion", "toast"]),
 }
 tables = Path(__file__).parent / "assets"
 with (tables / "budgets.csv").open() as f:
@@ -94,27 +102,41 @@ for row in rows:
     size = int(contract["width"]), int(contract["height"])
     inset = int(contract["y"]), int(contract["x"])
     with Image.open(master) as image:
-        require(image.size == (1344, 756) and image.format == "JPEG", str(master))
-        rgba, screen = matte(image.convert("RGB"), row["key"])
-    rgba.save(folder / (name + ".png"))
-    frame = assemble(rgba, size, inset, crops(row), robust=True)
-    if row["key"] == "ffff00":
-        # Lanczos can leave 1–2% transparency in otherwise solid olive paint.
-        frame.putalpha(frame.getchannel("A").point(lambda a: 255 if a >= 250 else a))
-    audit_frame(frame, inset)
-    encoded = export(frame, "WEBP", int(contract["kib"]))
+        require(image.format == "JPEG", str(master))
+        if any(inset):
+            require(image.size == (1344, 756), str(master))
+            working, screen = matte(image.convert("RGB"), row["key"])
+            job = dict(crops=crops(row), screen=screen, seed=.90, spill=.055, noise=.045)
+            result = assemble(working, size, inset, job["crops"], robust=True)
+            if row["key"] == "ffff00":
+                job.update(yellow_rim=3, yellow_glow_floor=175, yellow_opaque=250)
+                # Lanczos can leave 1–2% transparency in otherwise solid olive paint.
+                result.putalpha(result.getchannel("A").point(lambda a: 255 if a >= 250 else a))
+            audit_frame(result, inset)
+        else:
+            require(image.size == (1024, 1024), str(master))
+            bleed = {"enamel": 96, "stone": 56 if race != "orc" else 32}.get(name, 32)
+            job = dict(box=list(map(int, row["outer"].split())), bleed=bleed)
+            working, result = swatch(image, job["box"], size, row["key"], job["bleed"])
+    working.save(folder / (name + ".png"))
+    quality = 79 if (race, name) == ("night-elf", "stone") else 82
+    encoded = export(result, "WEBP", int(contract["kib"]), quality=quality)
     with Image.open(BytesIO(encoded)) as decoded:
-        audit_frame(decoded, inset)
+        if any(inset):
+            audit_frame(decoded, inset)
+            audit_joins(decoded, inset, row)
+        else:
+            mosaic = np.tile(np.asarray(decoded.convert("RGB")), (3, 3, 1))
+            Image.fromarray(mosaic).save(folder / f"{name}.mosaic.png")
     require(digest(encoded) == row["webp_sha256"], f"output drift: {race}/{output}")
     (folder / output).write_bytes(encoded)
     state, consumers = roles[name]
     receipt = dict(
-        version=1, recipe=row, crops=crops(row), screen=screen, contract=contract,
-        seed=.90, spill=.055, noise=.045, state=state, consumers=consumers,
-        yellow_rim=3, yellow_glow_floor=175, yellow_opaque=250,
+        version=2, recipe=row, **job, contract=contract,
+        state=state, consumers=consumers,
         model="gemini-nano-banana-3", source=record, prompt=prompt, webp=features.version("webp"),
-        pillow=Image.__version__, quality=82, bytes=len(encoded),
-        scripts={p.name: digest(p.read_bytes()) for p in (Path(__file__), tables / "frames.py")},
+        pillow=Image.__version__, quality=quality, bytes=len(encoded),
+        scripts={p.name: digest(p.read_bytes()) for p in (Path(__file__), tables / "frames.py", tables / "tiles.py")},
     )
     (folder / f"{name}.receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"{race}/{output} {len(encoded)} bytes")

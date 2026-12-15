@@ -15,7 +15,7 @@ from subprocess import run
 
 import cairosvg
 import numpy as np
-from assets.frames import audit_frame, require
+from assets.frames import audit_frame, audit_joins, require
 from PIL import Image
 
 library = Path("components/ui/warcraftcn")
@@ -85,6 +85,8 @@ def audit_export(path, image, contract):
             row = np.arange(len(alpha))[:, None]
             core = (row >= start + margin) & (row < end - margin)
             require((alpha[core] >= 245).all(), "translucent solid band")
+        if path in paintings:
+            audit_joins(image, (y, x), paintings[path])
     elif path.stem in tiles:
         require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
         seam(pixels)

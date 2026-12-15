@@ -70,3 +70,23 @@ must decode at alpha 245 or higher. It writes the full-size matte,
 private receipt and verified WebP per image. Keep the originals and job records
 out of git. After reviewing replacements, update both hashes and copy only
 the approved WebPs to the library. Rebuild the CSS with `scripts/index-art`.
+
+### Keep and repeat tiles
+
+The same command processes Keep and the opaque tiles. For tiles, `outer` is a
+2× source rectangle and the corner and strip fields are empty. Leave clean
+paint outside it on all four sides (96 source pixels for Enamel, 32 for Grain and Paper).
+The processor checks this margin for the recorded key, half-offsets each axis
+and blends overlapping paint from that swatch across the centre cut in linear
+light. It undoes the offset and wraps the filter margin before resizing once.
+
+Check the decoded 3×3 mosaics in the private work directory and the actual
+CSS repeats at both densities. Run `scripts/test-assets` to exercise the
+offset, unmodified centre pixels, opacity and both key colours.
+
+For Stone the 640×640 crop yields a 320×320 export at 80×80 CSS px.
+Use 56px of bleed except on the Orc planks, where 32px stays within the
+outer boards. The Orc repeat spans five 128px board intervals, with the
+wrap midway through a board. Human source coordinates 136 through 887
+including bleed exclude the bevel. Night Elf Stone uses WebP quality 79
+to meet the 14 KiB cap.
