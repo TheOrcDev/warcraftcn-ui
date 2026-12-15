@@ -5,6 +5,9 @@
   "bounds": {
     "density": [2, null],
     "sharpness": [0.9, null],
+    "ssim": [0.95, null],
+    "meanDelta": [null, 1.5],
+    "p95Delta": [null, 3],
     "rise": [null, 2],
     "fringe": [null, 0],
     "delta": [null, 10],

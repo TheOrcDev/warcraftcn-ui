@@ -1,6 +1,7 @@
 """Measurements on decoded straight-alpha sRGB, with RGB and alpha in [0,1]."""
 import numpy as np
 from scipy import ndimage as ndi
+from skimage.metrics import structural_similarity
 from skimage.color import deltaE_ciede2000, rgb2hsv, rgb2lab
 
 def luminance(rgb):
@@ -108,6 +109,13 @@ def highlights(pixels):
     return dict(bright=(rgb2lab(rgb)[..., 0][visible] > 92).sum()/max(1, visible.sum()),
                 clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
 
+def fill_retention(before, after):
+    """Compare the exact RGB input to WebP with the decoded tile at 2×."""
+    ref, decoded = (np.asarray(im.convert("RGB")) / 255 for im in (before, after))
+    delta = deltaE_ciede2000(rgb2lab(ref), rgb2lab(decoded))
+    return dict(ssim=float(structural_similarity(ref, decoded, channel_axis=-1, data_range=1)),
+                meanDelta=float(delta.mean()), p95Delta=float(np.percentile(delta, 95)))
+
 def sharpness(image):
     y = np.asarray(image.convert("L"), dtype=float)
     # WebP may replace RGB in fully transparent pixels. Zero them exactly
@@ -133,8 +141,14 @@ def white_plate(rgb):
     return dict(white=255*min(rgb[[0,-1]].min(),rgb[:,[0,-1]].min(),zone(rgb,.2,.2).min()),
                 tint=np.linalg.norm(rgb2lab(rgb)[...,1:],axis=-1).mean())
 
-def run_lighting(strip, name, dpr):
-    return {} if name.endswith(("-bottom", "-right")) else dict(lighting=bevels(strip, dpr))
+def run_lighting(lit, shaded, dpr):
+    # Vertical runs arrive transposed. Compare the same outer material
+    # across the pair, excluding the gold lip on the inside of either run.
+    def outer(strip):
+        rim = strip[:3*dpr]
+        paint = rim[rim[...,3] > .5, :3]
+        return rgb2lab(paint)[:,0].mean() if len(paint) else np.nan
+    return outer(lit) / max(outer(shaded[::-1]), 1e-8)
 
 def bevels(pixels, dpr):
     alpha = pixels[...,3] > .5

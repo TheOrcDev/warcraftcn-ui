@@ -1,0 +1,78 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Exercise the audit CLI with a temporary manifest and synthetic, lossless pixels."""
+import csv, hashlib, json
+from io import BytesIO
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+
+from PIL import Image
+from assets.metrics import sharpness
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    public = root / "public/art/v2/human"
+    public.mkdir(parents=True)
+    (root / "scripts/assets").mkdir(parents=True)
+
+    def part(name, kind, color, vertical=False):
+        fill = kind == "fill"
+        img = Image.new("RGBA", (64, 64), color)
+        if kind == "frame":
+            img.paste("#444444", (16,48,48,64))
+            img.paste("#444444", (48,16,64,48))
+            img.paste((0,0,0,0), (16,16,48,48))
+        master = root / "private/human" / name
+        master.mkdir(parents=True)
+        img.save(master / "master.png")
+        files = []
+        for d in (1, 2):
+            stream = BytesIO()
+            img.resize((32*d, 32*d), Image.Resampling.NEAREST).save(stream, "WEBP", lossless=True)
+            data = stream.getvalue()
+            sha = hashlib.sha256(data).hexdigest()
+            (public / f"{name}@{d}x.{sha[:10]}.webp").write_bytes(data)
+            files.append(dict(dpr=d, sha256=sha, kib=10))
+        if fill:
+            files[1].update(quality=92, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+        return dict(race="human", id=name, kind=kind, size="[32,32]", master="[64,64]",
+                    inset="[8,8]", key="#ff00ff", plate="interior" if fill else "#ff00ff",
+                    vertical=json.dumps(vertical), hard="false", variance=sharpness(img),
+                    files=json.dumps(files), **{"class":"control"})
+
+    def audit(rows, error=None, public_only=False):
+        path = root / ("scripts/assets/parts-v2.csv" if public_only else "parts-v2.csv")
+        with path.open("w") as stream:
+            writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+        cmd = [Path("scripts/audit-parts").resolve(), "--policy", Path("scripts/assets/gate.json").resolve()]
+        if not public_only:
+            cmd.extend(["--stage", root])
+        result = run(cmd, cwd=root, capture_output=True, text=True)
+        assert result.returncode == 0 if not error else result.returncode and error in result.stderr, result
+        return result.stdout
+
+    pairs = [part("keep-h-bottom", "run", "#444444"), part("keep-h-top", "run", "#888888"),
+             part("keep-v-right", "run", "#444444", True), part("keep-v-left", "run", "#888888", True)]
+    frame = part("keep-frame", "frame", "#888888")
+    fill = part("stone-fill", "fill", "#222222")
+    for mode in (False, True):
+        log = audit([frame, fill, *pairs], public_only=mode)
+        for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
+            assert f'{tag} {{"lighting":' in log
+    audit(pairs[1:], "incomplete run pair")
+    audit(pairs + pairs[:1], "duplicate run")
+    files = json.loads(fill["files"])
+    files[1]["quality"] = 84
+    audit([dict(fill, files=json.dumps(files))], "wrong fill quality")
+    files[1]["quality"] = 92
+    files[1]["retention"]["ssim"] = .94
+    bad = [dict(fill, files=json.dumps(files))]
+    audit(bad, "stale fill")
+    audit(bad, "ssim", public_only=True)
+    print("Private and public audit regressions passed")

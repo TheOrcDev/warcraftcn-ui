@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
 # ///
 """Ingest a private JSON array of v2 parts into a private staging directory."""
 import argparse
@@ -15,6 +15,7 @@ from pathlib import Path
 from subprocess import check_output
 
 from assets.frames import require
+from assets.metrics import fill_retention
 from assets.parts import master, scaled, wrap_axes
 import numpy as np
 from PIL import Image
@@ -28,7 +29,7 @@ scripts_dir = Path(__file__).resolve().parent
 require(not stage.resolve().is_relative_to(scripts_dir.parent), "stage outside repository")
 encoder = check_output(["cwebp", "-version"], text=True).strip()
 quality = dict(frame=88, run=88, cap=90, ornament=90, jewel=90, rhythm=90,
-               plaque=88, divider=88, fill=84, face=84, glow=80, shade=80)
+               plaque=88, divider=88, fill=92, face=84, glow=80, shade=80)
 
 
 def digest(path):
@@ -66,7 +67,7 @@ for job in json.loads(args.jobs.read_text()):
     fields = "race component class kind id size inset anchor bleed key vertical hard outline".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
-    row.update(files=[], master=list(image.size), crop=job["crops"].get("part", {}).get("box"))
+    row.update(files=[], variance=None, master=list(image.size), crop=job["crops"].get("part", {}).get("box"))
     if kind in {"face","fill"}:
         row["plate"] = "interior"
     if "inset" in job:
@@ -79,7 +80,7 @@ for job in json.loads(args.jobs.read_text()):
         caps.update(frame=(6,14), run=(6,14), cap=(1.5,3))
     for dpr in (1, 2):
         result = scaled(image, tuple(n*dpr for n in job["size"]), wrap_axes(job))
-        if dpr == 2:
+        if dpr == 2 and kind != "fill":
             # Four-neighbour Laplacian on straight RGB luma before encoding.
             y = np.asarray(result.convert("L"), dtype=float)
             row["variance"] = float((4*y[1:-1,1:-1] - y[:-2,1:-1] - y[2:,1:-1]
@@ -93,6 +94,9 @@ for job in json.loads(args.jobs.read_text()):
         if dpr == 1:
             proof(Image.open(path).convert("RGBA"), private, "1x")
         row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1]))
+        if dpr == 2 and kind == "fill":
+            with Image.open(path) as decoded:
+                row["files"][-1].update(quality=quality[kind], retention=fill_retention(result, decoded))
     sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
     row["sources"] = sorted(set(sources.values()))
     row["stock"] = {name:[r-l, b-t] for name, spec in job["crops"].items()
