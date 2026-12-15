@@ -94,7 +94,16 @@ async function verifyStagedPaintings() {
   const header = rows.shift().split(",");
   const staged = new Map();
   const races = ["human", "orc", "night-elf", "undead"];
-  const ids = ["key", "well", "panel", "tab", "keep", "enamel", "grain"];
+  const ids = [
+    "key",
+    "well",
+    "panel",
+    "tab",
+    "keep",
+    "enamel",
+    "grain",
+    "stone",
+  ];
   for (const line of rows) {
     // All batch map fields are unquoted numbers, identifiers or space-separated coordinates.
     const fields = line.split(",");
