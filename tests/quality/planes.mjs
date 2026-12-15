@@ -61,7 +61,7 @@ async function checkPlank(page, dpr) {
     button{box-sizing:border-box;--wc2-key-face-rest:url(data:image/png;base64,${tile.toString("base64")})}
     .plank{${plank}}
     .plank button::before{border-image-outset:6px}
-    section{display:flex;flex-wrap:nowrap;gap:8px;width:380px}
+    section{display:flex;flex-wrap:nowrap;gap:16px;width:380px}
     article{width:200px} article button{width:100%}
     </style>
     <main>${button("Forge")}<section>${button("Forge").repeat(3)}</section>
@@ -76,14 +76,18 @@ async function checkPlank(page, dpr) {
       (await first.boundingBox()).width,
       mode === "human" ? 116 : 166
     );
-    assert.equal(await row.evaluate((el) => el.scrollWidth), 380);
-    const widths = await row
-      .locator("button")
-      .evaluateAll((items) => items.map((b) => b.offsetWidth));
-    assert.deepEqual(
-      widths,
-      mode === "human" ? [116, 116, 116] : [121, 121, 121]
-    );
+    // Demo spacing, minimum spike clearance, then a constrained consumer row.
+    for (const gap of [16, 12, 8]) {
+      await row.evaluate((el, px) => {
+        el.style.gap = `${px}px`;
+      }, gap);
+      assert.equal(await row.evaluate((el) => el.scrollWidth), 380);
+      const widths = await row
+        .locator("button")
+        .evaluateAll((items) => items.map((b) => b.offsetWidth));
+      const width = mode === "human" ? 116 : Math.round((380 - 2 * gap) / 3);
+      assert.deepEqual(widths, [width, width, width]);
+    }
   }
   // Inspect the paint behind a wrapped label, including the native-width crop.
   await page.addStyleTag({ content: "article .wc2-label {visibility:hidden}" });

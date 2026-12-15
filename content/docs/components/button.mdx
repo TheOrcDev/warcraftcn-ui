@@ -34,6 +34,16 @@ With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcr
 
 Set `data-wc2-race` on a parent to switch a group. The closest kit wins and Human is the fallback. Use `data-wc2-theme="light"` or `"dark"` for the focus outline. Key frames are installed. “Art pending” marks the missing Enamel face, Crest frame and command sprites, including Spark.
 
+Leave at least 12 CSS pixels between adjacent Orc Buttons. Each v2 frame can extend 6 pixels beyond its box. Use `gap-4` (16 pixels by default) for a visible break between spikes and `flex-wrap` so narrow rows can wrap.
+
+```tsx
+<div className="flex flex-wrap gap-4" data-wc2-race="orc">
+  <Button>Train</Button>
+  <Button>Build</Button>
+  <Button>Scout</Button>
+</div>
+```
+
 ## Composition
 
 <Button asChild disabled><a href="#commands">Locked orders</a></Button>
