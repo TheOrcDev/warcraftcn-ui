@@ -86,8 +86,8 @@
     }
     & > .wc2-glow {
       border-image:
-        var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) fill /
-        var(--cap) stretch;
+        var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) / var(--cap)
+        stretch;
       mix-blend-mode: plus-lighter;
       opacity: var(--rim);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -205,6 +205,10 @@
 
 @layer components {
   .wc2-frame[data-art="v2"] {
+    &[aria-invalid="true"] {
+      --rim: 0.8;
+      --wc2-key-glow: var(--wc2-warning-glow, none);
+    }
     &:focus-visible,
     &:has(> :focus-visible) {
       outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
@@ -224,12 +228,14 @@
         [aria-selected="true"],
         [aria-checked="true"],
         [data-feedback="selected"],
+        [data-feedback="armed"],
+        [data-state="armed"],
         [data-state="active"],
         [data-state="checked"],
         [data-state="on"]
       ) {
       --rim: 1;
-      --face: var(--wc2-key-face-selected, var(--wc2-key-face-rest, none));
+      --belly: 0.6;
       --jewel: var(--wc2-jewel-lit, none);
       color: var(--wc2-active);
     }
@@ -256,6 +262,10 @@
       --face: var(--wc2-key-face-disabled, none);
       --jewel: var(--wc2-jewel-rest, none);
       color: var(--wc2-muted);
+      &::before,
+      & > .wc2-orn {
+        opacity: 0.6;
+      }
       & > :is(.wc2-face, .wc2-label) {
         translate: none;
       }

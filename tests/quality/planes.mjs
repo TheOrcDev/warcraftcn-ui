@@ -16,34 +16,24 @@ const images = new Map();
 for (const dpr of [1, 2]) {
   const size = 80 * dpr;
   const band = 20 * dpr;
-  // A real corner crop repeated across the band, with a precise transparent hole.
-  const tile = await sharp(paint)
-    .extract({ left: 0, top: 0, width: 48, height: 48 })
-    .resize(band, band)
+  // Keep paint with a precise transparent aperture for counting lost pixels.
+  const pixels = await sharp(paint)
+    .extract({ left: 0, top: 0, width: 160, height: 160 })
+    .resize(size, size)
     .removeAlpha()
-    .png()
+    .ensureAlpha()
+    .raw()
     .toBuffer();
-  const hole = await sharp({
-    create: {
-      width: 2 * band,
-      height: 2 * band,
-      channels: 3,
-      background: "white",
-    },
-  })
-    .png()
-    .toBuffer();
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      pixels[(y * size + x) * 4 + 3] =
+        Math.min(x, y, size - 1 - x, size - 1 - y) < band ? 255 : 0;
+    }
+  }
+  const raw = { width: size, height: size, channels: 4 };
   images.set(
     `frame${dpr}`,
-    await sharp({
-      create: { width: size, height: size, channels: 4, background: "black" },
-    })
-      .composite([
-        { input: tile, tile: true },
-        { input: hole, blend: "dest-out" },
-      ])
-      .webp({ lossless: true })
-      .toBuffer()
+    await sharp(pixels, { raw }).webp({ lossless: true }).toBuffer()
   );
 }
 async function check(engine, dpr) {
