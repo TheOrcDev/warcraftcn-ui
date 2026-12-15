@@ -126,9 +126,15 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.14)
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       create-next-app:
         specifier: 16.5.1
         version: 16.5.1
+      playwright-core:
+        specifier: 1.61.1
+        version: 1.61.1
       postcss:
         specifier: ^8.5.8
         version: 8.5.8
@@ -1846,6 +1852,10 @@ packages:
   astring@1.9.0:
     resolution: {integrity: sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg==}
     hasBin: true
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -5056,6 +5066,8 @@ snapshots:
       tslib: 2.8.1
 
   astring@1.9.0: {}
+
+  axe-core@4.14.1: {}
 
   bail@2.0.2: {}
 
