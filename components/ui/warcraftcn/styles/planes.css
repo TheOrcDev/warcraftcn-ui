@@ -181,8 +181,8 @@
       --piece: var(--wc2-rhythm-w, 24px);
       --offset: calc(-1 * var(--wc2-rhythm-offset, 0px));
       --ends: var(--wc2-cap-w, var(--cap));
-      --pair: var(--wc2-rhythm-min, calc(2 * var(--piece) + 4px));
-      --fit: min(var(--piece), round(down, 100%, var(--pair)));
+      --wc2-rhythm-pair: calc(2 * var(--piece) + var(--wc2-rhythm-gap, 4px));
+      --fit: min(var(--piece), round(down, 100%, var(--wc2-rhythm-pair)));
       inset: var(--offset) var(--ends) auto;
       height: var(--wc2-rhythm-h, 24px);
       background:
