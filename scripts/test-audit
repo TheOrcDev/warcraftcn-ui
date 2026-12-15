@@ -79,6 +79,20 @@ with TemporaryDirectory() as tmp:
     bad = [dict(fill, files=json.dumps(files))]
     audit(bad, "stale fill")
     audit(bad, "ssim", public_only=True)
+    face = part("key-face-rest", "face", "#222222")
+    face.update(plate="interior", crop="[1,1,63,63]", outline="[0,0,64,64]", variance="null")
+    files = json.loads(face["files"])
+    for f in files:
+        f.update(quality=86, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+    face.update(files=json.dumps(files))
+    log = audit([face])
+    assert log.count('"ssim"') == 2 and '"sharpness"' not in log
+    for i, key, value in [(0, "ssim", .94), (1, "meanDelta", 1.51), (1, "p95Delta", 3.01)]:
+        files = json.loads(face["files"])
+        files[i]["retention"][key] = value
+        bad = [dict(face, files=json.dumps(files))]
+        audit(bad, "stale face")
+        audit(bad, key, public_only=True)
     files = json.loads(frame["files"])
     files[0]["quality"] = 95
     audit([dict(frame, files=json.dumps(files))], "wrong frame quality", public_only=True)

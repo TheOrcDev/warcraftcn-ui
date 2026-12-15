@@ -13,6 +13,7 @@
     "glow": 80,
     "shade": 80
   },
+  "perceptualDpr": { "face": [1, 2], "fill": [2] },
   "decodedGradientCap": 2.0,
   "radius": 8,
   "rim": 0.25,

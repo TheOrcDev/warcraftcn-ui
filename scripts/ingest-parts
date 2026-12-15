@@ -28,7 +28,8 @@ root, stage = args.jobs.parent, args.stage
 scripts_dir = Path(__file__).resolve().parent
 require(not stage.resolve().is_relative_to(scripts_dir.parent), "stage outside repository")
 encoder = check_output(["cwebp", "-version"], text=True).strip()
-quality = json.loads((scripts_dir / "assets/gate.json").read_text())["quality"]
+policy = json.loads((scripts_dir / "assets/gate.json").read_text())
+quality = policy["quality"]
 
 
 def digest(path):
@@ -79,7 +80,7 @@ for job in json.loads(args.jobs.read_text()):
         caps.update(frame=(6,14), run=(6,14), cap=(1.5,3))
     for dpr in (1, 2):
         result = export_part(image, job, dpr)
-        if dpr == 2 and kind != "fill":
+        if dpr == 2 and kind not in {"face","fill","glow","shade"}:
             # Four-neighbour Laplacian on straight RGB luma before encoding.
             y = np.asarray(result.convert("L"), dtype=float)
             row["variance"] = float((4*y[1:-1,1:-1] - y[:-2,1:-1] - y[2:,1:-1]
@@ -94,7 +95,7 @@ for job in json.loads(args.jobs.read_text()):
             proof(Image.open(path).convert("RGBA"), private, "1x")
         row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1],
                                  quality=quality[kind], preSeams=pre_seams(result, job, dpr)))
-        if dpr == 2 and kind == "fill":
+        if dpr in policy["perceptualDpr"].get(kind, []):
             with Image.open(path) as decoded:
                 row["files"][-1]["retention"] = fill_retention(result, decoded)
     sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}

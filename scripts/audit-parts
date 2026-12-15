@@ -83,7 +83,8 @@ def measure(row, file):
            "vertical":json.loads(row["vertical"])}
     bands = m.strips(pixels, job, dpr)
     measured = None
-    if args.stage and (bands or (dpr == 2 and kind not in {"glow","shade"})):
+    perceptual = dpr in policy["perceptualDpr"].get(kind, [])
+    if args.stage and (bands or perceptual or (dpr == 2 and not plate)):
         from assets.parts import export_part
         master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
         require(list(master.size) == json.loads(row["master"]), label)
@@ -97,20 +98,19 @@ def measure(row, file):
     elif dpr == 2:
         native = json.loads(row["master"])
         values["density"] = min(n/s for n,s in zip(native, size))
-        if kind == "fill":
-            recorded = file["retention"]
-            require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
-            if args.stage:
-                measured = m.fill_retention(preencode, img)
-                require(all(np.isclose(measured[k], recorded[k]) for k in measured), "stale fill")
-                values.update(measured)
-            else:
-                values.update(recorded)
-        else:
-            reference = float(row["variance"])
-            if args.stage:
-                require(np.isclose(reference, m.sharpness(preencode)), "stale master")
-            values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
+    if perceptual:
+        recorded = file["retention"]
+        require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
+        if args.stage:
+            measured = m.fill_retention(preencode, img)
+            require(all(np.isclose(measured[k], recorded[k]) for k in measured), f"stale {kind} {label}")
+            recorded = measured
+        values.update(recorded)
+    elif not plate and dpr == 2:
+        reference = float(row["variance"])
+        if args.stage:
+            require(np.isclose(reference, m.sharpness(preencode)), "stale master")
+        values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
     if not plate:
         values.update(m.halo(pixels, row["key"], dpr=dpr, **policy["halo"]))
         if dpr != 2 or not json.loads(row["hard"]):

@@ -145,7 +145,7 @@ def highlights(pixels):
                 clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
 
 def fill_retention(before, after):
-    """Compare the exact RGB input to WebP with the decoded tile at 2×."""
+    """Compare the exact RGB input to WebP with the decoded tile or face."""
     ref, decoded = (np.asarray(im.convert("RGB")) / 255 for im in (before, after))
     delta = deltaE_ciede2000(rgb2lab(ref), rgb2lab(decoded))
     return dict(ssim=float(structural_similarity(ref, decoded, channel_axis=-1, data_range=1)),

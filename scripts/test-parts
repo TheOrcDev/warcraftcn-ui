@@ -175,7 +175,7 @@ with TemporaryDirectory() as tmp:
             expected = dict(fill=95, face=86, frame=88, run=88, divider=88, plaque=88,
                             cap=90, ornament=90, jewel=90, rhythm=90, glow=80, shade=80)
             assert file["quality"] == expected[row["kind"]]
-            if row["kind"] == "fill" and dpr == 2:
+            if row["kind"] == "face" or (row["kind"] == "fill" and dpr == 2):
                 assert set(file["retention"]) == {"ssim","meanDelta","p95Delta"}
             if row["kind"] == "face":
                 assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]
