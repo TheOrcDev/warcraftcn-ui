@@ -46,6 +46,7 @@ def location(row, file):
 def render(rows, races, local=False):
     totals, library = Counter(), Counter()
     groups = defaultdict(lambda: defaultdict(list))
+    slices = defaultdict(lambda: defaultdict(dict))
     seen = set()
     for row in rows:
         slug, race, name = row["component"], row["race"], row["id"]
@@ -78,12 +79,22 @@ def render(rows, races, local=False):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
             # Percent slices on image-set lose edges at 2x in Firefox and WebKit.
-            base.append(f'{var}:{urls[0]};{var}-slice:{row["slice"]};')
+            base.append(f"{var}:{urls[0]};")
+            slices[slug][var][race] = row["slice"]
             groups[slug][race, 2].append(f"{var}:{urls[1]};")
         else:
-            base.append(f"{var}:image-set({urls[0]} 1x,{urls[1]} 2x);")
+            base.append(f"{var}:image-set({urls[0]},{urls[1]} 2x);")
     for slug, group in groups.items():
         chunks = []
+        common = []
+        for var, values in slices[slug].items():
+            if len(set(values.values())) == 1:
+                common.append(f"{var}-slice:{next(iter(values.values()))};")
+            else:
+                for race, value in values.items():
+                    group[race, 1].append(f"{var}-slice:{value};")
+        if common:
+            chunks.append(":where(.wc2,[data-wc2-race]){" + "".join(common) + "}")
         for density in (1, 2):
             css = "".join(f'{selector}{{{"".join(group[race, density])}}}'
                           for race, selector in races.items() if (race, density) in group)
