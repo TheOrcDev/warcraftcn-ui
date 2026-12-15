@@ -1,6 +1,6 @@
 # Warcraftcn Art Pipeline v2
 
-**Status:** draft for review · 15 December 2026 · branch `art-v2/spec` off `rebuild/next` 044e215
+**Status:** draft for review · 15 December 2026 · branch `art-v2/spec` · rules current as of `rebuild/next` `8449e13`
 **Companion:** `docs/art-v2/art-bible.md` sets the look (size classes, light, motifs, style blocks). This document covers the diagnosis, parts, generation, processing, delivery, CSS layering, the quality gate and the pilot.
 **Evidence:** `docs/art-v2/art-v2-review.html` shows the screenshots and the probe.
 **Research:** `docs/research/wc3-art2-research.md` (Neon) reached the same failure list independently (its §5). Its claims were checked against the reference textures, and the corrections are in art bible §7.
@@ -278,9 +278,9 @@ Rules:
 - **Hover and selection.** Keep the rest face. Fade its painted belly glow (`.wc2-face::after`, black plate, `plus-lighter`) from zero to 12% on hover. Selected, active and armed states use 28% belly glow, 100% rim glow, the lit jewel and a white label. Check the composited label contrast at both densities.
 - **Crispness:** caps and ornaments render at integer CSS sizes equal to encoded size ÷ DPR, at integer offsets. Never transform the frame, caps or ornaments. Press moves only `.wc2-face` and `.wc2-label` (1.5 px).
 - **Bleed:** components with overhanging ornaments declare `--wc2-bleed`. Docs examples reserve it as margin, and the component never clips it (`overflow: visible`).
-- **States:** CSS swaps `--wc2-fill` to the painted state face, sets glow opacity per the art bible §3.5 table, and swaps the jewel sprite. `filter` is allowed only for Disabled, and only if the rubric passes it against a painted disabled variant.
+- **States:** CSS swaps `--face` to `--wc2-key-face-{pressed,disabled}`, sets glow opacity per the art bible §3.5 table, and swaps the jewel sprite. `filter` is allowed only for Disabled, and only if the rubric passes it against a painted disabled variant.
 - **Forced colours and fallback:** `.wc2-face`, `.wc2-glow` and `.wc2-orn` hidden, `border-image: none`, system border, as in the current recipe layer.
-- **Shared contract:** this replaces the single `::before` frame and `.wc2-face` in `styles/recipes.css`. Lane B owns the change. Components keep their APIs.
+- v2 hosts opt in with `data-art="v2"` in `styles/planes.css`; the legacy `recipes.css` rules stay unchanged and never match a v2 host.
 
 ## 7. Quality gate
 
@@ -475,14 +475,14 @@ The Orc P09 gate accepted c3 as the material anchor. Its short outward spikes an
 
 ### 8.5 Pilot exit
 
-- Each kit passes §7, reviewed by the model that didn't integrate it (Neon runs the art gate).
+- Each kit passes §7. The model that didn't integrate the kit runs the art gate.
 - The gate's evidence sheet renders Button and Card at 360, 768 and 1440 widths, DPR 1 and 2, in every state, beside the concept.
 - Measured bytes are recorded against §5.2, and the caps are frozen or revised after Human.
 - The other three races start as soon as Human passes, with no owner wait. OrcDev gets the links once all four kits pass.
 
 ## 9. Changes to existing tools and contracts
 
-Decided on 15 December 2026: Human first, remote hashed URLs as the default with a local data-URL variant, per-race budgets, and native 1K only. Astra builds the pipeline from this section. Neon runs the art quality gate (§7).
+Decided on 15 December 2026: Human first, remote hashed URLs as the default with a local data-URL variant, per-race budgets, and native 1K only. Astra builds the pipeline from this section. The model that didn't integrate the kit runs the art gate (§7).
 
 ### 9.1 Tools (`scripts/` and `styles/`, lane B)
 
@@ -492,11 +492,11 @@ Decided on 15 December 2026: Human first, remote hashed URLs as the default with
 | New: plate processing | Black plates (glows) go to opaque RGB, used with `plus-lighter`. White plates (shades) go to opaque RGB normalised so the outside reads exactly 255, used with `multiply`. Neither is matted |
 | `scripts/assets/tiles.py` | Add the low-frequency flatten step, 512 px tiles at 2× (256 CSS), and text-zone metrics (mean, p5–p95 spread, RMS contrast) |
 | `scripts/assets/budgets.csv`, `face-insets.csv`, `batch1.csv` | Replace with one v2 part manifest (`scripts/assets/parts-v2.csv`): race, part, class, kind, slice %, anchor, bleed, CSS size, plate, source hash, 1× and 2× output hashes and caps (§5.2). Keep the batch-1 files until batch-1 assets are retired |
-| `scripts/ingest-frames` | Read the v2 manifest. Write hashed outputs to `public/art/v2/<race>/<part>@<dpr>x.<sha256-10>.webp`. Never overwrite or delete an existing hash |
+| `scripts/ingest-parts` | Read the v2 manifest. Write hashed outputs to `public/art/v2/<race>/<part>@<dpr>x.<sha256-10>.webp`. Never overwrite or delete an existing hash |
 | `scripts/index-art` | From the same manifest, emit **remote** CSS (absolute `image-set()` URLs in race-scoped custom properties, origin per deployment) and **local** CSS (the same rules with base64 data URLs for both DPRs) |
 | `scripts/check-assets` | Allow exactly the canonical origin pattern `https://<deployment-origin>/art/v2/…` in remote CSS and reject every other remote URL. In local CSS, decode every data URL and check its hash against the manifest. Add the §7.1 numeric checks and the §5.2 per-file and per-component caps |
 | Registry (`registry/items/<slug>.json`, generator) | Each slug gets two flavours: `@warcraftcn/<slug>` (remote, default) and `@warcraftcn/local/<slug>` (data URLs). Same TSX and same recipe CSS. Only the art CSS differs |
-| `styles/recipes.css` | Adopt the §6 structure: `.wc2-face` (fill and face, `::before` shade, `::after` belly glow), `.wc2-glow`, `.wc2-rhythm`, `.wc2-orn`, fallback colours, `--wc2-bleed`. Keep the state hooks, focus and forced-colours rules. **Legacy recipes stay isolated:** the v2 structure is opt-in per host (`data-art="v2"`) in its own stylesheet. The batch-1 `.wc2-frame[data-recipe]` rules and art CSS stay unchanged until each component moves to v2, and neither set of selectors matches the other's hosts |
+| `styles/planes.css` | Adopt the §6 structure: `.wc2-face` (fill and face, `::before` shade, `::after` belly glow), `.wc2-glow`, `.wc2-rhythm`, `.wc2-orn`, fallback colours, `--wc2-bleed`. Keep the state hooks, focus and forced-colours rules. **Legacy recipes stay isolated:** the v2 structure is opt-in per host (`data-art="v2"`) in its own stylesheet. The batch-1 `.wc2-frame[data-recipe]` rules and art CSS stay unchanged until each component moves to v2, and neither set of selectors matches the other's hosts |
 | Vercel config | `Cache-Control: public, max-age=31536000, immutable` for `/art/v2/*`. No analytics or middleware on that path. No Cloudflare |
 | Consumer CI | Remote mode allows only the art origin (tested against local `next start`). Local mode blocks every external request. Preview installs use local mode, because protected previews block cross-site images |
 
@@ -507,7 +507,7 @@ The plan lives on `phase0/plan`, not on `rebuild/next`, so this branch doesn't e
 | Plan section | Current text | Replace with |
 | --- | --- | --- |
 | Art direction → Production manifest | "**148 shipped image files** = 4 races × (12 assembled frames + 4 tiles + 12 sprites or atlases + 8 cursor PNGs) + 4 site files." and the ID table's pixel sizes, insets and caps | "Art v2 ships layered parts at 1× and 2× per race, listed in `scripts/assets/parts-v2.csv` and specified in `docs/art-v2/pipeline-v2.md` §2 and §5.2. The file count and caps are frozen after the Human pilot. The ID table below is superseded for every recipe that has a v2 part list." |
-| From JPEG to exact parts, step 2 | "Frame a few large isolated elbows, directional straight stock, one oversized stud or one uninterrupted material swatch per request. Use a uniform saturated magenta key…" | "Native 1K only, no upscales. One part family per image (`pipeline-v2.md` §3.2). Magenta key for hard-edged parts (yellow for Night Elf), pure black for glows and pure white for shadows (§3.4). Never bake light into a keyed part." |
+| From JPEG to exact parts, step 2 | "Frame a few large isolated elbows, directional straight stock, one oversized stud or one uninterrupted material swatch per request. Use a uniform saturated magenta key…" | "Native 1K only, no upscales. One part family per image (`pipeline-v2.md` §3.2). Magenta key for hard-edged parts (hot rose `#FF0080` for Night Elf, green `#00FF00` for Undead jewels), pure black for glows and pure white for shadows (§3.4). Never bake light into a keyed part." |
 | From JPEG to exact parts, step 5 | "Sample even longitudinal strips of painted stock, without rivets or unique marks. Match cross-sections at corner joins…" | "Periodise real painted runs (no median or 1 px profiles). Corner caps and ornaments are separate overlays that cover the joints. Recurring hardware is a rhythm piece laid with `space` (`pipeline-v2.md` §4.2 and §6)." |
 | From JPEG to exact parts, step 6 | "Use 4× source insets, unitless border-image slices…" | "Downsample 4× masters once to 1× and 2× files. Percentage slices serve both through `image-set()` (`pipeline-v2.md` §4.3)." |
 | Registry → Transport (step 3) | "Encode bytes as MIME-correct base64 data URLs in one versioned CSS resource per asset… Reject network CSS, external fonts and remote images." | "Default flavour: CSS references hashed, immutable remote images at `/art/v2/` on the deployment origin (Q6). Local flavour `@warcraftcn/local/<slug>`: the same CSS with base64 data URLs and the decoded-hash check. Reject network CSS, external fonts and every remote image outside the canonical art path." |

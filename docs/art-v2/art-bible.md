@@ -1,6 +1,6 @@
 # Warcraftcn Art Bible v2
 
-**Status:** draft for review · 15 December 2026 · branch `art-v2/spec` off `rebuild/next` 044e215
+**Status:** draft for review · 15 December 2026 · branch `art-v2/spec` · rules current as of `rebuild/next` `8449e13`
 **Replaces:** the per-race `STYLE-v1.md` blocks in `warcraftcn-art/phase1-batch1/<race>/` and the "Style bible" paragraph of `docs/rebuild-plan.md` wherever they conflict.
 **Companion:** `docs/art-v2/pipeline-v2.md` covers parts, generation, processing, delivery, CSS layering, the quality gate and the pilot.
 **Research:** builds on `docs/research/wc3-ui-research.md` and the Neon asset-level study `docs/research/wc3-art2-research.md` (folded in. §7 lists what was adopted and what was not).
@@ -49,7 +49,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 - **One light direction for everything:** the key light comes from the upper left (about 135° screen angle). Upper and left outer faces carry the highlight. Lower and right faces carry the crevice shadow. Brief every part with this light, including fills, which take a soft upper-left falloff and never a centre hotspot.
 - **Light temperature per race:** Human has a cool steel-blue key with a subtle warm burnt-orange tint (`#9E350C`, 10–18%) in the lowest crevices, painted as pigment, never as emitted light. Orc has a warm key with a warm umber tint in its crevices. Night Elf has a cool moonlit key. Undead has a pale key with cold shadows. All emitted light (ember, fel, teal, violet) lives only in the black glow plates, never in keyed paint. Highlights lean warm and shadows lean cool (indigo, olive-bronze, purple-umber), never neutral grey.
 - **Planes, back to front:** (1) recessed fill, (2) painted inner shade cast by the frame onto the fill, (3) **contact AO trench**, a 1–3 CSS px near-black line (L* 8–15, measured at `#202020` in the reference) between the inner lip and the band, (4) inner lip, a thin bright line around the opening in the race's own material (Human gold, Orc dark iron, Night Elf moon-silver, Undead olive-bronze or bone), (5) the frame band, (6) silhouette overhang, corner caps and ornaments, (7) glow and state overlays, (8) text. Planes 3–5 are painted into the runs and caps. Every Surface, Panel or Hero part shows planes 1 to 6. Controls show 1, 3, 4, 5 and 7, plus jewels from 6.
-- **Value tiers:** metal and gem highlights at 80–95% luminance, the structural material at 25–55%, and the recessed fill dark and calm: mean luminance ≤ 18%, and a 5th–95th percentile spread ≤ 10 points in the text zone. The game's own fills measure 3–13% mean with a 5–6 point spread. Batch 1 collapsed all three tiers into the middle.
+- **Value tiers:** metal and gem highlights at 80–95% luminance, the structural material at 25–55%, and the recessed fill dark and calm: text-zone mean L\* ≤ 32 and p5–p95 L\* spread ≤ 12 (pipeline §7.1). The game's own fills measure 3–13% mean with a 5–6 point spread. Batch 1 collapsed all three tiers into the middle.
 - **Matte and specular discipline:** stone, timber, bark, bone, leather, cloth and parchment are dry matte. Sharp specular glints belong only to thin metal fillets, chamfered steel edges, rivet domes, jewels and enamel faces.
 - **Contact AO:** every overlapping piece (rivet, fillet, leaf, stud, lashing, bone) sits in a tight 1–3 px near-black occlusion pocket. Without it, ornaments look like stickers.
 - **Wear law:** exposed outer edges polish brighter and cleaner. Sheltered crevices collect grime, soot, moss or verdigris. Never the reverse.
@@ -60,7 +60,7 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 ### 3.3 Detail density and texture scale
 
 - **Density:** each 32 × 32 CSS px of frame band holds one or two readable features (a joint, a chip, a strap, a grain line). Never zero, which reads as a stripe. Never more than four, which reads as noise.
-- **Fills:** one tile is at least 256 × 256 CSS px for Surface and Hero fills and 128 × 128 for Panel and Control faces. The tile's central 70% is the text zone. Its RMS luminance contrast is at most 0.10, and no feature there contrasts more than 12% with its surroundings. Character (cracks, moss, grain) sits outside the text zone or is very low contrast.
+- **Fills:** one tile is at least 256 × 256 CSS px for Surface and Hero fills and 128 × 128 for Panel only. Control faces are 3-slice plates (Human 110 × 32 CSS px). The tile's central 70% is the text zone. Its RMS luminance contrast is at most 0.10, and no feature there contrasts more than 12% with its surroundings. Character (cracks, moss, grain) sits outside the text zone or is very low contrast.
 - **Wood grain, stone courses and bark furrows follow the run direction** (along the beam). Fills don't share the frame's grain direction. The Orc fill is hide or charred board, not a wallpaper of horizontal planks.
 - **Material scale follows the band:** ashlar blocks are 2.2–3× as long as the band is thick. Rivets are 30–40% of the band width. A timber plank shows 3–5 bold fibres across its width, never a noisy photo grain. Miniature bricks and giant blurry grain both fail.
 - **Chunky over intricate:** fine "filigree soup" turns to grey static at UI size. Every bevel edge must still read at 50% downscale of the 1× file.
@@ -81,11 +81,11 @@ Smallest readable motif means the smallest feature that must stay visible at 1×
 | Hover (fine pointer) | 70% | Lit | Rest face, unchanged, plus the painted **belly glow** (a soft elliptical cloud of race light over the face centre) fading in to 12% |
 | Pressed | 55% | Lit | Pressed face (painted 35–45% darker, top-left cushion turned into a sunken trench), label and face down 1.5 px, frame fixed |
 | Selected, active or armed | 100% (plus Spark when armed) | Fully lit | Use the rest face with the belly glow at 28%, the rim glow at 100%, the lit jewel and a white label. A painted selected face is added only if the gate finds this composition too weak |
-| Disabled | Off | Unlit, cold | Disabled face, flat charcoal. Small controls (Checkbox, Radio, tick) turn their trim to pewter `#8C9096`. Buttons and Tabs dim their trim. The pilot decides whether they go fully pewter |
+| Disabled | Off | Unlit, cold | Disabled face, flat charcoal. Small controls (Checkbox, Radio, tick) turn their trim to pewter `#8C9096`. Buttons and Tabs dim their trim and caps to 60% opacity, with no pewter |
 | Invalid (fields) | Race warning rim at 80% (§4 per race) | n/a | Rest |
 | Focus-visible | Unchanged. The system 2 px focus outline sits above all art | — | — |
 
-Each glow is painted once per race on pure black: the rim glow as a 9-slice ring, the belly glow as one stretched sprite. CSS sets only their opacity and the `plus-lighter` blend. As in the game, hover adds light on top of the unchanged face rather than swapping the face texture.
+Each glow is painted once per race on pure black: the rim glow as a 9-slice ring, the belly glow as one sprite centred on the face at the face height, keeping its aspect (`auto 100%`). CSS sets only their opacity and the `plus-lighter` blend. As in the game, hover adds light on top of the unchanged face rather than swapping the face texture.
 
 ## 4. Race kits
 
@@ -361,7 +361,7 @@ Source: `docs/research/wc3-art2-research.md` (Neon, 15 December 2026). It indepe
 | Hover is a separate additive glow sprite in the race hue | `states-buttons-*`, column 2: an elliptical glow on black (blue, red, green, violet) | **Confirmed** → §3.5 belly glow |
 | Pressed darkens the face | Column 3 | **Confirmed** (darker face, trim unchanged) |
 | Disabled turns gold trim to pewter | Column 4 and `states-controls-4races` | **Partly.** The checkbox frame and tick turn silver-grey, and so do some console button trims. The EscMenu button sets keep gold trim around a grey face. → §3.5: trim cools toward pewter on small controls. Buttons dim their trim. The pilot decides. |
-| Recessed interior at 5–16% luminance with 12–18% variation | Luminance stats on `bg-escmenu-*` (256×256) | **Darker and calmer than claimed.** Means: Human 3.2%, Orc 4.8%, Night Elf 13.4%, Undead 4.4%. The 5th–95th percentile spread is only 5–6 points. → The quality gate uses mean ≤ 18% (the concept fills are lighter) and a p5–p95 spread ≤ 10 points in the text zone. |
+| Recessed interior at 5–16% luminance with 12–18% variation | Luminance stats on `bg-escmenu-*` (256×256) | **Darker and calmer than claimed.** Means: Human 3.2%, Orc 4.8%, Night Elf 13.4%, Undead 4.4%. The 5th–95th percentile spread is only 5–6 points. → The quality gate uses text-zone mean L\* ≤ 32 and p5–p95 L\* spread ≤ 12 (pipeline §7.1). |
 | Buttons: dark jewel-tone faces inside one shared gold chamfered trim | `states-buttons-*` | **Confirmed.** In the game, race identity on these buttons is mostly face hue. v2 goes further on purpose (full per-race frames), as OrcDev decided. |
 
 **Not adopted, with reasons:**
