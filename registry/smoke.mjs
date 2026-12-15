@@ -12,9 +12,10 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
+import { registration, verifyArt } from "./rebuild.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "wc-consumer-"));
 const seed = join(temp, "seed");
@@ -106,6 +107,7 @@ async function verifyStagedFrames() {
   }
   const hashes = new Set();
   for (const id of ids) {
+    ingested.add(id);
     const css = readFileSync(join(directory, `${id}.css`), "utf8");
     const imports = Array.from(
       css.matchAll(/@import "\.\/([^"]+)";/g),
@@ -144,6 +146,55 @@ async function verifyStagedFrames() {
     `Verified ${staged.size} staged frame hashes and CSS payloads\n`
   );
   return staged;
+}
+
+const rebuilt = new Map();
+const ingested = new Set();
+
+// Frozen v1 asset ownership. Shared assets stay required until the last consumer moves.
+function retired(file) {
+  if (file === "textarea-bg.png") {
+    return rebuilt.has("textarea") && rebuilt.has("dropdown-menu");
+  }
+  if (file.startsWith("svg/")) {
+    return rebuilt.has("accordion");
+  }
+  if (file.startsWith("cursors/")) {
+    return rebuilt.has("cursor");
+  }
+  return [...rebuilt.keys()].some(
+    (slug) => file.startsWith(`${slug}-`) || file.startsWith(`${slug}/`)
+  );
+}
+
+function verifyGraph(slug) {
+  const graph = new Set([slug]);
+  for (const id of graph) {
+    const entry = json(join(temp, "r", `${id}.json`));
+    for (const dep of entry.registryDependencies ?? []) {
+      graph.add(basename(dep, ".json"));
+    }
+    for (const { path } of entry.files) {
+      const installed = join(app, path);
+      assert(existsSync(installed), installed);
+      // Source art (including each embedded WebP) was verified against batch1.csv.
+      if (path.startsWith(`${root}/styles/art/`)) {
+        assert.equal(
+          sha(readFileSync(installed)),
+          sha(readFileSync(path)),
+          path
+        );
+      }
+    }
+  }
+  for (const [component, art] of rebuilt) {
+    if (!graph.has(component)) {
+      continue;
+    }
+    for (const id of art) {
+      verifyArt(graph, id, root, ingested);
+    }
+  }
 }
 
 async function verifyImages() {
@@ -190,11 +241,15 @@ async function install(names, all = false) {
     readFileSync(join(app, "components/ui/button.tsx"), "utf8")
   );
   const images = await verifyImages();
-  if (["button", "tabs", "toast"].includes(names[0])) {
+  if (
+    !rebuilt.has(names[0]) &&
+    ["button", "tabs", "toast"].includes(names[0])
+  ) {
     assert(images.size > 0);
   }
   for (const name of names) {
     assert(existsSync(join(app, root, `${name}.tsx`)), name);
+    verifyGraph(name);
   }
   if (names.includes("pagination")) {
     assert(existsSync(join(app, root, "button.tsx")));
@@ -216,10 +271,16 @@ try {
       assert.equal(new URL(dep).origin, origin);
     }
   }
+  for (const { name } of items) {
+    const entry = registration(name);
+    if (entry.rebuilt) {
+      rebuilt.set(name, entry.art);
+    }
+  }
   const names = items.map(({ name }) => name);
   const staged = await verifyStagedFrames();
   for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
-    if (staged.has(file.replaceAll("\\", "/"))) {
+    if (staged.has(file) || retired(file)) {
       continue;
     }
     if (/\.(webp|svg|cur|png)$/.test(file)) {

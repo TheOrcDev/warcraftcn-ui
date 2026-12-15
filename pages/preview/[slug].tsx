@@ -2,6 +2,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
+import { samples } from "@/.source/rebuild";
 import {
   Accordion,
   AccordionContent,
@@ -337,6 +338,7 @@ export function getStaticProps({ params }: { params: Params }) {
 const races: Faction[] = ["default", "human", "orc", "elf", "undead"];
 export default function Preview({ slug }: Params) {
   const { query, isReady } = useRouter();
+  const Override = samples[slug]?.LegacyPreview;
   const dark = query.theme === "dark";
   const [appliedDark, setAppliedDark] = useState<boolean>();
   useEffect(() => {
@@ -362,7 +364,7 @@ export default function Preview({ slug }: Params) {
           className="mx-auto flex w-full max-w-4xl flex-wrap content-center items-center justify-center gap-4 p-4"
           key={faction}
         >
-          {fixtures(faction)[slug]}
+          {Override ? <Override faction={faction} /> : fixtures(faction)[slug]}
         </div>
       </main>
     </>

@@ -2,9 +2,17 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
+import ts from "typescript";
 import {
+  generateSamples,
+  registration,
+  verifyArt,
+} from "../../registry/rebuild.mjs";
+import {
+  affected,
   manifestPath,
   readManifest,
   resolveArchive,
@@ -24,6 +32,7 @@ function sandbox(t) {
     fs.rmSync(dir, { recursive: true, force: true });
   });
   fs.cpSync("tests/visual", join(dir, "tests/visual"), { recursive: true });
+  fs.rmSync(join(dir, "tests/visual/pins"), { recursive: true, force: true });
   process.chdir(dir);
   return dir;
 }
@@ -32,12 +41,15 @@ test("Verify downloads, repair corrupt cache entries and reject bad responses", 
   sandbox(t);
   const bytes = Buffer.from("fixture");
   const entry = { sha256: hash("sha256", bytes), size: bytes.length };
-  const manifest = { tag: "test-v1", components: { button: entry } };
+  const manifest = {
+    tag: "visual-baselines-v1",
+    components: { button: entry },
+  };
   const load = () => resolveArchive(manifest, "button");
   const request = t.mock.method(globalThis, "fetch", (url) => {
     assert.equal(
       url,
-      `https://github.com/TheOrcDev/warcraftcn-ui/releases/download/test-v1/${entry.sha256}.tar.zst`
+      `https://github.com/TheOrcDev/warcraftcn-ui/releases/download/visual-baselines-v1/${entry.sha256}.tar.zst`
     );
     return new Response(bytes);
   });
@@ -67,13 +79,13 @@ test("Dry run checks every release asset page and lists only missing uploads", (
   const tabs = store(Buffer.from("new"));
   fs.writeFileSync(
     manifestPath,
-    JSON.stringify({ tag: "test-v1", components: { button, tabs } })
+    JSON.stringify({ tag: "visual-baselines-v1", components: { button, tabs } })
   );
   fs.writeFileSync(
     "gh",
     `#!/bin/sh
 case "$*" in
-  "api repos/TheOrcDev/warcraftcn-ui/releases/tags/test-v1 --jq .id") echo 42 ;;
+  "api repos/TheOrcDev/warcraftcn-ui/releases/tags/visual-baselines-v1 --jq .id") echo 42 ;;
   "api --paginate --slurp repos/TheOrcDev/warcraftcn-ui/releases/42/assets?per_page=100")
     echo '[[],[{"name":"${button.sha256}.tar.zst","digest":"sha256:${button.sha256}"}]]' ;;
   *) exit 1 ;;
@@ -87,7 +99,7 @@ esac
   });
   assert.equal(
     result,
-    `Already present: ${button.sha256}.tar.zst\nDry run: test-v1/${tabs.sha256}.tar.zst\n`
+    `Already present: ${button.sha256}.tar.zst\nDry run: visual-baselines-v1/${tabs.sha256}.tar.zst\n`
   );
 });
 
@@ -95,7 +107,7 @@ test("Every update spelling isolates hard links and exact component directories"
   const dir = sandbox(t);
   fs.writeFileSync(
     manifestPath,
-    JSON.stringify({ tag: "test-v1", components: {} })
+    JSON.stringify({ tag: "visual-baselines-v1", components: {} })
   );
   fs.mkdirSync("components/ui/warcraftcn", { recursive: true });
   for (const slug of ["button", "button-group"]) {
@@ -133,9 +145,10 @@ test "$(cat button-rest/b.cur)" = button
     "--update-snapshots",
     "--update-snapshots=changed",
   ]) {
+    fs.rmSync("tests/visual/pins", { recursive: true, force: true });
     fs.writeFileSync(
       manifestPath,
-      JSON.stringify({ tag: "test-v1", components: original })
+      JSON.stringify({ tag: "visual-baselines-v1", components: original })
     );
     execFileSync("sh", ["tests/visual/check.sh", flag], {
       env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, VALUE: flag },
@@ -144,4 +157,58 @@ test "$(cat button-rest/b.cur)" = button
     assert.notDeepEqual(updated.button, original.button);
     assert.deepEqual(updated["button-group"], original["button-group"]);
   }
+});
+
+test("A dummy lane registers both previews and pending art with only its own files", (t) => {
+  const dir = sandbox(t);
+  fs.mkdirSync("registry/items", { recursive: true });
+  fs.mkdirSync("components/rebuild-samples", { recursive: true });
+  fs.writeFileSync(
+    "registry/items/dummy.json",
+    JSON.stringify({ rebuilt: true, art: ["keep"] })
+  );
+  const sample = "components/rebuild-samples/dummy";
+  fs.writeFileSync(
+    `${sample}.tsx`,
+    'export default () => "sample"; export const LegacyPreview = () => "legacy";'
+  );
+  generateSamples();
+  for (const file of [`${sample}.tsx`, ".source/rebuild.ts"]) {
+    fs.writeFileSync(
+      `${file.split(".ts")[0]}.js`,
+      ts.transpile(fs.readFileSync(file, "utf8"), {
+        module: ts.ModuleKind.CommonJS,
+      })
+    );
+  }
+  const { samples } = createRequire(import.meta.url)(
+    join(dir, ".source/rebuild.js")
+  );
+  assert.equal(samples.dummy.default(), "sample");
+  assert.equal(samples.dummy.LegacyPreview(), "legacy");
+  assert.equal(samples.absent, undefined);
+  const { rebuilt, art } = registration("dummy");
+  assert.equal(rebuilt, true);
+  fs.mkdirSync("styles/art", { recursive: true });
+  fs.writeFileSync(
+    "styles/art/keep.css",
+    ".wc2-frame { --wc2-pending: initial; }"
+  );
+  const graph = new Set([
+    "style-art-keep",
+    "style-art-unknown",
+    "style-art-key",
+  ]);
+  const ingested = new Set(["key"]);
+  verifyArt(graph, art[0], ".", ingested);
+  assert.throws(() => verifyArt(graph, "unknown", ".", ingested));
+  assert.throws(() => verifyArt(graph, "key", ".", ingested));
+  fs.writeFileSync("styles/art/human-keep.css", "");
+  assert.throws(() => verifyArt(graph, "keep", ".", ingested));
+});
+
+test("Button updates include registry and docs consumers", () => {
+  const slugs = affected("button");
+  assert(slugs.includes("pagination") && slugs.includes("toast"));
+  assert(!slugs.includes("textarea"));
 });

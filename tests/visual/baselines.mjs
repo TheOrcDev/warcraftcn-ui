@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { hash, randomUUID } from "node:crypto";
 import fs from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 export const repo = "TheOrcDev/warcraftcn-ui";
 export const manifestPath = "tests/visual/manifest.json";
@@ -11,7 +11,12 @@ const digestPattern = /^[a-f0-9]{64}$/;
 
 export function readManifest() {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  if (typeof manifest.tag !== "string" || !slugPattern.test(manifest.tag)) {
+  for (const path of fs.globSync("tests/visual/pins/*.json")) {
+    manifest.components[basename(path, ".json")] = JSON.parse(
+      fs.readFileSync(path, "utf8")
+    );
+  }
+  if (manifest.tag !== "visual-baselines-v1") {
     throw new Error("Invalid release tag");
   }
   for (const [slug, entry] of Object.entries(manifest.components)) {
@@ -74,7 +79,40 @@ export async function resolveArchive(manifest, slug) {
   return path;
 }
 
-if (import.meta.main) {
+// Include reverse registry dependencies and components used in docs examples.
+export function affected(slug) {
+  const { items } = JSON.parse(fs.readFileSync("registry.json", "utf8"));
+  if (!items.some(({ name }) => name === slug)) {
+    throw new Error(`Unknown component: ${slug}`);
+  }
+  const result = new Set([slug]);
+  for (const dep of result) {
+    for (const { name, registryDependencies } of items) {
+      const docs = fs.readFileSync(
+        `content/docs/components/${name}.mdx`,
+        "utf8"
+      );
+      if (
+        registryDependencies.some((url) => basename(url, ".json") === dep) ||
+        docs.includes(`/warcraftcn/${dep}"`) ||
+        docs.includes(`/warcraftcn/${dep}'`)
+      ) {
+        result.add(name);
+      }
+    }
+  }
+  return [...result];
+}
+
+if (import.meta.main && process.argv[2]) {
+  const slugs = affected(process.argv[2]);
+  process.stdout.write(`Checking ${slugs.join(", ")}\n`);
+  const args = ["tests/visual/check.sh", "--grep", ` (?:${slugs.join("|")}) `];
+  if (process.argv[3] === "--update") {
+    args.push("--update-snapshots=changed");
+  }
+  execFileSync("sh", args, { stdio: "inherit" });
+} else if (import.meta.main) {
   const manifest = readManifest();
   for (const slug of Object.keys(manifest.components)) {
     const archive = await resolveArchive(manifest, slug);
