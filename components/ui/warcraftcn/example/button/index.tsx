@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, PassiveCommand } from "@/components/ui/warcraftcn/button";
 
-export function ButtonExample() {
+export function ButtonExample({ showLink = true }: { showLink?: boolean }) {
   const [armed, setArmed] = useState(false);
   const [orders, setOrders] = useState(0);
   return (
@@ -17,9 +17,11 @@ export function ButtonExample() {
       >
         <Button type="submit">Campaign</Button>
         <Button disabled>Locked</Button>
-        <Button asChild className="px-2">
-          <a href="#commands">Commands</a>
-        </Button>
+        {showLink && (
+          <Button asChild className="px-2">
+            <a href="#commands">Commands</a>
+          </Button>
+        )}
         <output>Orders sent · {orders}</output>
       </form>
       <div className="flex flex-wrap items-center gap-4">
