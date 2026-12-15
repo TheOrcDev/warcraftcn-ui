@@ -61,10 +61,13 @@ function commandRecipe(unavailable: boolean, armed: boolean) {
 
 function buttonPaint(art?: "v2", faction?: Faction, command?: boolean) {
   const race = faction === "default" ? undefined : faction;
-  if (art && !command && V2_RACES.has(race ?? "human")) {
-    return { "data-art": "v2", "data-class": "control", "data-wc2-race": race };
-  }
-  return { "data-tile": command ? undefined : "enamel", "data-wc2-race": race };
+  const v2 = art && !command && V2_RACES.has(race ?? "human");
+  return {
+    "data-tile": command ? undefined : "enamel",
+    "data-art": v2 ? art : undefined,
+    "data-class": v2 ? "control" : undefined,
+    "data-wc2-race": race,
+  };
 }
 
 function Button({

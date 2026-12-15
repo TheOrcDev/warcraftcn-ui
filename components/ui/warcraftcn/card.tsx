@@ -30,7 +30,7 @@ function Card({
       data-recipe="keep"
       data-rule="surface"
       data-slot="card"
-      data-tile={art ? undefined : tile}
+      data-tile={tile}
       data-wc2-race={race}
       {...props}
     >

@@ -169,6 +169,9 @@ def export_part(image, job, dpr):
         return scaled(image, size, wrap_axes(job))
 
     x, y = job["inset"]
+    if kind == "face":
+        from .metrics import face_inset
+        face_inset(job["inset"])
     if kind in {"glow", "face"}:
         y = 0  # Keep the registered vertical profile. Only the centre repeats.
     require(0 < 2*x < w and 0 <= 2*y < h and (y > 0) == (kind == "frame"), "bad inset")

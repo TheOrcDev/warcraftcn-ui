@@ -3,13 +3,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { Button } from "@/components/ui/warcraftcn/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardTitle,
-} from "@/components/ui/warcraftcn/card";
-import styles from "./human.module.css";
+import { Card, CardTitle } from "@/components/ui/warcraftcn/card";
 
 // Preview deployments serve their own hashes before the production CDN has them.
 export function getStaticProps() {
@@ -57,40 +51,57 @@ function Commands() {
 function Keep() {
   const [guards, setGuards] = useState(2);
   const [tracking, setTracking] = useState(false);
+  const train = () => setGuards(guards + 1);
+  const dismiss = () => setGuards(guards - 1);
+  const track = () => setTracking(!tracking);
   const quest = tracking
     ? "Tracking the North Pass"
     : "Track the North Pass quest";
   return (
     <section
       aria-label="Keep cards"
-      className={`${styles.cards} mx-auto grid max-w-[580px] gap-x-10 gap-y-15 min-[960px]:max-w-none min-[960px]:grid-cols-2`}
+      className="mx-auto grid max-w-[580px] gap-x-10 gap-y-15 min-[960px]:max-w-none min-[960px]:grid-cols-2"
     >
       {(["stone", "paper"] as const).map((tile) => {
         const paper = tile === "paper";
         return (
-          <Card art="v2" key={tile} tile={tile}>
-            <h2 className="wc2-plaque">{paper ? "Quest Log" : "Barracks"}</h2>
-            <CardTitle>{paper ? "The North Pass" : "Town Guard"}</CardTitle>
-            <CardContent>
+          <Card
+            art="v2"
+            className="px-[clamp(36px,4vw,60px)] pt-15 pb-12"
+            key={tile}
+            tile={tile}
+          >
+            <h2 className="wc2-plaque absolute inset-x-0 -top-2.5 mx-auto w-[min(250px,74%)] text-center text-(--wc2-label) [font:1.2rem/40px_var(--wc2-command)]">
+              {paper ? "Quest Log" : "Barracks"}
+            </h2>
+            <CardTitle
+              className="pl-12 text-[1.85rem] leading-[44px]"
+              style={{
+                background: paper
+                  ? "var(--wc2-orn-clasp) left center / 39px 40px no-repeat"
+                  : "var(--wc2-orn-shield) left center / 32px 40px no-repeat",
+              }}
+            >
+              {paper ? "The North Pass" : "Town Guard"}
+            </CardTitle>
+            <p>
               {paper
                 ? "The watchfires have gone dark. Send the guard to the pass and light the beacons before nightfall."
                 : "Train a company of six guards to hold the northern gate until the caravans return."}
-            </CardContent>
+            </p>
             <div aria-hidden="true" className="wc2-divider" />
             <p
               aria-live="polite"
               className="flex items-center justify-between gap-2 font-medium"
             >
               <span>{paper ? "Muster the guard" : "Guards on duty"}</span>
-              <strong className={styles.count}>{guards} / 6</strong>
+              <strong className="text-(--wc2-card-heading) [font:1.25rem_var(--wc2-command)]">
+                {guards} / 6
+              </strong>
             </p>
-            <CardFooter className="mt-auto justify-center gap-6 pt-3">
+            <footer className="mt-auto flex flex-wrap justify-center gap-6 pt-3">
               {!paper && (
-                <Button
-                  {...button}
-                  disabled={!guards}
-                  onClick={() => setGuards(guards - 1)}
-                >
+                <Button {...button} disabled={!guards} onClick={dismiss}>
                   Dismiss
                 </Button>
               )}
@@ -98,16 +109,12 @@ function Keep() {
                 {...button}
                 aria-pressed={paper ? tracking : undefined}
                 disabled={!paper && guards === 6}
-                onClick={
-                  paper
-                    ? () => setTracking(!tracking)
-                    : () => setGuards(guards + 1)
-                }
+                onClick={paper ? track : train}
                 variant="frame"
               >
                 {paper ? quest : "Train guard"}
               </Button>
-            </CardFooter>
+            </footer>
           </Card>
         );
       })}
@@ -120,18 +127,18 @@ export default function HumanPilot({ paint }: { paint: string }) {
   if (race === "orc" || race === "night-elf" || race === "undead") {
     return (
       <>
-        <Button {...button} faction={race}>
-          Train
-        </Button>
-        <Card art="v2" data-wc2-race={race}>
-          Keep
-        </Card>
+        <Button {...button} aria-label="Train" faction={race} />
+        <Card art="v2" data-wc2-race={race} />
+        <div data-wc2-race={race}>
+          <Button {...button}>Train</Button>
+          <Card art="v2">Keep</Card>
+        </div>
       </>
     );
   }
   return (
     <main
-      className={`${styles.pilot} scheme-dark min-h-screen bg-[#0b1018] text-(--wc2-body)`}
+      className="scheme-dark min-h-screen bg-[#0b1018] px-[max(20px,(100%-1120px)/2)] py-[clamp(32px,6vh,80px)] text-(--wc2-body) [font-family:var(--wc2-prose)]"
       data-wc2-race="human"
       data-wc2-theme="dark"
     >
@@ -140,9 +147,7 @@ export default function HumanPilot({ paint }: { paint: string }) {
         <meta content="noindex" name="robots" />
       </Head>
       <style>{paint}</style>
-      <header
-        className={`${styles.title} flex items-center justify-center gap-6 text-center text-[#efd096]`}
-      >
+      <header className="flex items-center justify-center gap-6 text-center text-[#efd096] [font:700_clamp(26px,4vw,42px)/1.2_var(--wc2-display)] [&>div]:w-[min(17vw,184px)]">
         <div aria-hidden="true" className="wc2-divider hidden sm:block" />
         <h1>Human Kingdom</h1>
         <div aria-hidden="true" className="wc2-divider hidden sm:block" />

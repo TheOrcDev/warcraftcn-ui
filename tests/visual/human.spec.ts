@@ -47,15 +47,19 @@ test("Human pilot art and proportions", async ({ page }) => {
 
 test("Orc v2 requests keep legacy paint", async ({ page }) => {
   await page.goto("/preview/human?race=orc");
-  const orcs = page.locator(".wc2[data-wc2-race=orc]");
-  await expect(orcs).toHaveCount(2);
-  await expect(orcs.first()).toHaveAttribute("data-tile", "enamel");
-  await expect(orcs.last()).toHaveAttribute("data-tile", "stone");
-  for (const el of await orcs.all()) {
-    await expect(el).not.toHaveAttribute("data-art", "v2");
-    const image = await el.evaluate(
-      (e) => getComputedStyle(e, "::before").borderImageSource
-    );
-    expect(image).toContain("data:image/webp");
-  }
+  const orcs = page.locator(
+    ".wc2[data-wc2-race=orc], [data-wc2-race=orc] > .wc2"
+  );
+  await expect(orcs).toHaveCount(4);
+  await expect(page.locator(".wc2[data-wc2-race][data-art]")).toHaveCount(0);
+  const paint = await orcs.evaluateAll((els) =>
+    els.map((e) => [
+      getComputedStyle(e, "::before").borderImageSource,
+      getComputedStyle(e.querySelector(".wc2-face") ?? e).backgroundImage,
+    ])
+  );
+  expect(paint.slice(2)).toEqual(paint.slice(0, 2));
+  expect(paint.flat().every((image) => image.includes("data:image/webp"))).toBe(
+    true
+  );
 });

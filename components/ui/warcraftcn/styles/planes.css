@@ -3,7 +3,9 @@
 /* Pilot hosts opt in with data-art="v2". Use data-class independently of sm/lg.
    All decorative children are empty, aria-hidden siblings before the label. */
 @layer components.wc2-recipes {
-  .wc2-frame[data-art="v2"] {
+  .wc2-frame[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
     --band: 7px;
     --cap: 18px;
     --bleed: var(--wc2-bleed, 0px);
@@ -74,6 +76,7 @@
       z-index: -3;
     }
     &[data-class="control"] > .wc2-face {
+      background: none;
       /* The vertical slice sets native scale at both densities. */
       border-image:
         var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px repeat
@@ -230,7 +233,9 @@
 }
 
 @layer components {
-  .wc2-frame[data-art="v2"] {
+  .wc2-frame[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
     &[aria-invalid="true"] {
       --rim: 0.8;
       --wc2-key-glow: var(--wc2-warning-glow, none);

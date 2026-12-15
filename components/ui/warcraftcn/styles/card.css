@@ -22,7 +22,10 @@
     --wc2-card-stone: transparent;
   }
 
-  .wc2-card.wc2-frame[data-recipe="keep"]:where(:not([data-art="v2"])) {
+  .wc2-card.wc2-frame[data-recipe="keep"]:where(
+      :not([data-art="v2"]),
+      [data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race])
+    ) {
     --wc2-card-scrim: var(--wc2-card-stone, rgb(0 0 0 / 40%));
     --wc2-card-space: 16px;
     --wc2-card-surface: var(--wc2-deep);
@@ -102,7 +105,9 @@
 }
 
 @layer components {
-  .wc2-frame.wc2-card[data-art="v2"] {
+  .wc2-frame.wc2-card[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
     --wc2-bleed: 3px;
     --wc2-card-heading: var(--wc2-label);
     display: flex;

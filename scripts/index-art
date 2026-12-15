@@ -3,6 +3,8 @@
 from assets.delivery import inventory, render
 import base64
 import csv
+import re
+import json
 import sys
 from pathlib import Path
 from subprocess import run
@@ -63,6 +65,20 @@ with Path("scripts/assets/budgets.csv").open() as table:
 outputs[styles / "art.css"] = "\n".join(index)
 parts = inventory()
 v2 = styles / "v2"
+# Update both opt-ins and their legacy inverses from one list. The registry
+# ships Button and Card independently, so each needs its own generated set.
+V2_RACES = ["human"]
+allowed = ", ".join(f'[data-wc2-race="{r}"]' for r in V2_RACES)
+unsupported = f'[data-wc2-race]:not({allowed}) :not([data-wc2-race])'
+for name in ("button", "card"):
+    path = library / f"{name}.tsx"
+    outputs[path] = re.sub(r"const V2_RACES = new Set\(.*?\);",
+                           f"const V2_RACES = new Set({json.dumps(V2_RACES)});", path.read_text(), flags=re.S)
+for name in ("planes", "recipes", "button", "card"):
+    path = styles / f"{name}.css"
+    # Positive gates and legacy inverses use the same unsupported scope.
+    outputs[path] = re.sub(r'\[data-wc2-race\]:not\([^)]+\)\s+:not\(\[data-wc2-race\]\)',
+                           unsupported, path.read_text())
 races["human"] = ':where(.wc2:not([data-wc2-race], [data-wc2-race] *), [data-wc2-race="human"])'
 for slug, source in render(parts, races):
     outputs[v2 / f"{slug}.css"] = source
