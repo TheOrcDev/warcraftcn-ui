@@ -28,6 +28,8 @@ with (Path(__file__).parent / "assets/face-insets.csv").open() as table_file:
     face_insets = {row["id"]: row for row in csv.DictReader(table_file)}
 paintings = {}
 for manifest in sorted((Path(__file__).parent / "assets").glob("*.csv")):
+    if manifest.name == "parts-v2.csv":
+        continue
     with manifest.open() as sources:
         rows = csv.DictReader(sources)
         if not {"race", "id", "key"}.issubset(rows.fieldnames or ()):

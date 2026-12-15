@@ -45,6 +45,7 @@ def location(row, file):
 
 def render(rows, races, local=False):
     totals, library = Counter(), Counter()
+    races = {k:v.replace('"', "").replace(", ", ",") for k,v in races.items()}
     groups = defaultdict(lambda: defaultdict(list))
     slices = defaultdict(lambda: defaultdict(dict))
     seen = set()
@@ -83,12 +84,15 @@ def render(rows, races, local=False):
             slices[slug][var][race] = row["slice"]
             groups[slug][race, 2].append(f"{var}:{urls[1]};")
         else:
-            base.append(f"{var}:image-set({urls[0]},{urls[1]} 2x);")
+            # Tailwind parses the second density as a path without the space after the comma.
+            base.append(f"{var}:image-set({urls[0]} 1x, {urls[1]} 2x);")
     for slug, group in groups.items():
         chunks = []
         common = []
         for var, values in slices[slug].items():
             if len(set(values.values())) == 1:
+                if next(iter(values.values())) == "25% 25%" and var in {"--wc2-key-frame", "--wc2-key-face-rest", "--wc2-key-glow", "--wc2-keep-shade", "--wc2-keep-frame"}:
+                    continue
                 common.append(f"{var}-slice:{next(iter(values.values()))};")
             else:
                 for race, value in values.items():

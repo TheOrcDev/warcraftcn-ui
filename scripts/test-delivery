@@ -43,7 +43,7 @@ with TemporaryDirectory() as tmp:
         except ValueError:
             continue
         raise AssertionError(json.dumps(bad))
-    path.write_bytes(data + b"bad")
+    path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     try:
         list(render([row], races))
     except ValueError:
