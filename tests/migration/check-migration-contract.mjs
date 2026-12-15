@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { artURL } from "../../registry/art.mjs";
 import {
   BASELINE_COMMIT,
   BASELINE_SHORT_SHA,
@@ -445,6 +446,9 @@ function checkWc2StyleFile(relFile, fullPath, legacySets, errors) {
   );
 
   for (const entry of inspected.remoteUrls) {
+    if (relFile.startsWith("v2/") && artURL.test(entry.url)) {
+      continue;
+    }
     errors.push(
       `[network ban] ${relFile} ${entry.location} contains forbidden remote URL "${entry.url}"`
     );

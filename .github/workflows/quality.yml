@@ -66,6 +66,8 @@ jobs:
       - if: steps.preview_check.outputs.has_preview == 'true'
         run: pnpm exec playwright-core install --with-deps chromium
       - if: steps.preview_check.outputs.has_preview == 'true'
+        run: node tests/quality/art-transport.mjs
+      - if: steps.preview_check.outputs.has_preview == 'true'
         run: pnpm build
       - if: steps.preview_check.outputs.has_preview == 'true'
         shell: bash
