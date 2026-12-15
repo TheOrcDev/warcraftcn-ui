@@ -53,7 +53,7 @@ async function check(engine, dpr) {
     await page.setContent(`<style>${css}
       .wc2-frame {box-sizing:border-box;width:349px;height:171px;--wc2-fallback:#f0f;--wc2-hover:0s;--wc2-keep-frame:url("https://paint.test/frame1")} @media(min-resolution:1.5dppx){.wc2-frame{--wc2-keep-frame:url("https://paint.test/frame2")}}
       </style><div class="wc2-frame" data-art="v2" data-recipe="keep" data-class="surface"><span class="wc2-face" aria-hidden="true"></span><span class="wc2-rhythm" aria-hidden="true"></span></div>
-      <button class="wc2-frame" data-art="v2" data-class="control" data-recipe="key" data-rule="action"><span class="wc2-glow" aria-hidden="true"></span><span class="wc2-label">Train</span></button>`);
+      <button class="wc2-frame" data-art="v2" data-class="control" data-recipe="key" data-rule="action"><span class="wc2-face" aria-hidden="true"></span><span class="wc2-glow" aria-hidden="true"></span><span class="wc2-label">Train</span></button>`);
     const host = page.locator("div");
     if (process.env.PROBE_IMAGE_SET) {
       await host.evaluate((el) =>
@@ -135,12 +135,15 @@ async function check(engine, dpr) {
       );
     }
     const button = page.locator("button");
-    for (const [state, opacity] of [
-      ["rest", "0.35"],
-      ["hover", "0.7"],
-      ["press", "0.55"],
-      ["selected", "1"],
-      ["disabled", "0"],
+    const repeat = (el) => getComputedStyle(el, "::before").borderImageRepeat;
+    assert.equal(await button.evaluate(repeat), "round stretch");
+    assert.ok(["round", "round round"].includes(await host.evaluate(repeat)));
+    for (const [state, opacity, belly] of [
+      ["rest", "0.35", "0"],
+      ["hover", "0.7", "0.12"],
+      ["press", "0.55", "0"],
+      ["selected", "1", "0.28"],
+      ["disabled", "0", "0"],
     ]) {
       await button.evaluate(
         (el, value) => el.setAttribute("data-feedback", value),
@@ -151,6 +154,12 @@ async function check(engine, dpr) {
           .locator(".wc2-glow")
           .evaluate((el) => getComputedStyle(el).opacity),
         opacity
+      );
+      assert.equal(
+        await button
+          .locator(".wc2-face")
+          .evaluate((el) => getComputedStyle(el, "::after").opacity),
+        belly
       );
     }
     console.log(engine.name(), dpr, "passed");

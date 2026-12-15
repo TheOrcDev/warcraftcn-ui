@@ -46,12 +46,39 @@ def repetition(rgb, radius):
     far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
     return corr[far].max(initial=0) / max(corr.max(), 1e-10)
 
-def seam(strip):
-    rgb = strip[..., :3]
-    diff = abs(np.diff(rgb, axis=1))
+def seam(strip, *, decoded=False, origin=0):
+    # The encoder may freely change RGB where alpha is zero.
+    if decoded and strip.shape[1] < 48:
+        return None  # too few internal block boundaries
+    rgb = strip[..., :3] * strip[..., 3:4]
+    diff = abs(np.diff(rgb, axis=1)).mean(axis=(0, 2))
+    typical = max(diff.mean(), 1e-8)
     jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
-    return dict(jump=(jump-diff[:, [0, -1]].mean())*255,
-                gradient=jump / max(diff.mean(), 1e-8))
+    result = dict(jump=(jump-diff[[0, -1]].mean())*255, gradient=jump/typical)
+    if decoded:
+        result["blockP90"] = np.percentile(diff[(15-origin) % 16::16], 90)/typical
+    return result
+
+def strips(pixels, job, dpr):
+    """Pair each strip with its device-pixel origin on the encoded repeat axis."""
+    kind = job["kind"]
+    if kind == "frame":
+        x, y = (v*dpr for v in job["inset"])
+        bands = edges(pixels, job["inset"], dpr)
+        if job["class"] == "control":
+            return {"top": (bands[0], x), "bottom": (bands[2], x)}  # vertical sides stretch
+        return dict(zip(("top","left","bottom","right"), zip(bands, (x, y, x, y))))
+    if kind == "run":
+        return {"run": (pixels.swapaxes(0, 1) if job.get("vertical") else pixels, 0)}
+    if kind in {"plaque", "divider"}:
+        x = job["inset"][0]*dpr
+        return {"centre": (pixels[:, x:-x], x)}
+    if kind == "fill":
+        return {"x": (pixels, 0), "y": (pixels.swapaxes(0, 1), 0)}
+    return {}
+
+def pre_seams(image, job, dpr):
+    return {name: seam(strip) for name, (strip, _) in strips(np.asarray(image)/255, job, dpr).items()}
 
 def silhouette(strip):
     alpha = strip[..., 3] >= .5
@@ -118,7 +145,7 @@ def highlights(pixels):
                 clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
 
 def fill_retention(before, after):
-    """Compare the exact RGB input to WebP with the decoded tile at 2×."""
+    """Compare the exact RGB input to WebP with the decoded tile or face."""
     ref, decoded = (np.asarray(im.convert("RGB")) / 255 for im in (before, after))
     delta = deltaE_ciede2000(rgb2lab(ref), rgb2lab(decoded))
     return dict(ssim=float(structural_similarity(ref, decoded, channel_axis=-1, data_range=1)),
@@ -158,11 +185,18 @@ def run_lighting(lit, shaded, dpr):
         return rgb2lab(paint)[:,0].mean() if len(paint) else np.nan
     return outer(lit) / max(outer(shaded[::-1]), 1e-8)
 
-def bevels(pixels, dpr):
+def bevels(pixels, dpr, *, gem=None):
     alpha = pixels[...,3] > .5
     inset = ndi.distance_transform_edt(np.pad(alpha, 1))[1:-1,1:-1]
     dy,dx = np.gradient(inset)
-    level = rgb2lab(pixels[...,:3])[...,0]
+    lab = rgb2lab(pixels[...,:3])
+    level = lab[...,0]
     rim = alpha & (inset <= 3*dpr)
+    if gem:
+        # Keep the silhouette normals intact while masking the lit stone.
+        low, high = gem["hue"]
+        a, b = lab[...,1], lab[...,2]
+        hue = np.degrees(np.arctan2(b, a)) % 360
+        rim &= ~((hue > low) & (hue < high) & (np.hypot(a, b) > gem["chroma"]))
     lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
     return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0

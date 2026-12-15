@@ -26,12 +26,31 @@ runs = {}
 def score(label, metrics):
     misses = {}
     for key, value in metrics.items():
+        if key == "blockP90":
+            continue
         low, high = policy["bounds"][key]
+        if key == "gradient" and "blockP90" in metrics:
+            high = max(high, min(metrics["blockP90"], policy["decodedGradientCap"]))
         if not np.isfinite(value) or low is not None and value < low or high is not None and value > high:
             misses[key] = round(float(value), 6)
     if misses:
         bad.append([label, misses])
     print(label, json.dumps({k:round(float(v), 6) for k,v in metrics.items()}))
+
+def check_seams(label, bands, file, measured):
+    recorded = file["preSeams"]
+    require(recorded.keys() == bands.keys(), f"missing pre-encode seams {label}")
+    for side in bands:
+        before = recorded[side]
+        require(set(before) == {"jump", "gradient"}, label)
+        if measured is not None:
+            require(all(np.isclose(before[k], measured[side][k]) for k in before), f"stale seam {label}")
+            before = measured[side]
+        score(f"{label} {side} pre", before)
+    for side, (strip, origin) in bands.items():
+        decoded = m.seam(strip, decoded=True, origin=origin)
+        if decoded:
+            score(f"{label} {side} decoded", decoded)
 
 def measure(row, file):
     race, name, kind = row["race"], row["id"], row["kind"]
@@ -59,6 +78,19 @@ def measure(row, file):
     else:
         require(row["plate"] == plate and pixels[...,3].min() == 1, f"wrong plate {label}")
         require(row["key"] == (key if plate == "interior" else "null"), f"wrong key {label}")
+    require(file.get("quality") == policy["quality"][kind], f"wrong {kind} quality {label}")
+    job = {"kind":kind, "size":size, "class":row["class"], "inset":json.loads(row["inset"]),
+           "vertical":json.loads(row["vertical"])}
+    bands = m.strips(pixels, job, dpr)
+    measured = None
+    perceptual = dpr in policy["perceptualDpr"].get(kind, [])
+    if args.stage and (bands or perceptual or (dpr == 2 and not plate)):
+        from assets.parts import export_part
+        master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
+        require(list(master.size) == json.loads(row["master"]), label)
+        preencode = export_part(master, job, dpr)
+        measured = m.pre_seams(preencode, job, dpr)
+    check_seams(label, bands, file, measured)
     if kind == "shade":
         values.update(m.white_plate(rgb))
     elif kind == "glow":
@@ -66,34 +98,26 @@ def measure(row, file):
     elif dpr == 2:
         native = json.loads(row["master"])
         values["density"] = min(n/s for n,s in zip(native, size))
+    if perceptual:
+        recorded = file["retention"]
+        require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
         if args.stage:
-            master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
-            require(list(master.size) == native, label)
-            from assets.parts import export_part
-            job = dict(kind=kind, size=size, inset=json.loads(row["inset"]),
-                       vertical=json.loads(row["vertical"]))
-            preencode = export_part(master, job, dpr)
-        if kind == "fill":
-            require(file["quality"] == 92, f"wrong fill quality {label}")
-            recorded = file["retention"]
-            require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
-            if args.stage:
-                measured = m.fill_retention(preencode, img)
-                require(all(np.isclose(measured[k], recorded[k]) for k in measured), "stale fill")
-                values.update(measured)
-            else:
-                values.update(recorded)
-        else:
-            reference = float(row["variance"])
-            if args.stage:
-                require(np.isclose(reference, m.sharpness(preencode)), "stale master")
-            values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
+            measured = m.fill_retention(preencode, img)
+            require(all(np.isclose(measured[k], recorded[k]) for k in measured), f"stale {kind} {label}")
+            recorded = measured
+        values.update(recorded)
+    elif not plate and dpr == 2:
+        reference = float(row["variance"])
+        if args.stage:
+            require(np.isclose(reference, m.sharpness(preencode)), "stale master")
+        values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
     if not plate:
         values.update(m.halo(pixels, row["key"], dpr=dpr, **policy["halo"]))
         if dpr != 2 or not json.loads(row["hard"]):
             values.pop("rise")
         if kind in policy["bevels"] or name.endswith(("-cap-ul","-shoulder-left")):
-            values["lighting"] = m.bevels(pixels, dpr)
+            gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
+            values["lighting"] = m.bevels(pixels, dpr, gem=gem)
     if not plate or kind == "face":
         values.update(m.highlights(pixels))
     if kind in {"face","fill"}:
@@ -104,15 +128,10 @@ def measure(row, file):
             outline, crop = json.loads(row["outline"]), json.loads(row["crop"])
             require(outline and crop and len(outline)==len(crop)==4, f"missing outline {label}")
             states[race, name, dpr] = (mean,outline,crop)
-    if kind in {"plaque","divider"}:
-        x = json.loads(row["inset"])[0]*dpr
-        values.update(m.seam(pixels[:,x:-x]))
     if kind == "fill":
         if row["class"] in {"surface","hero"}:
             require(min(size) >= 256, "undersized tile")
         values["repeat"] = m.repetition(rgb, policy["radius"]*dpr)
-        for i, strip in enumerate((pixels, pixels.swapaxes(0, 1))):
-            score(f"{label} axis {i}", m.seam(strip))
     if kind in {"run","frame"}:
         if kind == "frame":
             bands = m.edges(pixels, json.loads(row["inset"]), dpr)
@@ -132,11 +151,9 @@ def measure(row, file):
             pair = runs.setdefault((race, stem, bool(vertical), dpr), {})
             require(side not in pair, f"duplicate run {label}")
             pair[side] = bands[0]
-        for i, strip in enumerate(bands):
-            metrics = m.seam(strip)
-            if name != "key-frame":
-                metrics["bump"] = m.silhouette(strip)/dpr
-            score(f"{label} edge {i}", metrics)
+        if name != "key-frame":
+            for i, strip in enumerate(bands):
+                score(f"{label} edge {i}", dict(bump=m.silhouette(strip)/dpr))
     score(label, values)
 
 with manifest.open() as stream:

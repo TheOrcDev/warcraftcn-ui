@@ -2,10 +2,23 @@
 
 Run `scripts/audit-parts --stage /private/stage` after v2 ingest. It verifies
 the reviewed CSV against the private masters and lists every missed limit.
-For fills it compares the pre-encode wrapped 2× tile with the decoded WebP
-using mean RGB SSIM and mean and p95 ΔE00. All matted parts (M) and faces retain their
-Laplacian variance check. Public CI checks the measured values recorded
-alongside the reviewed hashes. Use `--policy path.json` for experiments.
+Compare the pre-encode export with the decoded WebP using mean RGB SSIM
+and mean and p95 ΔE00 for fills at 2× and faces at 1× and 2×.
+All matted parts (M) retain their Laplacian variance check. Public CI checks
+the measured values recorded alongside the reviewed hashes. Use `--policy path.json` for experiments.
+
+Both densities use the per-kind WebP quality in gate.json. Ingest records
+the quality and pre-encode seams alongside each hash. Private audits
+recompute the seams from the master and public CI checks the recorded values.
+Compare premultiplied RGB over every repeating axis. The Control frame
+stretches its vertical sides, so only its top and bottom repeat.
+
+Before WebP encoding, the jump limit is 3/255 and the gradient limit is 1.5.
+For decoded strips at least 48 pixels long, keep the same jump limit and
+use the 90th percentile of the strip's own 16-pixel block-boundary
+gradients as the limit, clamped to [1.5, 2.0]. Count blocks from the encoded
+image origin, including the inset before each strip. Shorter strips use
+only the pre-encode check. Inspect the decoded repeats in the visual gate.
 
 The policy uses inclusive lower and upper bounds. Null means unbounded. Set
 hard on rigid keyed pieces for the acutance check. Keep face IDs ending in
@@ -25,3 +38,13 @@ to one shared horizontal ID, or `-left` and `-right` to one shared vertical
 ID. The audit compares the outer three CSS pixels across the pair. Glow hue uses
 the 95th percentile of angular error from the race's colour range across
 the brightest 5% of coloured paint, excluding near-white cores.
+
+For a glow plate, a crop can supply `registration` instead of `box`. Set
+`ridge` to the ring's peak bounds on the plate and `opening` and `frame` to
+the opening and outer bounds on the reference. Each is a left, top, right,
+bottom rectangle. Ingest solves the sample box independently on both axes,
+checks the registered aspect within 3%, and records the resolved source box.
+For the lit jewel only, exclude the stone from the bezel check using
+the race's Lab hue range in degrees and minimum chroma in `gate.json`
+(`litGem`). The alpha silhouette stays intact. The non-Human ranges are
+initial settings for the §8.4 colours and need verification on real picks.

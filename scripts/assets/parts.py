@@ -185,6 +185,24 @@ def export_part(image, job, dpr):
     return out
 
 
+def glow_box(kind, registration, size):
+    """Map the plate's bright ridge onto the opening, one axis at a time."""
+    require(kind == "glow", "only glow plates may register x and y independently")
+    ridge, opening, frame = (registration[k] for k in ("ridge", "opening", "frame"))
+    box = [0]*4
+    for axis in (0, 1):
+        a,b = ridge[axis::2]
+        u,v = opening[axis::2]
+        lo,hi = frame[axis::2]
+        require(a < b and lo <= u < v <= hi, "invalid glow registration")
+        scale = (b-a)/(v-u)
+        box[axis::2] = [round(a-(u-lo)*scale), round(b+(hi-v)*scale)]
+    width, height = ((ridge[i+2]-ridge[i])*size[i]/(box[i+2]-box[i]) for i in (0,1))
+    aspect = (opening[2]-opening[0])/(opening[3]-opening[1])
+    require(abs(width/height/aspect-1) <= .03, "registered glow aspect")
+    return box
+
+
 def master(job, root):
     kind = job["kind"]
     if job.get("key"):
@@ -197,6 +215,9 @@ def master(job, root):
         interior = kind in {"face","fill"}
         image = source(root / spec["file"], None if interior else key, job.get("tolerance", 96),
                        tuple(map(tuple, spec.get("holes", []))), job.get("hard", False))
+        if "registration" in spec:
+            require("box" not in spec, "choose registration or box")
+            spec["box"] = glow_box(kind, spec["registration"], job["size"])
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
         crops[name] = image.crop((l, t, r, b))

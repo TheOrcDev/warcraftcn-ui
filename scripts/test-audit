@@ -11,7 +11,7 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 
 from PIL import Image
-from assets.metrics import sharpness
+from assets.metrics import sharpness, pre_seams
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -30,19 +30,23 @@ with TemporaryDirectory() as tmp:
         master.mkdir(parents=True)
         img.save(master / "master.png")
         files = []
+        job = {"kind":kind, "class":"surface" if kind == "frame" else "control",
+               "vertical":vertical, "inset":[8,8]}
         for d in (1, 2):
             stream = BytesIO()
-            img.resize((32*d, 32*d), Image.Resampling.NEAREST).save(stream, "WEBP", lossless=True)
+            sample = img.resize((32*d, 32*d), Image.Resampling.NEAREST)
+            sample.save(stream, "WEBP", lossless=True)
             data = stream.getvalue()
             sha = hashlib.sha256(data).hexdigest()
             (public / f"{name}@{d}x.{sha[:10]}.webp").write_bytes(data)
-            files.append(dict(dpr=d, sha256=sha, kib=10))
+            files.append(dict(dpr=d, sha256=sha, kib=10, quality=95 if fill else 88,
+                              preSeams=pre_seams(sample, job, d)))
         if fill:
-            files[1].update(quality=92, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+            files[1].update(retention=dict(ssim=1, meanDelta=0, p95Delta=0))
         return dict(race="human", id=name, kind=kind, size="[32,32]", master="[64,64]",
                     inset="[8,8]", key="#ff00ff", plate="interior" if fill else "#ff00ff",
                     vertical=json.dumps(vertical), hard="false", variance=sharpness(img),
-                    files=json.dumps(files), **{"class":"control"})
+                    files=json.dumps(files), **{"class":job["class"]})
 
     def audit(rows, error=None, public_only=False):
         path = root / ("scripts/assets/parts-v2.csv" if public_only else "parts-v2.csv")
@@ -70,9 +74,53 @@ with TemporaryDirectory() as tmp:
     files = json.loads(fill["files"])
     files[1]["quality"] = 84
     audit([dict(fill, files=json.dumps(files))], "wrong fill quality")
-    files[1]["quality"] = 92
+    files[1]["quality"] = 95
     files[1]["retention"]["ssim"] = .94
     bad = [dict(fill, files=json.dumps(files))]
     audit(bad, "stale fill")
     audit(bad, "ssim", public_only=True)
+    face = part("key-face-rest", "face", "#222222")
+    face.update(plate="interior", crop="[1,1,63,63]", outline="[0,0,64,64]", variance="null")
+    files = json.loads(face["files"])
+    for f in files:
+        f.update(quality=86, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+    face.update(files=json.dumps(files))
+    log = audit([face])
+    assert log.count('"ssim"') == 2 and '"sharpness"' not in log
+    for i, key, value in [(0, "ssim", .94), (1, "meanDelta", 1.51), (1, "p95Delta", 3.01)]:
+        files = json.loads(face["files"])
+        files[i]["retention"][key] = value
+        bad = [dict(face, files=json.dumps(files))]
+        audit(bad, "stale face")
+        audit(bad, key, public_only=True)
+    files = json.loads(frame["files"])
+    files[0]["quality"] = 95
+    audit([dict(frame, files=json.dumps(files))], "wrong frame quality", public_only=True)
+    files[0]["quality"] = 88
+    files[0]["preSeams"]["left"]["gradient"] = 1.51
+    stale = [dict(frame, files=json.dumps(files))]
+    audit(stale, "stale seam")
+    audit(stale, "gradient", public_only=True)
+    # Same noisy decoded strip and clean pre-encode metadata. Block edges
+    # permit a relative spike, but never excuse an absolute jump above 3.
+    # All three strips have block p90 above 2. A two-level jump passes
+    # at gradient 1.91 but fails at 4.85, even with ample block noise.
+    for contrast, jump, error in [(32, 2, None), (12, 2, "gradient"), (32, 6, "jump")]:
+        files = json.loads(pairs[0]["files"])
+        blocks = Image.new("RGB", (64,64), "#444444")
+        blocks.paste((68+contrast,)*3, (16,0,32,64))
+        blocks.paste((68+jump,)*3, (48,0,64,64))
+        stream = BytesIO()
+        blocks.save(stream, "WEBP", lossless=True)
+        data = stream.getvalue()
+        sha = hashlib.sha256(data).hexdigest()
+        (public / f"keep-h-bottom@2x.{sha[:10]}.webp").write_bytes(data)
+        files[1]["sha256"] = sha
+        trial = dict(pairs[0], files=json.dumps(files))
+        log = audit([trial, pairs[1]], error, public_only=True)
+        if error is None:
+            assert log.index("bottom@2x run pre") < log.index("bottom@2x run decoded")
+            files[1]["preSeams"]["run"]["gradient"] = 1.51
+            trial = dict(pairs[0], files=json.dumps(files))
+            audit([trial, pairs[1]], "bottom@2x run pre", public_only=True)
     print("Private and public audit regressions passed")

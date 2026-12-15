@@ -15,7 +15,7 @@ from pathlib import Path
 from subprocess import check_output
 
 from assets.frames import require
-from assets.metrics import fill_retention
+from assets.metrics import fill_retention, pre_seams
 from assets.parts import master, export_part
 import numpy as np
 from PIL import Image
@@ -28,8 +28,8 @@ root, stage = args.jobs.parent, args.stage
 scripts_dir = Path(__file__).resolve().parent
 require(not stage.resolve().is_relative_to(scripts_dir.parent), "stage outside repository")
 encoder = check_output(["cwebp", "-version"], text=True).strip()
-quality = dict(frame=88, run=88, cap=90, ornament=90, jewel=90, rhythm=90,
-               plaque=88, divider=88, fill=92, face=84, glow=80, shade=80)
+policy = json.loads((scripts_dir / "assets/gate.json").read_text())
+quality = policy["quality"]
 
 
 def digest(path):
@@ -80,7 +80,7 @@ for job in json.loads(args.jobs.read_text()):
         caps.update(frame=(6,14), run=(6,14), cap=(1.5,3))
     for dpr in (1, 2):
         result = export_part(image, job, dpr)
-        if dpr == 2 and kind != "fill":
+        if dpr == 2 and kind not in {"face","fill","glow","shade"}:
             # Four-neighbour Laplacian on straight RGB luma before encoding.
             y = np.asarray(result.convert("L"), dtype=float)
             row["variance"] = float((4*y[1:-1,1:-1] - y[:-2,1:-1] - y[2:,1:-1]
@@ -93,15 +93,17 @@ for job in json.loads(args.jobs.read_text()):
             path.write_bytes(data)
         if dpr == 1:
             proof(Image.open(path).convert("RGBA"), private, "1x")
-        row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1]))
-        if dpr == 2 and kind == "fill":
+        row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1],
+                                 quality=quality[kind], preSeams=pre_seams(result, job, dpr)))
+        if dpr in policy["perceptualDpr"].get(kind, []):
             with Image.open(path) as decoded:
-                row["files"][-1].update(quality=quality[kind], retention=fill_retention(result, decoded))
+                row["files"][-1]["retention"] = fill_retention(result, decoded)
     sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
     row["sources"] = sorted(set(sources.values()))
     row["stock"] = {name:[r-l, b-t] for name, spec in job["crops"].items()
                     for l,t,r,b in [spec["box"]]}
     scripts = {p.name: digest(p) for p in (Path(__file__), *sorted((scripts_dir / "assets").glob("*.py")))}
+    scripts["gate.json"] = digest(scripts_dir / "assets/gate.json")
     receipt = dict(job=original, sources=sources, scripts=scripts, encoder=encoder,
                    quality=quality[kind], output=row)
     (private / "receipt.json").write_text(json.dumps(receipt, indent=2))
