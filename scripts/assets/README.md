@@ -26,7 +26,7 @@ batch=~/projects/warcraftcn-art/phase1-batch1
 scripts/process-assets "$batch/human/key.jpg" "$batch/human/key.json" "$batch/human/key.webp" > "$batch/human/key.receipt.json"
 ```
 
-Review decoded edges on black, gray and white. The checker flags key casts (Night Elf yellow, otherwise magenta) and solid white 2×2 highlight plateaus. Re-matte or re-shoot flagged art.
+Review decoded edges on black, gray and white. The checker reads the recorded key from each painting CSV in `scripts/assets` and flags key casts and solid white 2×2 highlight plateaus. Re-matte or re-shoot flagged art.
 
 Copy each reviewed four-race set to the library asset paths above. Run `scripts/index-art`, commit the generated CSS index with the exports and run `pnpm assets:check`. Missing sets show Art pending. Incomplete sets fail.
 
@@ -55,7 +55,8 @@ pnpm assets:check
 ```
 
 `batch1.csv` pins the source and output SHA-256 values. Coordinates are left, top,
-right and bottom with exclusive ends. Anchor the four corner rectangles inside
+right and bottom with exclusive ends. The source corner aspect ratio must match
+the target inset ratio within 1% (square for all batch 1 frames). Anchor the four corner rectangles inside
 `outer` at the recorded width and height. Sample each straight independently,
 using a median across its length to keep local hardware out of the repeating
 profile. The Undead Well runs lie between the bands. The Undead Panel's chain

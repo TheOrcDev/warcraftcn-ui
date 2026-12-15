@@ -108,6 +108,9 @@ def assemble(image, size, inset, crops, *, robust=False):
                 w >= dw * (1 if col == 1 else 2) and h >= dh * (1 if row == 1 else 2),
                 name + " lacks source density",
             )
+            if row != 1 and col != 1:
+                require(100 * abs(w * dh - h * dw) <= min(w * dh, h * dw),
+                        name + " corner aspect must match inset within 1%")
             crop = image.crop((left, top, left + w, top + h))
             if robust and (row == 1 or col == 1):
                 # Median stock profile keeps isolated rivets and bands out of repeats.

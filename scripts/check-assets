@@ -23,9 +23,18 @@ assets = library / "assets"
 site = Path("public/site")
 races = {"human", "orc", "night-elf", "undead"}
 tiles = {"enamel", "grain", "stone", "paper"}
-with (Path(__file__).parent / "assets/batch1.csv").open() as sources:
-    frames = {assets / row["race"] / (row["id"] + ".webp"): row
-              for row in csv.DictReader(sources)}
+paintings = {}
+for manifest in sorted((Path(__file__).parent / "assets").glob("*.csv")):
+    with manifest.open() as sources:
+        rows = csv.DictReader(sources)
+        if not {"race", "id", "key"}.issubset(rows.fieldnames or ()):
+            continue
+        for row in rows:
+            asset = assets / row["race"] / (row["id"] + ".webp")
+            require(asset not in paintings, f"duplicate painting record for {asset}")
+            row["key"] = row["key"].lower().removeprefix("#")
+            require(row["key"] in {"ffff00", "ff00ff"}, f"unknown key for {asset}")
+            paintings[asset] = row
 
 
 def table(name):
@@ -73,7 +82,7 @@ def audit_export(path, image, contract):
     red, green, blue, alpha = pixels.astype(np.int16).transpose(2, 0, 1)
     if path.name == "social.png":
         return  # White type is intentional.
-    yellow = frames.get(path, {}).get("key") == "ffff00"
+    yellow = paintings.get(path, {}).get("key") == "ffff00"
     other, low = (green, blue) if yellow else (blue, green)
     cast = np.minimum(red, other) - low
     fringe = (alpha >= 16) & (alpha < 255) & (cast >= 64) & (abs(red - other) < 48)
@@ -186,8 +195,8 @@ for path in sorted(files):
             require((assets / race / path.name).is_file(), f"missing {race}/{path.name}")
     try:
         audit_export(path, image, budgets[Path(path.name)])
-        if path in frames:
-            require(sha == frames[path]["webp_sha256"], "changed frame hash")
+        if path in paintings:
+            require(sha == paintings[path]["webp_sha256"], "changed painting hash")
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")
