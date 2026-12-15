@@ -9,6 +9,7 @@
     "dev": "node registry/build.mjs --dev && next dev",
     "start": "next start",
     "types:check": "fumadocs-mdx && next typegen && tsc --noEmit",
+    "visual-check": "sh tests/visual/check.sh",
     "postinstall": "fumadocs-mdx",
     "check": "ultracite check",
     "fix": "ultracite fix",
@@ -51,6 +52,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.8",
+    "@playwright/test": "1.61.1",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/mdx": "^2.0.13",
     "@types/node": "^25.5.0",
