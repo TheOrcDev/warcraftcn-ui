@@ -151,29 +151,25 @@ async function verifyStagedFrames() {
 const rebuilt = new Map();
 const ingested = new Set();
 
-// Frozen v1 asset ownership. Shared assets stay required until the last consumer moves.
-function retired(file) {
-  if (file === "textarea-bg.png") {
-    return rebuilt.has("textarea") && rebuilt.has("dropdown-menu");
-  }
-  if (file.startsWith("svg/")) {
-    return rebuilt.has("accordion");
-  }
-  if (file.startsWith("cursors/")) {
-    return rebuilt.has("cursor");
-  }
-  return [...rebuilt.keys()].some(
-    (slug) => file.startsWith(`${slug}-`) || file.startsWith(`${slug}/`)
-  );
-}
+const graphs = new Map();
+const reachable = new Set();
 
-function verifyGraph(slug) {
+function collectGraph(slug) {
   const graph = new Set([slug]);
   for (const id of graph) {
+    reachable.add(id);
     const entry = json(join(temp, "r", `${id}.json`));
     for (const dep of entry.registryDependencies ?? []) {
       graph.add(basename(dep, ".json"));
     }
+  }
+  graphs.set(slug, graph);
+}
+
+function verifyGraph(slug) {
+  const graph = graphs.get(slug);
+  for (const id of graph) {
+    const entry = json(join(temp, "r", `${id}.json`));
     for (const { path } of entry.files) {
       const installed = join(app, path);
       assert(existsSync(installed), installed);
@@ -211,6 +207,7 @@ async function verifyImages() {
     );
     const bytes = Buffer.from(data, "base64");
     const hash = sha(bytes);
+    assert.equal(file, `asset-v1-${hash.slice(0, 20)}.css`);
     assert(originals.has(hash) && !seen.has(hash), file);
     seen.add(hash);
     if (format !== "x-icon") {
@@ -272,6 +269,7 @@ try {
     }
   }
   for (const { name } of items) {
+    collectGraph(name);
     const entry = registration(name);
     if (entry.rebuilt) {
       rebuilt.set(name, entry.art);
@@ -280,11 +278,19 @@ try {
   const names = items.map(({ name }) => name);
   const staged = await verifyStagedFrames();
   for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
-    if (staged.has(file) || retired(file)) {
+    if (staged.has(file)) {
       continue;
     }
     if (/\.(webp|svg|cur|png)$/.test(file)) {
-      originals.add(sha(readFileSync(join(root, "assets", file))));
+      const hash = sha(readFileSync(join(root, "assets", file)));
+      // Only a rebuilt slug's own orphaned files can retire. CSS imports and
+      // shared images anywhere in the install graph keep the exact hash required.
+      const owned = [...rebuilt.keys()].some(
+        (slug) => file.startsWith(`${slug}-`) || file.startsWith(`${slug}/`)
+      );
+      if (!owned || reachable.has(`asset-v1-${hash.slice(0, 20)}`)) {
+        originals.add(hash);
+      }
     }
   }
   await initialize();

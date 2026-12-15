@@ -92,7 +92,12 @@ export function affected(slug) {
         `content/docs/components/${name}.mdx`,
         "utf8"
       );
+      const style = `public/r/style-${name}.json`;
+      const imports = fs.existsSync(style)
+        ? JSON.parse(fs.readFileSync(style, "utf8")).registryDependencies
+        : [];
       if (
+        imports.some((url) => basename(url, ".json") === `style-${dep}`) ||
         registryDependencies.some((url) => basename(url, ".json") === dep) ||
         docs.includes(`/warcraftcn/${dep}"`) ||
         docs.includes(`/warcraftcn/${dep}'`)
