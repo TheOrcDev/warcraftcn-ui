@@ -1,0 +1,82 @@
+name: Quality
+on:
+  pull_request:
+    branches: [rebuild/next, main]
+  push:
+    branches: [rebuild/next, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  contracts:
+    name: quality-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm types:check
+      - run: pnpm test:api
+      - run: pnpm test:migration
+
+  a11y:
+    name: quality-a11y
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: preview_check
+        shell: bash
+        run: |
+          if [ -f "pages/preview/[slug].tsx" ]; then
+            echo "has_preview=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_preview=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping preview a11y audit until Lane C preview routes (PR #61) merge into rebuild/next."
+          fi
+      - uses: actions/setup-node@v6
+        if: steps.preview_check.outputs.has_preview == 'true'
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - if: steps.preview_check.outputs.has_preview == 'true'
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - if: steps.preview_check.outputs.has_preview == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.preview_check.outputs.has_preview == 'true'
+        run: pnpm exec playwright-core install --with-deps chromium
+      - if: steps.preview_check.outputs.has_preview == 'true'
+        run: pnpm build
+      - if: steps.preview_check.outputs.has_preview == 'true'
+        shell: bash
+        run: |
+          pnpm exec next start -H 127.0.0.1 -p 38476 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:38476/preview/button >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          A11Y_BASE_URL=http://127.0.0.1:38476 pnpm test:a11y

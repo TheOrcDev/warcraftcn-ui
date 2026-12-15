@@ -7,6 +7,9 @@ import {
   BASELINE_SHORT_SHA,
   extractComponentApi,
   extractCssContract,
+  formatWithLocalBiome,
+  HOST_THEME_CLASSES,
+  inspectCssRulesWithPostcss,
   LEGACY_COMPONENT_SLUGS,
   listFilesRecursive,
   sha256,
@@ -26,6 +29,39 @@ function readGitBuffer(commit, repoPath) {
     cwd: REPO_ROOT,
     maxBuffer: 20 * 1024 * 1024,
   });
+}
+
+function readGitBuffersBatch(commit, repoPaths) {
+  const input = `${repoPaths.map((repoPath) => `${commit}:${repoPath}`).join("\n")}\n`;
+  const raw = execFileSync("git", ["cat-file", "--batch"], {
+    cwd: REPO_ROOT,
+    input,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+  const results = new Map();
+  let offset = 0;
+
+  for (const repoPath of repoPaths) {
+    const headerEnd = raw.indexOf(10, offset);
+    if (headerEnd === -1) {
+      throw new Error(`Unexpected end of git cat-file output at ${repoPath}`);
+    }
+    const header = raw.subarray(offset, headerEnd).toString("utf8");
+    offset = headerEnd + 1;
+
+    if (header.endsWith(" missing")) {
+      results.set(repoPath, null);
+      continue;
+    }
+
+    const parts = header.split(" ");
+    const size = Number.parseInt(parts[2], 10);
+    results.set(repoPath, raw.subarray(offset, offset + size));
+    offset += size + 1;
+  }
+
+  return results;
 }
 
 function listGitTree(commit, dirPath) {
@@ -286,6 +322,57 @@ function hasBaselineCommitLocally() {
   }
 }
 
+function verifyGitHashes(snapshot, errors) {
+  if (!hasBaselineCommitLocally()) {
+    const message = `Baseline commit ${BASELINE_SHORT_SHA} is not present locally (shallow clone). Fetch full history (fetch-depth: 0) to verify snapshot hashes.`;
+    if (process.env.CI) {
+      errors.push(message);
+    } else {
+      console.warn(`Warning: ${message}`);
+    }
+    return 0;
+  }
+
+  const coexistence = snapshot.coexistenceFixture;
+  const expectedEntries = [
+    {
+      path: coexistence.monolithStylesheet.path,
+      sha256: coexistence.monolithStylesheet.sha256,
+      bytes: coexistence.monolithStylesheet.bytes,
+    },
+    ...coexistence.sourceFiles,
+    ...coexistence.assets,
+    ...snapshot.untouchedFailureFixture.utf8BinaryTransportBug
+      .buttonBinarySamples,
+  ];
+
+  const uniquePaths = [...new Set(expectedEntries.map((entry) => entry.path))];
+  const buffers = readGitBuffersBatch(BASELINE_COMMIT, uniquePaths);
+
+  for (const entry of expectedEntries) {
+    const buf = buffers.get(entry.path);
+    if (!buf) {
+      errors.push(
+        `Missing ${entry.path} in git baseline commit ${BASELINE_SHORT_SHA}`
+      );
+      continue;
+    }
+    const actualHash = sha256(buf);
+    if (actualHash !== entry.sha256) {
+      errors.push(
+        `SHA-256 mismatch against git ${BASELINE_SHORT_SHA} for ${entry.path}`
+      );
+    }
+    if (typeof entry.bytes === "number" && buf.length !== entry.bytes) {
+      errors.push(
+        `Byte length mismatch against git ${BASELINE_SHORT_SHA} for ${entry.path}`
+      );
+    }
+  }
+
+  return uniquePaths.length;
+}
+
 function verifySnapshotIntegrity(snapshot, errors) {
   if (snapshot.baselineCommit !== BASELINE_COMMIT) {
     errors.push(
@@ -324,64 +411,57 @@ function verifySnapshotIntegrity(snapshot, errors) {
     );
   }
 
-  if (hasBaselineCommitLocally()) {
-    for (const sample of failure.utf8BinaryTransportBug.buttonBinarySamples) {
-      const actualHash = sha256(readGitBuffer(BASELINE_COMMIT, sample.path));
-      if (actualHash !== sample.sha256) {
-        errors.push(
-          `SHA-256 mismatch against git ${BASELINE_SHORT_SHA} for ${sample.path}`
-        );
-      }
-    }
-    const monolithHash = sha256(
-      readGitBuffer(BASELINE_COMMIT, coexistence.monolithStylesheet.path)
-    );
-    if (monolithHash !== coexistence.monolithStylesheet.sha256) {
+  return verifyGitHashes(snapshot, errors);
+}
+
+function checkWc2Rule(relFile, rule, legacySets, errors) {
+  for (const className of rule.classes) {
+    if (legacySets.classes.has(className)) {
       errors.push(
-        `Monolith stylesheet SHA-256 mismatch against git ${BASELINE_SHORT_SHA}`
+        `[wc2 collision] ${relFile} rule "${rule.selector}" reuses legacy v1 class ".${className}"`
       );
     }
+  }
+  for (const prop of rule.customProps) {
+    if (legacySets.customProps.has(prop)) {
+      errors.push(
+        `[wc2 collision] ${relFile} rule "${rule.selector}" reuses legacy v1 custom property "${prop}"`
+      );
+    }
+  }
+  for (const url of rule.remoteUrls) {
+    errors.push(
+      `[wc2 network ban] ${relFile} rule "${rule.selector}" contains forbidden remote URL "${url}"`
+    );
   }
 }
 
 function checkWc2StyleFile(relFile, fullPath, legacySets, errors) {
-  const contract = extractCssContract(readFileSync(fullPath, "utf8"));
-  const isWc2File =
-    relFile.startsWith("wc2") ||
-    contract.classNames.some((name) => name.startsWith("wc2-")) ||
-    contract.customProperties.some((prop) => prop.startsWith("--wc2-"));
-
-  if (!isWc2File) {
-    return false;
+  const inspected = inspectCssRulesWithPostcss(
+    readFileSync(fullPath, "utf8"),
+    relFile
+  );
+  if (inspected.wc2Rules.length === 0) {
+    return 0;
   }
 
-  for (const className of contract.classNames) {
-    if (legacySets.classes.has(className)) {
-      errors.push(
-        `[wc2 collision] ${relFile} reuses legacy v1 class ".${className}"`
-      );
-    }
+  for (const rule of inspected.wc2Rules) {
+    checkWc2Rule(relFile, rule, legacySets, errors);
   }
-  for (const keyframe of contract.keyframes) {
+  for (const keyframe of inspected.keyframes) {
     if (legacySets.keyframes.has(keyframe)) {
       errors.push(
         `[wc2 collision] ${relFile} reuses legacy v1 @keyframes "${keyframe}"`
       );
     }
   }
-  for (const prop of contract.customProperties) {
-    if (legacySets.customProps.has(prop)) {
-      errors.push(
-        `[wc2 collision] ${relFile} reuses legacy v1 custom property "${prop}"`
-      );
-    }
-  }
-  for (const url of contract.remoteUrls) {
+  for (const url of inspected.remoteImports) {
     errors.push(
-      `[wc2 network ban] ${relFile} contains forbidden remote URL "${url}"`
+      `[wc2 network ban] ${relFile} @import references forbidden remote URL "${url}"`
     );
   }
-  return true;
+
+  return inspected.wc2Rules.length;
 }
 
 function verifyWc2CoexistenceContract(snapshot, errors) {
@@ -391,7 +471,11 @@ function verifyWc2CoexistenceContract(snapshot, errors) {
   }
 
   const legacySets = {
-    classes: new Set(snapshot.coexistenceFixture.monolithStylesheet.classNames),
+    classes: new Set(
+      snapshot.coexistenceFixture.monolithStylesheet.classNames.filter(
+        (name) => !HOST_THEME_CLASSES.has(name)
+      )
+    ),
     keyframes: new Set(
       snapshot.coexistenceFixture.monolithStylesheet.keyframes
     ),
@@ -403,25 +487,26 @@ function verifyWc2CoexistenceContract(snapshot, errors) {
   const cssFiles = listFilesRecursive(stylesDir).filter(
     (file) => file.endsWith(".css") && file !== "warcraft.css"
   );
-  let wc2StylesChecked = 0;
+  let wc2RulesChecked = 0;
 
   for (const relFile of cssFiles) {
-    if (
-      checkWc2StyleFile(relFile, join(stylesDir, relFile), legacySets, errors)
-    ) {
-      wc2StylesChecked += 1;
-    }
+    wc2RulesChecked += checkWc2StyleFile(
+      relFile,
+      join(stylesDir, relFile),
+      legacySets,
+      errors
+    );
   }
 
-  return wc2StylesChecked;
+  return wc2RulesChecked;
 }
 
 function verifyMigrationContract() {
   const snapshot = JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8"));
   const errors = [];
 
-  verifySnapshotIntegrity(snapshot, errors);
-  const wc2StylesChecked = verifyWc2CoexistenceContract(snapshot, errors);
+  const verifiedGitFiles = verifySnapshotIntegrity(snapshot, errors);
+  const wc2RulesChecked = verifyWc2CoexistenceContract(snapshot, errors);
 
   if (errors.length > 0) {
     console.error(
@@ -434,13 +519,14 @@ function verifyMigrationContract() {
   }
 
   console.log(
-    `Migration contract OK: verified ${snapshot.coexistenceFixture.sourceFiles.length} v1 sources, ${snapshot.coexistenceFixture.assets.length} v1 assets, ${snapshot.coexistenceFixture.monolithStylesheet.classNames.length} legacy selectors, and ${wc2StylesChecked} wc2 stylesheets.`
+    `Migration contract OK: verified ${verifiedGitFiles} git ${BASELINE_SHORT_SHA} file hashes (${snapshot.coexistenceFixture.sourceFiles.length} v1 sources, ${snapshot.coexistenceFixture.assets.length} v1 assets, ${snapshot.coexistenceFixture.monolithStylesheet.classNames.length} legacy selectors) and ${wc2RulesChecked} wc2 rules.`
   );
 }
 
 if (process.argv.includes("--write")) {
   const snapshot = buildBaselineSnapshot();
   writeFileSync(SNAPSHOT_PATH, `${JSON.stringify(snapshot, null, 2)}\n`);
+  formatWithLocalBiome(REPO_ROOT, SNAPSHOT_PATH);
   console.log(
     `Wrote ${SNAPSHOT_PATH} (${snapshot.coexistenceFixture.sourceFiles.length} components, ${snapshot.coexistenceFixture.assets.length} assets from ${BASELINE_SHORT_SHA}).`
   );

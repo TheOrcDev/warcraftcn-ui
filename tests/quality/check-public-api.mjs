@@ -6,6 +6,7 @@ import {
   BASELINE_COMMIT,
   BASELINE_SHORT_SHA,
   extractComponentApi,
+  formatWithLocalBiome,
   LEGACY_COMPONENTS,
   listLibraryComponentFiles,
 } from "../helpers/components.mjs";
@@ -54,8 +55,47 @@ function buildBaselineContract() {
     baselineCommit: BASELINE_COMMIT,
     baselineShortSha: BASELINE_SHORT_SHA,
     componentCount: LEGACY_COMPONENTS.length,
+    deprecations: {},
     components,
   };
+}
+
+function verifyComponentExports(slug, expected, actual, deprecation, errors) {
+  const deprecatedValues = new Set(deprecation?.valueExports ?? []);
+  const deprecatedTypes = new Set(deprecation?.typeExports ?? []);
+
+  for (const exportName of expected.valueExports) {
+    if (
+      !(
+        deprecatedValues.has(exportName) ||
+        actual.valueExports.includes(exportName)
+      )
+    ) {
+      errors.push(
+        `[${slug}] missing baseline value export "${exportName}" (found: ${actual.valueExports.join(", ")})`
+      );
+    }
+  }
+
+  for (const typeName of expected.typeExports) {
+    if (
+      !(deprecatedTypes.has(typeName) || actual.typeExports.includes(typeName))
+    ) {
+      errors.push(
+        `[${slug}] missing baseline type export "${typeName}" (found: ${actual.typeExports.join(", ")})`
+      );
+    }
+  }
+
+  if (
+    expected.usesSlotOrAsChild &&
+    !deprecation?.slotOrAsChild &&
+    !actual.usesSlotOrAsChild
+  ) {
+    errors.push(
+      `[${slug}] baseline component supports Slot/asChild but current source removed it`
+    );
+  }
 }
 
 function verifyCurrentApi() {
@@ -63,6 +103,7 @@ function verifyCurrentApi() {
   const currentFiles = new Map(
     listLibraryComponentFiles(REPO_ROOT).map((entry) => [entry.slug, entry])
   );
+  const deprecations = contract.deprecations ?? {};
 
   const errors = [];
   let checkedCount = 0;
@@ -76,28 +117,7 @@ function verifyCurrentApi() {
 
     const actual = extractComponentApi(current.source, current.path);
     checkedCount += 1;
-
-    for (const exportName of expected.valueExports) {
-      if (!actual.valueExports.includes(exportName)) {
-        errors.push(
-          `[${slug}] missing baseline value export "${exportName}" (found: ${actual.valueExports.join(", ")})`
-        );
-      }
-    }
-
-    for (const typeName of expected.typeExports) {
-      if (!actual.typeExports.includes(typeName)) {
-        errors.push(
-          `[${slug}] missing baseline type export "${typeName}" (found: ${actual.typeExports.join(", ")})`
-        );
-      }
-    }
-
-    if (expected.usesSlotOrAsChild && !actual.usesSlotOrAsChild) {
-      errors.push(
-        `[${slug}] baseline component supports Slot/asChild but current source removed it`
-      );
-    }
+    verifyComponentExports(slug, expected, actual, deprecations[slug], errors);
   }
 
   if (errors.length > 0) {
@@ -118,6 +138,7 @@ function verifyCurrentApi() {
 if (process.argv.includes("--write")) {
   const contract = buildBaselineContract();
   writeFileSync(SNAPSHOT_PATH, `${JSON.stringify(contract, null, 2)}\n`);
+  formatWithLocalBiome(REPO_ROOT, SNAPSHOT_PATH);
   console.log(
     `Wrote ${SNAPSHOT_PATH} (${contract.componentCount} components from ${BASELINE_SHORT_SHA}).`
   );

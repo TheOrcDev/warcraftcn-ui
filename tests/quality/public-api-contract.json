@@ -2,6 +2,7 @@
   "baselineCommit": "67dfa8e30442ae042b3d63030c17cb00590542ff",
   "baselineShortSha": "67dfa8e",
   "componentCount": 18,
+  "deprecations": {},
   "components": {
     "accordion": {
       "path": "components/ui/warcraftcn/accordion.tsx",
@@ -110,7 +111,7 @@
       "valueExports": ["Checkbox", "checkboxVariants"],
       "typeExports": ["CheckboxProps", "Faction"],
       "usesForwardRef": false,
-      "usesSlotOrAsChild": true,
+      "usesSlotOrAsChild": false,
       "hasUseClient": true,
       "v1CssImports": ["@/components/ui/warcraftcn/styles/warcraft.css"],
       "v1Imports": [

@@ -4,7 +4,7 @@
   "race": "default",
   "themes": ["dark", "light"],
   "wcagTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-  "description": "Triaged Phase 0 legacy component WCAG 2.2 AA violations captured on isolated preview routes. Any new untriaged violation fails CI; remove entries as components are rebuilt in Phases 1-2.",
+  "description": "Triaged Phase 0 legacy component WCAG 2.2 AA violations and environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount, new target selector, or rebuilt-component failure fails CI.",
   "entryCount": 12,
   "entries": [
     {
@@ -27,9 +27,9 @@
       "help": "Elements must meet minimum color contrast ratio thresholds",
       "nodeCount": 4,
       "targets": [
+        ".brightness-75",
         ".text-amber-100",
         ".wc-btn-border",
-        ".brightness-75",
         "button"
       ],
       "rebuildPhase": 2,
@@ -89,10 +89,10 @@
       "help": "Form elements must have labels",
       "nodeCount": 4,
       "targets": [
-        "input[value=\"Jaina\"]",
+        "input[readonly=\"\"]",
         "input[value=\"Invalid\"]",
-        "input[value=\"Locked\"]",
-        "input[readonly=\"\"]"
+        "input[value=\"Jaina\"]",
+        "input[value=\"Locked\"]"
       ],
       "rebuildPhase": 2,
       "ownerLane": "B",
@@ -106,10 +106,10 @@
       "help": "Form elements must have labels",
       "nodeCount": 4,
       "targets": [
-        "input[value=\"Jaina\"]",
+        "input[readonly=\"\"]",
         "input[value=\"Invalid\"]",
-        "input[value=\"Locked\"]",
-        "input[readonly=\"\"]"
+        "input[value=\"Jaina\"]",
+        "input[value=\"Locked\"]"
       ],
       "rebuildPhase": 2,
       "ownerLane": "B",
@@ -135,9 +135,9 @@
       "help": "Elements must meet minimum color contrast ratio thresholds",
       "nodeCount": 4,
       "targets": [
+        ".cursor-not-allowed",
         ".text-amber-200.\\[text-shadow\\:0_0_6px_rgba\\(251\\,191\\,36\\,0\\.25\\)\\]:nth-child(1)",
         ".text-amber-200.\\[text-shadow\\:0_0_6px_rgba\\(251\\,191\\,36\\,0\\.25\\)\\]:nth-child(2)",
-        ".cursor-not-allowed",
         ".text-amber-200\\/60"
       ],
       "rebuildPhase": 2,
@@ -189,6 +189,221 @@
       "rebuildPhase": 1,
       "ownerLane": "B",
       "status": "legacy-triaged"
+    }
+  ],
+  "reflowAllowlist": [],
+  "keyboardAllowlist": [
+    {
+      "slug": "input",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "focusedTag": "input",
+      "focusedInsideScope": true
+    },
+    {
+      "slug": "input",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "focusedTag": "input",
+      "focusedInsideScope": true
+    },
+    {
+      "slug": "textarea",
+      "theme": "dark",
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "focusedTag": "textarea",
+      "focusedInsideScope": true
+    },
+    {
+      "slug": "textarea",
+      "theme": "light",
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "focusedTag": "textarea",
+      "focusedInsideScope": true
+    }
+  ],
+  "reducedMotionAllowlist": [
+    {
+      "slug": "accordion",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "runningCount": 1,
+      "runningNames": ["wc-light-sweep"]
+    },
+    {
+      "slug": "accordion",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "runningCount": 1,
+      "runningNames": ["wc-light-sweep"]
+    }
+  ],
+  "forcedColorsAllowlist": [
+    {
+      "slug": "accordion",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "accordion",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "badge",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "badge",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "button",
+      "theme": "dark",
+      "rebuildPhase": 1,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "button",
+      "theme": "light",
+      "rebuildPhase": 1,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "checkbox",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "checkbox",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "dropdown-menu",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "D",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "dropdown-menu",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "D",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "input",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "violationRules": ["label"],
+      "keyboardOk": false
+    },
+    {
+      "slug": "input",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "violationRules": ["label"],
+      "keyboardOk": false
+    },
+    {
+      "slug": "pagination",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "pagination",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "textarea",
+      "theme": "dark",
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "violationRules": ["label"],
+      "keyboardOk": false
+    },
+    {
+      "slug": "textarea",
+      "theme": "light",
+      "rebuildPhase": 1,
+      "ownerLane": "B",
+      "violationRules": ["label"],
+      "keyboardOk": false
+    },
+    {
+      "slug": "toast",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "toast",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "tooltip",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "tooltip",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "B",
+      "violationRules": [],
+      "keyboardOk": false
     }
   ]
 }

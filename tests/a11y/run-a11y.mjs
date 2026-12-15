@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  checkForcedColors,
   checkKeyboardFocus,
-  checkMediaModes,
+  checkReducedMotion,
   checkReflow320,
   evaluateTriage,
   launchAuditBrowser,
@@ -13,15 +14,20 @@ import {
 } from "../helpers/a11y.mjs";
 import {
   BASELINE_SHORT_SHA,
-  LEGACY_COMPONENT_SLUGS,
+  discoverComponentSlugs,
+  formatWithLocalBiome,
   LEGACY_COMPONENTS,
 } from "../helpers/components.mjs";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(THIS_DIR, "../..");
 const BASELINE_PATH = join(THIS_DIR, "baseline-triage.json");
 const TRAILING_SLASH_RE = /\/+$/;
 const COMPONENT_META = new Map(
   LEGACY_COMPONENTS.map((entry) => [entry.slug, entry])
+);
+const REBUILT_SLUGS = new Set(
+  LEGACY_COMPONENTS.filter((entry) => entry.rebuilt).map((entry) => entry.slug)
 );
 
 function parseCsv(value) {
@@ -35,7 +41,7 @@ function parseArgs(argv) {
   const opts = {
     baseUrl: process.env.A11Y_BASE_URL ?? "http://127.0.0.1:3000",
     mode: "preview",
-    slugs: LEGACY_COMPONENT_SLUGS,
+    slugs: discoverComponentSlugs(REPO_ROOT),
     themes: ["dark", "light"],
     race: "default",
     strict: false,
@@ -132,9 +138,10 @@ async function auditRoute(context, axe, opts, slug, theme) {
     includeSelector: "main",
     tags: WCAG_22_AA_TAGS,
   });
+  const reducedMotion = await checkReducedMotion(page, "main");
   const keyboard = await checkKeyboardFocus(page, "main");
   const reflow320 = await checkReflow320(page);
-  const mediaModes = await checkMediaModes(page);
+  const forcedColors = await checkForcedColors(page, axe, "main");
 
   await page.close();
 
@@ -143,13 +150,33 @@ async function auditRoute(context, axe, opts, slug, theme) {
     theme,
     url,
     violations: axeResult.violations,
+    incomplete: axeResult.incomplete,
     passCount: axeResult.passCount,
     keyboard,
     reflow320,
-    mediaModes,
+    reducedMotion,
+    forcedColors,
     pageErrors,
     consoleErrors,
   };
+}
+
+function collectAllowlist(records, checkKey, detailFn) {
+  return records
+    .filter((record) => !record[checkKey].ok)
+    .map((record) => {
+      const meta = COMPONENT_META.get(record.slug);
+      return {
+        slug: record.slug,
+        theme: record.theme,
+        rebuildPhase: meta?.rebuildPhase ?? null,
+        ownerLane: meta?.lane ?? null,
+        ...detailFn(record[checkKey]),
+      };
+    })
+    .sort((a, b) =>
+      `${a.slug}:${a.theme}`.localeCompare(`${b.slug}:${b.theme}`)
+    );
 }
 
 function buildBaselinePayload(records, opts) {
@@ -185,10 +212,93 @@ function buildBaselinePayload(records, opts) {
     themes: opts.themes,
     wcagTags: WCAG_22_AA_TAGS,
     description:
-      "Triaged Phase 0 legacy component WCAG 2.2 AA violations captured on isolated preview routes. Any new untriaged violation fails CI; remove entries as components are rebuilt in Phases 1-2.",
+      "Triaged Phase 0 legacy component WCAG 2.2 AA violations and environment allowlists captured on isolated preview routes. Any new untriaged violation, increased nodeCount, new target selector, or rebuilt-component failure fails CI.",
     entryCount: entries.length,
     entries,
+    reflowAllowlist: collectAllowlist(records, "reflow320", (result) => ({
+      scrollWidth: result.scrollWidth,
+      clientWidth: result.clientWidth,
+    })),
+    keyboardAllowlist: collectAllowlist(records, "keyboard", (result) => ({
+      focusedTag: result.focusedTag,
+      focusedInsideScope: result.focusedInsideScope,
+    })),
+    reducedMotionAllowlist: collectAllowlist(
+      records,
+      "reducedMotion",
+      (result) => ({
+        runningCount: result.runningCount,
+        runningNames: result.runningNames,
+      })
+    ),
+    forcedColorsAllowlist: collectAllowlist(
+      records,
+      "forcedColors",
+      (result) => ({
+        violationRules: result.violations.map((v) => v.id),
+        keyboardOk: result.keyboard.ok,
+      })
+    ),
   };
+}
+
+function logNeedsReviewSummary(records) {
+  const groups = [];
+  for (const record of records) {
+    for (const item of record.incomplete) {
+      groups.push(
+        `${record.slug}(${record.theme}):${item.id}(${item.nodeCount})`
+      );
+    }
+  }
+  if (groups.length > 0) {
+    console.log(
+      `Axe needs-review groups (${groups.length}): ${groups.join(", ")}`
+    );
+  }
+}
+
+function reportFailures(runtimeFailures, evaluation) {
+  let hasFailures = false;
+
+  for (const failure of runtimeFailures) {
+    hasFailures = true;
+    console.error(
+      `Page error on ${failure.slug} (${failure.theme}): ${failure.pageErrors.join("; ")}`
+    );
+  }
+  for (const issue of evaluation.untriaged) {
+    hasFailures = true;
+    console.error(
+      `Untriaged WCAG 2.2 AA violation on ${issue.slug} (${issue.theme}): [${issue.impact}] ${issue.ruleId} (${issue.reason}) - ${issue.help} (${issue.nodeCount} node(s): ${issue.targets.join(", ")})`
+    );
+  }
+  for (const item of evaluation.reflow.failures) {
+    hasFailures = true;
+    console.error(
+      `320px reflow overflow on ${item.slug} (${item.theme}): scrollWidth=${item.result.scrollWidth} > clientWidth=${item.result.clientWidth}`
+    );
+  }
+  for (const item of evaluation.keyboard.failures) {
+    hasFailures = true;
+    console.error(
+      `Keyboard focus indicator failure on ${item.slug} (${item.theme}): focusedInsideScope=${item.result.focusedInsideScope}, tag=${item.result.focusedTag}`
+    );
+  }
+  for (const item of evaluation.reducedMotion.failures) {
+    hasFailures = true;
+    console.error(
+      `Reduced-motion violation on ${item.slug} (${item.theme}): ${item.result.runningCount} running animation(s) (${item.result.runningNames.join(", ")})`
+    );
+  }
+  for (const item of evaluation.forcedColors.failures) {
+    hasFailures = true;
+    console.error(
+      `Forced-colors failure on ${item.slug} (${item.theme}): axeViolations=${item.result.violations.length}, keyboardOk=${item.result.keyboard.ok}`
+    );
+  }
+
+  return hasFailures;
 }
 
 async function main() {
@@ -214,8 +324,9 @@ async function main() {
   if (opts.writeBaseline) {
     const payload = buildBaselinePayload(records, opts);
     writeFileSync(BASELINE_PATH, `${JSON.stringify(payload, null, 2)}\n`);
+    formatWithLocalBiome(REPO_ROOT, BASELINE_PATH);
     console.log(
-      `Wrote ${BASELINE_PATH} (${payload.entryCount} triaged legacy entries across ${records.length} route audits).`
+      `Wrote ${BASELINE_PATH} (${payload.entryCount} axe entries, ${payload.reflowAllowlist.length} reflow, ${payload.keyboardAllowlist.length} keyboard, ${payload.reducedMotionAllowlist.length} reduced-motion, ${payload.forcedColorsAllowlist.length} forced-colors across ${records.length} route audits).`
     );
     return;
   }
@@ -223,52 +334,40 @@ async function main() {
   const triageBaseline = existsSync(BASELINE_PATH)
     ? JSON.parse(readFileSync(BASELINE_PATH, "utf8"))
     : { entries: [] };
-  const { untriaged, triagedMatches, resolvedTriaged } = evaluateTriage(
-    records,
-    triageBaseline,
-    { strict: opts.strict }
-  );
+  const evaluation = evaluateTriage(records, triageBaseline, {
+    strict: opts.strict,
+    rebuiltSlugs: REBUILT_SLUGS,
+  });
 
   const runtimeFailures = records.filter(
     (record) => record.pageErrors.length > 0
   );
-  const reflowWarnings = records.filter((record) => !record.reflow320.ok);
 
   console.log(
     `Audited ${records.length} route(s) in ${opts.mode} mode (${opts.slugs.length} slugs x ${opts.themes.length} themes).`
   );
   console.log(
-    `Triaged legacy violations: ${triagedMatches.length} | Untriaged violations: ${untriaged.length} | Resolved stale triage entries: ${resolvedTriaged.length}`
+    `Axe triaged: ${evaluation.triagedMatches.length} | untriaged: ${evaluation.untriaged.length} | resolved stale: ${evaluation.resolvedTriaged.length}`
   );
-  if (reflowWarnings.length > 0) {
-    console.log(
-      `320px reflow overflow recorded on ${reflowWarnings.length} legacy route(s): ${reflowWarnings
-        .map((r) => `${r.slug}(${r.theme})`)
-        .join(", ")}`
-    );
-  }
-  if (resolvedTriaged.length > 0) {
+  console.log(
+    `Enforced checks triaged/failed -> reflow: ${evaluation.reflow.triaged.length}/${evaluation.reflow.failures.length}, keyboard: ${evaluation.keyboard.triaged.length}/${evaluation.keyboard.failures.length}, reduced-motion: ${evaluation.reducedMotion.triaged.length}/${evaluation.reducedMotion.failures.length}, forced-colors: ${evaluation.forcedColors.triaged.length}/${evaluation.forcedColors.failures.length}`
+  );
+  logNeedsReviewSummary(records);
+
+  if (evaluation.resolvedTriaged.length > 0) {
     console.log("Resolved triage entries ready for removal:");
-    for (const entry of resolvedTriaged) {
+    for (const entry of evaluation.resolvedTriaged) {
       console.log(`  - ${entry.slug} (${entry.theme}): ${entry.ruleId}`);
     }
   }
 
-  if (runtimeFailures.length > 0 || untriaged.length > 0) {
-    for (const failure of runtimeFailures) {
-      console.error(
-        `Page error on ${failure.slug} (${failure.theme}): ${failure.pageErrors.join("; ")}`
-      );
-    }
-    for (const issue of untriaged) {
-      console.error(
-        `Untriaged WCAG 2.2 AA violation on ${issue.slug} (${issue.theme}): [${issue.impact}] ${issue.ruleId} - ${issue.help} (${issue.nodeCount} node(s): ${issue.targets.join(", ")})`
-      );
-    }
+  if (reportFailures(runtimeFailures, evaluation)) {
     process.exit(1);
   }
 
-  console.log("Accessibility gate OK: zero untriaged WCAG 2.2 AA violations.");
+  console.log(
+    "Accessibility gate OK: zero untriaged WCAG 2.2 AA, reflow, keyboard, reduced-motion, or forced-colors failures."
+  );
 }
 
 await main();
