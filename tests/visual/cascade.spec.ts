@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, test } from "@playwright/test";
+import tailwind from "@tailwindcss/postcss";
+import postcss from "postcss";
 
 // Replay the real layer blocks as separate chunks after the route has loaded
 // its fonts, assets and Tailwind utilities. Avoid reloading their dependencies.
@@ -23,6 +25,42 @@ const components = [
   // A single class must beat both recipe geometry and generated art variables.
   "@layer components { .cascade-probe { min-block-size: 44px; --wc2-x: 9px; color: gold; } }",
 ].join("\n");
+
+test("component-first chunks preserve Tailwind layer order", async ({
+  page,
+}) => {
+  // Start with a blank document. A site stylesheet would predeclare the order.
+  for (const [from, source] of [
+    [
+      "component.css",
+      '@import "./components/ui/warcraftcn/styles/button.css";',
+    ],
+    [
+      "consumer.css",
+      '@import "tailwindcss" source(none); @source inline("shadow");',
+    ],
+  ]) {
+    const { css } = await postcss([tailwind({ optimize: true })]).process(
+      source,
+      { from }
+    );
+    await page.addStyleTag({ content: css });
+  }
+
+  // Exercise adjacent layers even when Chromium skips Tailwind's fallback.
+  const order = ["properties", "theme", "base", "components", "utilities"];
+  for (const [index, lower] of order.slice(0, -1).entries()) {
+    const higher = order[index + 1];
+    const prop = `--against-${lower}`;
+    await page.addStyleTag({
+      content: `
+        @layer ${higher} { :root { ${prop}: ${higher}; } }
+        @layer ${lower} { :root { ${prop}: ${lower}; } }
+      `,
+    });
+    await expect(page.locator("html")).toHaveCSS(prop, higher);
+  }
+});
 
 for (const path of [
   "/preview/card",
@@ -74,6 +112,13 @@ for (const path of [
       }
       if (path === "/preview/rebuild/button") {
         const heal = page.getByRole("button", { name: "Heal" });
+        // Let the browser serialize the expected tint in its own color space.
+        const resting = await probe.evaluate((el) => {
+          el.style.color = "color-mix(in srgb, white 80%, var(--wc2-accent))";
+          return getComputedStyle(el).color;
+        });
+        await expect(heal).toHaveAttribute("aria-pressed", "false");
+        await expect(heal).toHaveCSS("color", resting);
         await heal.press("Space");
         await expect(heal).toHaveAttribute("aria-pressed", "true");
         await expect(heal).toHaveAttribute("data-recipe", "armed");
