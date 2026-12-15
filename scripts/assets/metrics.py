@@ -46,7 +46,7 @@ def repetition(rgb, radius):
     far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
     return corr[far].max(initial=0) / max(corr.max(), 1e-10)
 
-def seam(strip, *, decoded=False, origin=0):
+def seam(strip, *, decoded=False, origin=0, flat_fill_below=None):
     # The encoder may freely change RGB where alpha is zero.
     if decoded and strip.shape[1] < 48:
         return None  # too few internal block boundaries
@@ -55,6 +55,10 @@ def seam(strip, *, decoded=False, origin=0):
     typical = max(diff.mean(), 1e-8)
     jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
     result = dict(jump=(jump-diff[[0, -1]].mean())*255, gradient=jump/typical)
+    # A quiet fill can have a large ratio even when the join is below one
+    # channel level. Use the actual wrap difference, before subtracting noise.
+    if decoded and flat_fill_below is not None and diff.mean()*255 < flat_fill_below:
+        return dict(jump=result["jump"], wrap=jump*255)
     if decoded:
         result["blockP90"] = np.percentile(diff[(15-origin) % 16::16], 90)/typical
     return result

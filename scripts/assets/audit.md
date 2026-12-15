@@ -20,6 +20,11 @@ gradients as the limit, clamped to [1.5, 2.0]. Count blocks from the encoded
 image origin, including the inset before each strip. Shorter strips use
 only the pre-encode check. Inspect the decoded repeats in the visual gate.
 
+For a decoded fill, test each axis independently. If its internal mean
+absolute difference is strictly below 0.6/255, use the absolute mean wrap
+difference ≤ 1.5/255 in place of the gradient ratio. Keep the excess jump,
+pre-encode and repetition checks. Inspect a 3×3 sheet at both densities.
+
 The policy uses inclusive lower and upper bounds. Null means unbounded. Set
 hard on rigid keyed pieces for the acutance check. Keep face IDs ending in
 -rest, -pressed and -disabled and stage their matching crops together.

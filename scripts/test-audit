@@ -10,6 +10,7 @@ from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
 
+import numpy as np
 from PIL import Image
 from assets.metrics import sharpness, pre_seams
 
@@ -69,6 +70,28 @@ with TemporaryDirectory() as tmp:
         log = audit([frame, fill, *pairs], public_only=mode)
         for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
             assert f'{tag} {{"lighting":' in log
+    # A single level is invisible even though its gradient exceeds 2.
+    # A two-level join still passes the excess jump check, but misses the
+    # absolute limit. A visible stripe must fail even on a flat background.
+    for levels, error in [(1, None), (2, "wrap"), (20, "wrap")]:
+        files = json.loads(fill["files"])
+        # Sparse interior grain keeps the independent repetition check active.
+        gray = np.full((64,64), 34, dtype=np.uint8)
+        gray[1:-1,1:-1] += (np.random.default_rng(42).random((62,62)) < .01).astype("uint8") * 6
+        stripe = Image.fromarray(gray).convert("RGB")
+        stripe.paste((34+levels,)*3, (63,0,64,64))
+        stream = BytesIO()
+        stripe.save(stream, "WEBP", lossless=True)
+        data = stream.getvalue()
+        sha = hashlib.sha256(data).hexdigest()
+        (public / f"stone-fill@2x.{sha[:10]}.webp").write_bytes(data)
+        files[1]["sha256"] = sha
+        trial = dict(fill, files=json.dumps(files))
+        log = audit([trial], error, public_only=True)
+        assert 'stone-fill@2x x decoded {"jump":' in log and '"wrap":' in log
+    files = json.loads(fill["files"])
+    files[1]["preSeams"]["x"]["gradient"] = 1.51
+    audit([dict(fill, files=json.dumps(files))], "gradient", public_only=True)
     audit(pairs[1:], "incomplete run pair")
     audit(pairs + pairs[:1], "duplicate run")
     files = json.loads(fill["files"])

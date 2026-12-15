@@ -53,6 +53,19 @@ for kind in ("frame", "divider", "plaque"):
             assert m.seam(strip, decoded=True, origin=origin)["blockP90"] > 10
 
 policy = json.loads(Path("scripts/assets/gate.json").read_text())
+# The low-signal rule applies to decoded fills only, separately per axis.
+flat = np.ones((64,64,4))
+flat[..., :3] = 0
+flat[:, -1, :3] = 1/255
+limit = policy["flatFillBelow"]
+assert m.seam(flat, decoded=True)["gradient"] > 2  # non-fill
+assert m.seam(flat, flat_fill_below=limit)["gradient"] > 2  # pre-encode
+quiet = m.seam(flat, decoded=True, flat_fill_below=limit)
+assert np.isclose(quiet["wrap"], 1) and "gradient" not in quiet
+flat[::2, :, :3] += 1/255
+assert "gradient" in m.seam(flat.swapaxes(0,1), decoded=True, flat_fill_below=limit)
+assert "wrap" in m.seam(flat, decoded=True, flat_fill_below=limit)
+
 # A bright blue gem in the shadowed half must not count as lit metal.
 bezel = np.full((12,12,4), [.8, .6, .2, 1.])
 bezel[6:,:,:3] = [.4, .3, .1]
