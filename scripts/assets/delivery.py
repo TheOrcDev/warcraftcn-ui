@@ -1,5 +1,6 @@
 """One reviewed manifest for both v2 transports. Keep index-art stdlib-only."""
 import base64
+import csv
 import hashlib
 import json
 import re
@@ -13,7 +14,7 @@ PARTS = dict(frame=(16, 40), run=(16, 40), cap=(4, 10), ornament=(4, 10),
              rhythm=(4, 10), jewel=(1.5, 3), face=(4, 10), fill=(16, 48),
              glow=(3, 8), shade=(3, 8), plaque=(6, 16), divider=(6, 16))
 CONTROL = dict(frame=(6, 14), cap=(1.5, 3), run=(6, 14))
-MANIFEST = Path("scripts/assets/parts.json")
+MANIFEST = Path("scripts/assets/parts-v2.csv")
 ROOT = Path("public/art/v2")
 
 
@@ -23,7 +24,15 @@ def check(ok, message):
 
 
 def inventory():
-    return json.loads(MANIFEST.read_text()) if MANIFEST.exists() else []
+    if not MANIFEST.exists():
+        return []
+    with MANIFEST.open() as stream:
+        rows = list(csv.DictReader(stream))
+    for row in rows:
+        for key in ("size", "inset", "anchor", "bleed", "vertical", "files", "master", "sources", "stock"):
+            row[key] = json.loads(row[key])
+        check(row["sources"] and all(re.fullmatch("[0-9a-f]{64}", s) for s in row["sources"]), "source")
+    return rows
 
 
 def location(row, file):
@@ -52,6 +61,7 @@ def render(rows, races, local=False):
             path = location(row, file)
             data = (ROOT / path).read_bytes()
             check(hashlib.sha256(data).hexdigest() == file["sha256"], path)
+            check(file.get("kib") == caps[i], f"wrong cap {path}")
             check(len(data) == file["bytes"] <= caps[i]*1024, f"part budget {path}")
             totals[slug, race, i] += len(data)
             check(totals[slug, race, i] <= LIMITS[slug][i]*1024, f"{slug} budget {race}")
@@ -64,7 +74,7 @@ def render(rows, races, local=False):
             urls.append(f'url("{url}")')
         var = "--wc2-" + name
         base = groups[slug][race, 1]
-        if "inset" in row:
+        if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
             # Percent slices on image-set lose edges at 2x in Firefox and WebKit.

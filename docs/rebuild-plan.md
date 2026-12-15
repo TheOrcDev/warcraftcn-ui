@@ -7,7 +7,7 @@ Phase 0 document lives on the phase0/plan branch.
 ## Pilot inventory
 
 Start with Human, then Orc, Night Elf and Undead. Each accepted part has two
-WebPs. Count the rows in scripts/assets/parts.json twice for the total. The
+WebPs. Count the rows in scripts/assets/parts-v2.csv twice for the total. The
 old fixed count of 148 and batch-1 insets apply only to legacy inventory.
 
 | Component | Paint | CSS dimensions | Per race 1× / 2× |

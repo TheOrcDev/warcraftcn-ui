@@ -24,7 +24,7 @@ with TemporaryDirectory() as tmp:
     for dpr in [1, 2]:
         paint.resize((80*dpr,)*2).save("frame.webp")
         data = Path("frame.webp").read_bytes()
-        file = dict(dpr=dpr, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+        file = dict(dpr=dpr, kib=16 if dpr == 1 else 40, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
         path = ROOT / location(row, file)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
