@@ -67,7 +67,16 @@ def tile(image):
     blur = linear(image.filter(ImageFilter.GaussianBlur(min(image.size) / 12)))
     p = linear(image)
     p *= (blur.mean(axis=(0, 1)) / np.maximum(blur, 1e-6)).clip(.96, 1.04)
-    return straight(heal_axis(heal_axis(p, 32).swapaxes(0, 1), 32).swapaxes(0, 1))
+    p = heal_axis(heal_axis(p, 32).swapaxes(0, 1), 32).swapaxes(0, 1)
+    # WebP quantizes the opposing outer blocks independently. Match their
+    # edge colours in linear light and taper the blend across the bleed.
+    n = min(32, min(p.shape[:2]) // 2)
+    weight = (.25 + .25*np.cos(np.arange(n)*np.pi/n))[:, None, None]
+    for axis in (p, p.swapaxes(0, 1)):
+        delta = weight * (axis[::-1][:n] - axis[:n])
+        axis[:n] += delta
+        axis[::-1][:n] -= delta
+    return straight(p)
 
 
 def frame(crops, size, inset):

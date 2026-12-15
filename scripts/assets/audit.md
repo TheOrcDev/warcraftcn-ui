@@ -1,9 +1,11 @@
 # Pilot paint checks
 
 Run `scripts/audit-parts --stage /private/stage` after v2 ingest. It verifies
-the pre-encode luma variance against the private master, reports each measurement
-and lists all misses. In CI, `scripts/check-assets` uses the recorded variance and
-source outlines from the reviewed CSV. Use `--policy path.json` for experiments.
+the reviewed CSV against the private masters and lists every missed limit.
+For fills it compares the pre-encode wrapped 2× tile with the decoded WebP
+using mean RGB SSIM and mean and p95 ΔE00. Frames and faces retain their
+Laplacian variance check. Public CI checks the measured values recorded
+alongside the reviewed hashes. Use `--policy path.json` for experiments.
 
 The policy uses inclusive lower and upper bounds. Null means unbounded. Set
 hard on rigid keyed pieces for the acutance check. Keep face IDs ending in
@@ -18,7 +20,8 @@ light direction, plate texture, hardware and halos again in the visual review.
 For translucent rim pixels, compare the nearest fully opaque paint within
 two CSS pixels. Measure shift on the positive part of each colour's projection
 toward the key. Compare bevels over three CSS pixels at every density.
-Standalone runs default to lit. Suffix shadowed run IDs with `-bottom` or
-`-right` to leave their light direction for visual review. Glow hue uses
+Stage each pair of standalone runs together. Append `-top` and `-bottom`
+to one shared horizontal ID, or `-left` and `-right` to one shared vertical
+ID. The audit compares the outer three CSS pixels across the pair. Glow hue uses
 the 95th percentile of angular error from the race's colour range across
 the brightest 5% of coloured paint, excluding near-white cores.

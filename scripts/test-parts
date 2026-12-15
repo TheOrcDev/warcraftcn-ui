@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
-from assets.parts import source, master, period, scaled
+from assets.parts import source, master, period, scaled, tile
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -72,6 +72,10 @@ with TemporaryDirectory() as tmp:
     else:
         raise AssertionError("hue fringe accepted")
     paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
+    swatch = np.asarray(tile(paint.convert("RGBA")))
+    assert np.array_equal(swatch[0], swatch[-1])
+    assert np.array_equal(swatch[:,0], swatch[:,-1])
+    assert swatch[...,0].std() > 0
     paint.save(root / "paint.png")
     part = dict(file="paint.png", box=[0, 0, 256, 256])
     jobs = []
@@ -110,6 +114,9 @@ with TemporaryDirectory() as tmp:
             assert image.size == (32*dpr,)*2
             if row["kind"] == "rhythm":
                 assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
+            if row["kind"] == "fill" and dpr == 2:
+                assert file["quality"] == 92
+                assert set(file["retention"]) == {"ssim","meanDelta","p95Delta"}
             if row["kind"] == "face":
                 assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]
             if row["kind"] == "frame":

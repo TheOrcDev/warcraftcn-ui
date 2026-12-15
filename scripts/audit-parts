@@ -21,6 +21,7 @@ manifest = args.stage / "parts-v2.csv" if args.stage else Path("scripts/assets/p
 root = args.stage or Path.cwd()
 bad = []
 states = {}
+runs = {}
 
 def score(label, metrics):
     misses = {}
@@ -65,15 +66,27 @@ def measure(row, file):
     elif dpr == 2:
         native = json.loads(row["master"])
         values["density"] = min(n/s for n,s in zip(native, size))
-        reference = float(row["variance"])
         if args.stage:
             master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
             require(list(master.size) == native, label)
             from assets.parts import scaled, wrap_axes
             axis = wrap_axes(dict(kind=kind, vertical=json.loads(row["vertical"])))
             preencode = scaled(master, img.size, axis)
-            require(np.isclose(reference, m.sharpness(preencode)), "stale master")
-        values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
+        if kind == "fill":
+            require(file["quality"] == 92, f"wrong fill quality {label}")
+            recorded = file["retention"]
+            require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
+            if args.stage:
+                measured = m.fill_retention(preencode, img)
+                require(all(np.isclose(measured[k], recorded[k]) for k in measured), "stale fill")
+                values.update(measured)
+            else:
+                values.update(recorded)
+        else:
+            reference = float(row["variance"])
+            if args.stage:
+                require(np.isclose(reference, m.sharpness(preencode)), "stale master")
+            values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
     if not plate:
         values.update(m.halo(pixels, row["key"], dpr=dpr, **policy["halo"]))
         if dpr != 2 or not json.loads(row["hard"]):
@@ -108,8 +121,14 @@ def measure(row, file):
                 for i, band in enumerate(bands[:2]):
                     score(f"{label} lit {i}", dict(lighting=m.bevels(band, dpr)))
         else:
-            bands = [pixels.swapaxes(0, 1) if json.loads(row["vertical"]) else pixels]
-            values.update(m.run_lighting(bands[0], name, dpr))
+            vertical = json.loads(row["vertical"])
+            bands = [pixels.swapaxes(0, 1) if vertical else pixels]
+            sides = ("left", "right") if vertical else ("top", "bottom")
+            stem, _, side = name.rpartition("-")
+            require(side in sides and stem, f"expected paired run suffix {sides}: {label}")
+            pair = runs.setdefault((race, stem, bool(vertical), dpr), {})
+            require(side not in pair, f"duplicate run {label}")
+            pair[side] = bands[0]
         for i, strip in enumerate(bands):
             metrics = m.seam(strip)
             if name != "key-frame":
@@ -123,6 +142,11 @@ with manifest.open() as stream:
         require([f["dpr"] for f in files] == [1,2], "expected 1x and 2x")
         for file in files:
             measure(row, file)
+for (race, stem, vertical, dpr), pair in runs.items():
+    lit, shaded = ("left", "right") if vertical else ("top", "bottom")
+    label = f"{race}/{stem}@{dpr}x"
+    require(set(pair) == {lit, shaded}, f"incomplete run pair {label}")
+    score(label, dict(lighting=m.run_lighting(pair[lit], pair[shaded], dpr)))
 for (race, name, dpr), (mean, outline, crop) in states.items():
     rest = re.sub("-(pressed|disabled)$", "-rest", name)
     if rest != name:

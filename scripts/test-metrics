@@ -5,6 +5,8 @@
 # ///
 """Regression fixtures for measurement code, independent of pilot paintings."""
 import json
+from io import BytesIO
+from PIL import Image
 from pathlib import Path
 import numpy as np
 from assets import metrics as m
@@ -45,15 +47,31 @@ assert m.halo(thin, *args)["delta"] == 0
 thin[20,:,:3] = [.7, .3, .6]
 assert m.halo(thin, *args)["shift"] > 2
 
+policy = json.loads(Path("scripts/assets/gate.json").read_text())
 for dpr in (1, 2, 4):
-    band = np.full((20*dpr, 128*dpr, 4), [.2, .2, .2, 1.])
-    band[2*dpr:3*dpr,:,:3] = .9
-    for name in ("keep-run-h", "keep-run-v"):
-        assert m.run_lighting(band, name, dpr)["lighting"] >= 1.2
-        assert m.run_lighting(band[::-1], name, dpr)["lighting"] < 1.2
-    assert not m.run_lighting(band, "keep-run-v-right", dpr)
+    top = np.full((20*dpr, 128*dpr, 4), [.2, .2, .2, 1.])
+    top[:3*dpr,:,:3] = .55
+    top[-3*dpr:,:,:3] = [.9, .7, .2]  # brighter gold inner lip
+    bottom = top[::-1].copy()
+    bottom[-3*dpr:,:,:3] = .3
+    minimum = policy["bounds"]["lighting"][0]
+    assert m.bevels(top, dpr) < minimum
+    assert m.run_lighting(top, bottom, dpr) >= minimum
+    assert m.run_lighting(top, top[::-1], dpr) < minimum
+    assert m.run_lighting(bottom, top, dpr) < minimum
 
-palette = json.loads(Path("scripts/assets/gate.json").read_text())["glow"]
+# A quiet, finely grained tile exposes low-quality WebP smoothing.
+grain = np.random.default_rng(42).normal(196, 3.5, (128,128))
+tile = Image.fromarray(grain.round().astype("uint8")).convert("RGB")
+for q in (84, 92):
+    buf = BytesIO()
+    tile.save(buf, format="WEBP", quality=q, method=6)
+    result = m.fill_retention(tile, Image.open(buf))
+    passes = all((lo is None or value >= lo) and (hi is None or value <= hi)
+                 for k, value in result.items() for lo, hi in [policy["bounds"][k]])
+    assert passes == (q == 92), result
+
+palette = policy["glow"]
 for race in ("night-elf", "undead"):
     targets = palette[race]
     plate[20:44,20:44] = np.linspace(*map(m.color, targets), 24)
