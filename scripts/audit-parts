@@ -118,8 +118,10 @@ def measure(row, file):
             if name == "key-frame":
                 values["lighting"] = m.light_ratio(bands, policy["rim"])
             else:
+                # edges() orients all four strips with their outside first.
                 for i, band in enumerate(bands[:2]):
-                    score(f"{label} lit {i}", dict(lighting=m.bevels(band, dpr)))
+                    ratio = m.run_lighting(band, bands[i+2][::-1], dpr)
+                    score(f"{label} lit {i}", dict(lighting=ratio))
         else:
             vertical = json.loads(row["vertical"])
             bands = [pixels.swapaxes(0, 1) if vertical else pixels]

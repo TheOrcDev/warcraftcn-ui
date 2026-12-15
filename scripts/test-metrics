@@ -59,6 +59,13 @@ for dpr in (1, 2, 4):
     assert m.run_lighting(top, bottom, dpr) >= minimum
     assert m.run_lighting(top, top[::-1], dpr) < minimum
     assert m.run_lighting(bottom, top, dpr) < minimum
+    frame = np.zeros((168*dpr, 168*dpr, 4))
+    t = 20*dpr
+    frame[:t,t:-t], frame[-t:,t:-t] = top, bottom
+    frame[t:-t,:t], frame[t:-t,-t:] = top.swapaxes(0,1), bottom.swapaxes(0,1)
+    bands = m.edges(frame, (20,20), dpr)
+    for i in (0,1):
+        assert m.run_lighting(bands[i], bands[i+2][::-1], dpr) >= minimum
 
 # A quiet, finely grained tile exposes low-quality WebP smoothing.
 grain = np.random.default_rng(42).normal(196, 3.5, (128,128))
