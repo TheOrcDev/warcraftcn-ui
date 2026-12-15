@@ -147,6 +147,10 @@ with TemporaryDirectory() as tmp:
         target.parent.mkdir(parents=True)
         run(["scripts/process-assets", root / "source.jpg", recipe, target], check=True, stdout=PIPE)
     rejected(root, "magenta key fringe")
+    faded = frame.copy()
+    faded.putalpha(faded.getchannel("A").point(lambda a: min(a, 240)))
+    faded.save(root / "components/ui/warcraftcn/assets/human/key.webp", lossless=True)
+    rejected(root, "translucent solid band")
     for target in root.glob("components/ui/warcraftcn/assets/*/key.webp"):
         target.unlink()
     # Verify a yellow-key painting outside batch 1 and outside Night Elf.

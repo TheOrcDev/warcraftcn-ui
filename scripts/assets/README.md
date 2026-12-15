@@ -63,7 +63,10 @@ profile. The Undead Well runs lie between the bands. The Undead Panel's chain
 is inside UR. Human and Undead Tab top stock comes from the centre plate.
 
 The processor samples JPEG key chroma, follows connected spill and recovers
-straight alpha before the linear-light resize. It writes the full-size matte,
+straight alpha before the linear-light resize. On yellow backgrounds only the
+bright connected glow extends the screen. A three-source-pixel spill rim keeps
+olive and brown paint opaque. The middle half of every painted cross-section
+must decode at alpha 245 or higher. It writes the full-size matte,
 private receipt and verified WebP per image. Keep the originals and job records
 out of git. After reviewing replacements, update both hashes and copy only
 the approved WebPs to the library. Rebuild the CSS with `scripts/index-art`.

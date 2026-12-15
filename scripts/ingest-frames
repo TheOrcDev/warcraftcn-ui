@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from assets.frames import assemble, audit_frame, export, require
 from PIL import Image, features
-from scipy.ndimage import binary_propagation
+from scipy.ndimage import binary_dilation, binary_propagation
 
 
 def matte(image, key):
@@ -27,7 +27,15 @@ def matte(image, key):
     cast = np.minimum(rgb[:, :, 0], rgb[:, :, high]) - rgb[:, :, low]
     strength = cast / (min(screen[0], screen[high]) - screen[low])
     # Seed exterior, opening and isolated key holes. Unmix only connected spill.
-    connected = binary_propagation(strength > .90, mask=strength > .055)
+    hard = strength > .90
+    if key == "ffff00":
+        # Warm wood also has low blue. Only the bright, key-connected glow
+        # can extend the screen. Limit spill recovery to its 3px JPEG rim.
+        glow = (strength > .055) & (np.minimum(rgb[:, :, 0], rgb[:, :, 1]) > 175)
+        screen_area = binary_propagation(hard, mask=hard | glow)
+        connected = binary_dilation(screen_area, mask=strength > .055, iterations=3)
+    else:
+        connected = binary_propagation(hard, mask=strength > .055)
     alpha = np.where(connected, np.clip(1 - strength, 0, 1), 1)
     alpha[alpha < .045] = 0
     alpha = alpha[:, :, None]
@@ -90,6 +98,9 @@ for row in rows:
         rgba, screen = matte(image.convert("RGB"), row["key"])
     rgba.save(folder / (name + ".png"))
     frame = assemble(rgba, size, inset, crops(row), robust=True)
+    if row["key"] == "ffff00":
+        # Lanczos can leave 1–2% transparency in otherwise solid olive paint.
+        frame.putalpha(frame.getchannel("A").point(lambda a: 255 if a >= 250 else a))
     audit_frame(frame, inset)
     encoded = export(frame, "WEBP", int(contract["kib"]))
     with Image.open(BytesIO(encoded)) as decoded:
@@ -100,6 +111,7 @@ for row in rows:
     receipt = dict(
         version=1, recipe=row, crops=crops(row), screen=screen, contract=contract,
         seed=.90, spill=.055, noise=.045, state=state, consumers=consumers,
+        yellow_rim=3, yellow_glow_floor=175, yellow_opaque=250,
         model="gemini-nano-banana-3", source=record, prompt=prompt, webp=features.version("webp"),
         pillow=Image.__version__, quality=82, bytes=len(encoded),
         scripts={p.name: digest(p.read_bytes()) for p in (Path(__file__), tables / "frames.py")},

@@ -75,6 +75,16 @@ def audit_export(path, image, contract):
             pixels[y:-y, -x:].swapaxes(0, 1),
         ]:
             seam(band)
+            # Ignore the feathered edges, but require an opaque core through
+            # every cross-section of the painted strip, including its joins.
+            alpha = band[:, :, 3]
+            painted = alpha >= 128
+            start = painted.argmax(axis=0)
+            end = len(alpha) - painted[::-1].argmax(axis=0)
+            margin = (end - start) // 4
+            row = np.arange(len(alpha))[:, None]
+            core = (row >= start + margin) & (row < end - margin)
+            require((alpha[core] >= 245).all(), "translucent solid band")
     elif path.stem in tiles:
         require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
         seam(pixels)
