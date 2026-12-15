@@ -4,6 +4,7 @@
 @import "./undead-key.css";
 @layer components {
   .wc2-frame[data-recipe="key"] {
+    --wc2-face-inset: var(--wc2-key-inset);
     --wc2-y: 6px;
     --wc2-x: 6px;
     --wc2-slice: 24 24;

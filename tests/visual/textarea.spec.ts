@@ -43,11 +43,13 @@ test("textarea preserves each Well during resize", async ({ page }) => {
       return getComputedStyle(el, "::before").borderImageSource;
     }, race);
     images.add(art);
+    // The face now extends beneath the translucent rim. Keep both dimensions
+    // in phase with the 64px Grain repeat for a byte-exact corner comparison.
     let first: Buffer | undefined;
     for (const [width, height] of [
       [160, 96],
-      [320, 192],
-      [640, 480],
+      [352, 224],
+      [672, 480],
     ]) {
       const size = `resize:both;width:${width}px;height:${height}px`;
       await field.evaluate((el, css) => el.setAttribute("style", css), size);

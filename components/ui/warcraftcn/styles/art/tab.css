@@ -4,6 +4,7 @@
 @import "./undead-tab.css";
 @layer components {
   .wc2-frame[data-recipe="tab"] {
+    --wc2-face-inset: var(--wc2-tab-inset);
     --wc2-y: 4px;
     --wc2-x: 4px;
     --wc2-slice: 16 16;

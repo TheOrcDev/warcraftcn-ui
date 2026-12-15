@@ -13,7 +13,12 @@
   [data-wc2-theme="light"] {
     color-scheme: light;
   }
+  .wc2-frame {
+    --wc2-face-inset: initial;
+  }
   .wc2-frame[data-recipe] {
+    --wc2-face-x: var(--wc2-face-inset, var(--wc2-x));
+    --wc2-face-y: var(--wc2-face-inset, var(--wc2-y));
     position: relative;
     min-inline-size: calc(2 * var(--wc2-x) + 1ch);
     min-block-size: calc(2 * var(--wc2-y) + 1lh);
@@ -41,6 +46,9 @@
       border-image: var(--wc2-image, none) var(--wc2-slice) repeat;
     }
     & > :where(.wc2-face) {
+      /* Resizable faces also use these offsets to compute their painted width. */
+      --wc2-x: var(--wc2-face-x);
+      --wc2-y: var(--wc2-face-y);
       inset: var(--wc2-y) var(--wc2-x);
       z-index: -2;
       background-color: var(--wc2-obsidian);
