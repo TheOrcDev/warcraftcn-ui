@@ -10,4 +10,7 @@
     --wc2-image: var(--wc2-art-keep, none);
     --wc2-pending: none;
   }
+  .wc2-frame[data-recipe="keep"] > .wc2-face {
+    inset: 6px;
+  }
 }
