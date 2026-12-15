@@ -1,4 +1,7 @@
-@import "./core.css";
+@import "./recipes.css";
+@import "./art/key.css";
+@import "./art/crest.css";
+@import "./art/enamel.css";
 
 /* Border-image classes for responsive frames */
 .wc-btn-border {
@@ -20,4 +23,91 @@
 /* Legacy background-image classes (kept for compatibility) */
 .wc-btn-bg {
   background-image: url("../assets/button-bg.webp");
+}
+
+@layer components {
+  .wc2-button[data-recipe] {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    padding-inline: 16px;
+    font-size: 1rem;
+    line-height: 1.25;
+    vertical-align: middle;
+    color: var(--wc2-label);
+    text-align: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-decoration: none;
+
+    &[data-size="sm"] {
+      min-block-size: 36px;
+      padding-inline: 12px;
+      font-size: 0.875rem;
+    }
+    &[data-size="lg"] {
+      min-block-size: 52px;
+      padding-inline: 20px;
+      font-size: 1.25rem;
+    }
+    @media (pointer: coarse) {
+      &[data-size="sm"] {
+        min-block-size: 44px;
+      }
+    }
+    &:not([data-tile]) {
+      --wc2-x: 0px;
+      --wc2-y: 0px;
+      --wc2-slice: 0;
+      --wc2-pending: initial;
+      inline-size: 64px;
+      min-block-size: 64px;
+      padding: 4px;
+      &[aria-pressed] {
+        inline-size: 8rem;
+      }
+    }
+    /* Back the inner edge of the transparent aperture on light hosts. */
+    &[data-recipe="key"] > .wc2-face {
+      inset: 3px;
+    }
+    &[data-recipe="crest"] > .wc2-face {
+      inset: 0;
+    }
+    & > .wc2-label {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      max-inline-size: 100%;
+    }
+    &::after {
+      max-inline-size: 100%;
+      font-size: 0.75rem;
+      line-height: 1.25;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &[data-rule="action"]:hover:not([aria-disabled="true"]) {
+        color: var(--wc2-active);
+      }
+    }
+    &[aria-disabled="true"] {
+      cursor: not-allowed;
+    }
+    @media (forced-colors: active) {
+      &[aria-disabled="true"] {
+        color: GrayText;
+      }
+      &[aria-pressed="true"] {
+        border-color: Highlight;
+      }
+    }
+  }
+  [data-wc2-theme] .wc2-button:not([data-wc2-theme]) {
+    color-scheme: inherit;
+  }
 }
