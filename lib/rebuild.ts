@@ -53,11 +53,13 @@ export const phases = [
 export const catalog = phases.flatMap((names, index) =>
   names.map((name) => {
     const slug = name.toLowerCase().replaceAll(" ", "-");
+    const sample = samples[slug];
+    const status = sample ? "In progress" : "Not started";
     return {
       name,
       slug,
       phase: index + 1,
-      status: samples[slug]?.status ?? "Not started",
+      status: sample?.rebuilt ? "Done" : status,
     };
   })
 );

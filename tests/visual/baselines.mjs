@@ -93,9 +93,12 @@ export function affected(slug) {
         "utf8"
       );
       const style = `public/r/style-${name}.json`;
-      const imports = fs.existsSync(style)
-        ? JSON.parse(fs.readFileSync(style, "utf8")).registryDependencies
-        : [];
+      if (!fs.existsSync(style)) {
+        throw new Error(`Missing ${style}. Run pnpm build first.`);
+      }
+      const imports = JSON.parse(
+        fs.readFileSync(style, "utf8")
+      ).registryDependencies;
       if (
         imports.some((url) => basename(url, ".json") === `style-${dep}`) ||
         registryDependencies.some((url) => basename(url, ".json") === dep) ||

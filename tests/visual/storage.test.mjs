@@ -19,6 +19,7 @@ import {
   store,
 } from "./baselines.mjs";
 
+const missingGraph = /Run pnpm build/;
 const mismatch = /mismatch/;
 const missing = /404/;
 const badLength = /Content-Length mismatch/;
@@ -181,24 +182,25 @@ test("A dummy lane registers both previews and pending art with only its own fil
       })
     );
   }
-  const { samples } = createRequire(import.meta.url)(
-    join(dir, ".source/rebuild.js")
-  );
+  const load = createRequire(import.meta.url);
+  const { samples } = load(join(dir, ".source/rebuild.js"));
   assert.equal(samples.dummy.default(), "sample");
+  assert.equal(samples.dummy.rebuilt, true);
   assert.equal(samples.dummy.LegacyPreview(), "legacy");
   assert.equal(samples.absent, undefined);
-  const { rebuilt, art } = registration("dummy");
-  assert.equal(rebuilt, true);
+  const { art } = registration("dummy");
+  fs.unlinkSync("registry/items/dummy.json");
+  assert.throws(generateSamples, {
+    message: 'Missing registry/items/dummy.json for rebuild slug "dummy"',
+  });
   fs.mkdirSync("styles/art", { recursive: true });
   fs.writeFileSync(
     "styles/art/keep.css",
     ".wc2-frame { --wc2-pending: initial; }"
   );
-  const graph = new Set([
-    "style-art-keep",
-    "style-art-unknown",
-    "style-art-key",
-  ]);
+  const graph = new Set(
+    ["keep", "unknown", "key"].map((id) => `style-art-${id}`)
+  );
   const ingested = new Set(["key"]);
   verifyArt(graph, art[0], ".", ingested);
   assert.throws(() => verifyArt(graph, "unknown", ".", ingested));
@@ -207,8 +209,20 @@ test("A dummy lane registers both previews and pending art with only its own fil
   assert.throws(() => verifyArt(graph, "keep", ".", ingested));
 });
 
-test("Button updates include registry and docs consumers", () => {
+test("Button updates require a built graph and include CSS consumers", (t) => {
+  const root = process.cwd();
+  sandbox(t);
+  fs.cpSync(join(root, "registry.json"), "registry.json");
+  fs.symlinkSync(join(root, "content"), "content", "junction");
+  assert.throws(() => affected("button"), missingGraph);
+  const output = join(process.cwd(), "public");
+  execFileSync(process.execPath, ["registry/build.mjs", "--dev"], {
+    cwd: root,
+    env: { ...process.env, REGISTRY_OUTPUT: output },
+    stdio: "pipe",
+  });
   const slugs = affected("button");
+  assert(slugs.includes("badge"));
   assert(slugs.includes("pagination") && slugs.includes("toast"));
   assert(!slugs.includes("textarea"));
 });
