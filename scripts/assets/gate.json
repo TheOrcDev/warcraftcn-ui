@@ -4,9 +4,35 @@
   "rim": 0.25,
   "dark": ["f3f4f6", "ffcc00"],
   "light": ["281c12", "774100"],
-  "keyed": ["frame", "run", "cap", "ornament", "rhythm", "plaque", "divider", "jewel"],
-  "highlights": ["frame", "run", "cap", "ornament", "rhythm", "plaque", "divider", "jewel", "face", "fill"],
-  "halo": {"hue": 300, "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25},
+  "keyed": [
+    "frame",
+    "run",
+    "cap",
+    "ornament",
+    "rhythm",
+    "plaque",
+    "divider",
+    "jewel"
+  ],
+  "highlights": [
+    "frame",
+    "run",
+    "cap",
+    "ornament",
+    "rhythm",
+    "plaque",
+    "divider",
+    "jewel",
+    "face",
+    "fill"
+  ],
+  "halo": {
+    "hue": 300,
+    "width": 3,
+    "opacity": 0.1,
+    "saturation": 0.3,
+    "angle": 25
+  },
   "bounds": {
     "density": [2, null],
     "sharpness": [0.85, null],
