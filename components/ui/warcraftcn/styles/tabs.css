@@ -5,6 +5,17 @@
 @import "./art/stone.css";
 
 @layer components {
+  @scope ([data-wc2-theme="dark"]) to ([data-wc2-theme]) {
+    .wc2-tabs {
+      color-scheme: dark;
+    }
+  }
+  @scope ([data-wc2-theme="light"]) to ([data-wc2-theme]) {
+    .wc2-tabs {
+      color-scheme: light;
+    }
+  }
+
   .wc2-tab[data-recipe] {
     flex: 1 0 auto;
     max-inline-size: 100%;
@@ -14,6 +25,11 @@
     scroll-margin: 4px;
     &:where([aria-selected="false"]) {
       color: var(--wc2-label);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &[aria-selected="false"]:enabled:hover {
+        color: color-mix(in srgb, var(--wc2-label) 60%, white);
+      }
     }
     &:disabled {
       color: var(--wc2-body);

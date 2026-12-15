@@ -22,23 +22,21 @@ type TabsProps = ComponentPropsWithoutRef<typeof TabsPrimitiveRoot> & {
   faction?: "default" | "orc" | "elf" | "night-elf" | "human" | "undead";
 };
 
-const race = {
-  default: undefined,
-  elf: "night-elf",
-  "night-elf": "night-elf",
-  human: "human",
-  orc: "orc",
-  undead: "undead",
-};
+function race(faction: TabsProps["faction"]) {
+  if (faction === "default") {
+    return;
+  }
+  return faction === "elf" ? "night-elf" : faction;
+}
 
 const Tabs = forwardRef<ComponentRef<typeof TabsPrimitiveRoot>, TabsProps>(
   ({ className, faction = "default", ...props }, ref) => (
     <TabsPrimitiveRoot
       className={cn(
-        "wc2 flex w-full min-w-0 max-w-full flex-col data-[orientation=vertical]:flex-row",
+        "wc2 wc2-tabs flex w-full min-w-0 max-w-full flex-col data-[orientation=vertical]:flex-row",
         className
       )}
-      data-wc2-race={race[faction]}
+      data-wc2-race={race(faction)}
       ref={ref}
       {...props}
     />
