@@ -3,7 +3,7 @@
 Run `scripts/audit-parts --stage /private/stage` after v2 ingest. It verifies
 the reviewed CSV against the private masters and lists every missed limit.
 For fills it compares the pre-encode wrapped 2× tile with the decoded WebP
-using mean RGB SSIM and mean and p95 ΔE00. Frames and faces retain their
+using mean RGB SSIM and mean and p95 ΔE00. All matted parts (M) and faces retain their
 Laplacian variance check. Public CI checks the measured values recorded
 alongside the reviewed hashes. Use `--policy path.json` for experiments.
 

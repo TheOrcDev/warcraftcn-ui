@@ -3,7 +3,7 @@ from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageColor, ImageFilter
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d
 
 from .frames import key_cast, matte, require, resize
 from .tiles import heal_axis
@@ -68,15 +68,18 @@ def tile(image):
     p = linear(image)
     p *= (blur.mean(axis=(0, 1)) / np.maximum(blur, 1e-6)).clip(.96, 1.04)
     p = heal_axis(heal_axis(p, 32).swapaxes(0, 1), 32).swapaxes(0, 1)
-    # WebP quantizes the opposing outer blocks independently. Match their
-    # edge colours in linear light and taper the blend across the bleed.
-    n = min(32, min(p.shape[:2]) // 2)
+    return straight(balance_edges(p))
+
+
+def balance_edges(p):
+    """Taper only the low-frequency colour offset. Keep the grain independent."""
+    n = 32
     weight = (.25 + .25*np.cos(np.arange(n)*np.pi/n))[:, None, None]
     for axis in (p, p.swapaxes(0, 1)):
-        delta = weight * (axis[::-1][:n] - axis[:n])
-        axis[:n] += delta
-        axis[::-1][:n] -= delta
-    return straight(p)
+        offset = gaussian_filter1d(axis[-1, :, :3] - axis[0, :, :3], 8, axis=0, mode="wrap")
+        axis[:n, :, :3] += weight * offset
+        axis[::-1][:n, :, :3] -= weight * offset
+    return p.clip(0, 1)
 
 
 def frame(crops, size, inset):

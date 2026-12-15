@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1"]
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
 # ///
 """Exercise transport with existing paint without checking in any placeholders."""
 import csv
@@ -14,7 +14,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
-from assets.parts import source, master, period, scaled, tile
+from assets.metrics import seam
+from assets.parts import source, master, period, scaled, tile, balance_edges, linear, straight
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -72,10 +73,21 @@ with TemporaryDirectory() as tmp:
     else:
         raise AssertionError("hue fringe accepted")
     paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
-    swatch = np.asarray(tile(paint.convert("RGBA")))
-    assert np.array_equal(swatch[0], swatch[-1])
-    assert np.array_equal(swatch[:,0], swatch[:,-1])
-    assert swatch[...,0].std() > 0
+    # The colour offset alone must leave a broken edge detectable. Only
+    # heal_axis has continuous stock extending beyond both sides of the cut.
+    y, x = np.indices((320, 320))
+    grain = np.random.default_rng(42).normal(110, 4, x.shape)
+    grain += 16*((x > 300)*np.sin(y*.35) + (y > 300)*np.sin(x*.35))
+    sample = Image.fromarray(grain.round().astype("uint8")).convert("RGBA")
+    raw = np.asarray(straight(balance_edges(linear(sample)))) / 255
+    healed = np.asarray(tile(sample)) / 255
+    for axis in (0, 1):
+        a, b = raw.swapaxes(axis, 0), healed.swapaxes(axis, 0)
+        assert seam(a)["gradient"] > 1.5 and seam(a)["jump"] > 3
+        assert seam(b)["gradient"] <= 1.5 and seam(b)["jump"] <= 3
+        detail = np.diff(b[..., :3], axis=1)
+        mirror = np.corrcoef(detail[:12].ravel(), detail[::-1][:12].ravel())
+        assert abs(mirror[0, 1]) < .1
     paint.save(root / "paint.png")
     part = dict(file="paint.png", box=[0, 0, 256, 256])
     jobs = []

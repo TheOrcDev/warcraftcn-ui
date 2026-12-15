@@ -18,6 +18,7 @@ from assets.tiles import swatch as prepare_tile
 from PIL import Image
 
 run(["scripts/test-metrics"], check=True)
+run(["scripts/test-audit"], check=True)
 recipe = Path("scripts/assets/sample.json")
 spec = json.loads(recipe.read_text())
 art = Image.open("components/ui/warcraftcn/assets/button-bg-sm.webp")
