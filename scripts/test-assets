@@ -205,6 +205,15 @@ with TemporaryDirectory() as tmp:
     rejected(root, "translucent solid band")
     for target in root.glob("components/ui/warcraftcn/assets/*/key.webp"):
         target.unlink()
+    # The old 8px inset exposes the host inside the replacement Panel.
+    for race in ("human", "orc", "night-elf", "undead"):
+        panel = Path("components/ui/warcraftcn/assets") / race / "panel.webp"
+        (root / panel).write_bytes(panel.read_bytes())
+    inset_table = tables / "face-insets.csv"
+    inset_table.write_text("id,human,orc,night-elf,undead\npanel,7,7,8,4\n")
+    rejected(root, "gap between rim and face")
+    for target in root.glob("components/ui/warcraftcn/assets/*/panel.webp"):
+        target.unlink()
     # Verify a yellow-key painting outside batch 1 and outside Night Elf.
     (tables / "batch2.csv").write_text("race,id,key,webp_sha256\nhuman,mini,#FFFF00,unused\n")
     for folder in (root / "components/ui/warcraftcn/assets").iterdir():

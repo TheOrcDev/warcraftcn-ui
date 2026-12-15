@@ -23,6 +23,8 @@ assets = library / "assets"
 site = Path("public/site")
 races = {"human", "orc", "night-elf", "undead"}
 tiles = {"enamel", "grain", "stone", "paper"}
+with (Path(__file__).parent / "assets/face-insets.csv").open() as table_file:
+    face_insets = {row["id"]: row for row in csv.DictReader(table_file)}
 paintings = {}
 for manifest in sorted((Path(__file__).parent / "assets").glob("*.csv")):
     with manifest.open() as sources:
@@ -209,6 +211,15 @@ for path in sorted(files):
         audit_export(path, image, budgets[Path(path.name)])
         if path in paintings:
             require(sha == paintings[path]["webp_sha256"], "changed painting hash")
+            if path.stem in face_insets:
+                # The last 4x pixel outside the face must still be painted on
+                # all four sides, including the lengths inside corner cells.
+                offset = 4 * float(face_insets[path.stem][path.parent.name])
+                require(offset.is_integer() and 1 < offset < min(image.size) / 2, "face inset")
+                edge = int(offset) - 1
+                alpha = np.asarray(image.getchannel("A"))
+                for side in (alpha, alpha[::-1], alpha.T, alpha.T[::-1]):
+                    require(side[edge, edge:-edge].min() >= 245, "gap between rim and face")
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")

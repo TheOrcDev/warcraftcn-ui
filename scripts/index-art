@@ -14,6 +14,8 @@ races = {
     "undead": '[data-wc2-race="undead"]',
 }
 styles = library / "styles"
+with Path("scripts/assets/face-insets.csv").open() as table:
+    faces = {r["id"]: r for r in csv.DictReader(table)}
 index = []
 outputs = {}
 with Path("scripts/assets/budgets.csv").open() as table:
@@ -35,12 +37,14 @@ with Path("scripts/assets/budgets.csv").open() as table:
                 data = base64.b64encode((library / "assets" / race / file).read_bytes()).decode()
                 asset = f"{race}-{name}.css"
                 css.append(f'@import "./{asset}";')
+                inset = f'--wc2-{name}-inset:{faces[name][race]}px;' if name in faces else ""
                 outputs[styles / "art" / asset] = (
-                    f'@layer components {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); }} }}')
+                    f'@layer components {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); {inset} }} }}')
         css.append("@layer components {")
         if y:
+            face = f'--wc2-face-inset:var(--wc2-{name}-inset);' if name in faces else ""
             css.append(f'.wc2-frame[data-recipe="{name}"] {{'
-                       f'--wc2-y:{y//4}px; --wc2-x:{x//4}px; --wc2-slice:{y} {x};'
+                       f'{face}--wc2-y:{y//4}px; --wc2-x:{x//4}px; --wc2-slice:{y} {x};'
                        f'--wc2-image:var(--wc2-art-{name},none);'
                        f'--wc2-pending:{"none" if all(present) else "initial"}; }}')
             # Keep shoulders occupy 12px, but the painted rails cross at 6px.
