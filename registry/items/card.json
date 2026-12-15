@@ -1,4 +1,6 @@
 {
   "title": "Warcraft Card",
-  "description": "A Warcraft-themed card component with fantasy styling"
+  "description": "A Warcraft-themed card component with fantasy styling",
+  "rebuilt": true,
+  "art": ["keep", "stone", "paper"]
 }

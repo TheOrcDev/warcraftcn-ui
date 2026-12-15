@@ -1,9 +1,97 @@
-@import "./core.css";
+@import "./recipes.css";
+@import "./art/keep.css";
+@import "./art/stone.css";
+@import "./art/paper.css";
 
-.wc-card-border {
-  border-image-source: url("../assets/card-bg.webp");
-}
+@layer components {
+  /* Reset both scrims at each race boundary, including nested providers. */
+  [data-wc2-race] {
+    --wc2-card-stone: rgb(0 0 0 / 40%);
+    --wc2-card-paper: transparent;
+  }
+  [data-wc2-race="orc"] {
+    --wc2-card-stone: rgb(0 0 0 / 48%);
+    --wc2-card-paper: rgb(255 255 255 / 68%);
+  }
+  [data-wc2-race="elf"],
+  [data-wc2-race="night-elf"] {
+    --wc2-card-stone: rgb(0 0 0 / 50%);
+  }
+  [data-wc2-race="undead"] {
+    --wc2-card-stone: transparent;
+  }
 
-.wc-card-bg {
-  background-image: url("../assets/card-bg.webp");
+  .wc2-card[data-recipe="keep"] {
+    --wc2-card-scrim: var(--wc2-card-stone, rgb(0 0 0 / 40%));
+    --wc2-card-space: 16px;
+    --wc2-card-surface: var(--wc2-deep);
+    --wc2-card-heading: var(--wc2-label);
+    --wc2-card-focus: var(--wc2-focus);
+    display: flex;
+    flex-direction: column;
+    gap: var(--wc2-card-space);
+    min-inline-size: min(100%, 9rem);
+    max-inline-size: 100%;
+    padding: var(--wc2-card-space);
+    font: 1rem / 1.5 var(--wc2-prose);
+    overflow-wrap: break-word;
+    color-scheme: dark;
+    /* Reserve the rail separately so utilities only change the inner padding. */
+    border: solid transparent;
+    border-width: var(--wc2-y) var(--wc2-x);
+
+    &[data-size="sm"] {
+      --wc2-card-space: 12px;
+      font-size: 0.875rem;
+    }
+
+    @media (forced-colors: none) {
+      &::before,
+      & > .wc2-face {
+        margin: calc(-1 * var(--wc2-y)) calc(-1 * var(--wc2-x));
+      }
+    }
+
+    & > .wc2-face::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background: var(--wc2-card-scrim);
+    }
+
+    & > .wc2-face {
+      background-color: var(--wc2-card-surface);
+    }
+
+    &[data-tile="paper"] {
+      --wc2-card-scrim: var(--wc2-card-paper, transparent);
+      --wc2-card-heading: var(--wc2-dark-gold);
+      --wc2-card-surface: var(--wc2-parchment);
+      --wc2-card-focus: var(--wc2-focus-light);
+      color: var(--wc2-ink);
+      color-scheme: light;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+
+    & :where(:focus-visible) {
+      outline: 2px solid var(--wc2-card-focus);
+      outline-offset: 2px;
+      @media (forced-colors: active) {
+        outline-color: Highlight;
+      }
+    }
+  }
+
+  .wc2-card-title {
+    font: 1.5em / 1.2 var(--wc2-command);
+    color: var(--wc2-card-heading);
+  }
+
+  .wc2-card-description {
+    font-size: 0.9375em;
+    font-weight: 500;
+  }
 }
