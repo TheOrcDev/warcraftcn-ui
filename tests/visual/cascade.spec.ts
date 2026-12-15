@@ -24,7 +24,12 @@ const components = [
   "@layer components { .cascade-probe { min-block-size: 44px; --wc2-x: 9px; color: gold; } }",
 ].join("\n");
 
-for (const path of ["/preview/card", "/rebuild", "/preview/button"]) {
+for (const path of [
+  "/preview/card",
+  "/rebuild",
+  "/preview/button",
+  "/preview/rebuild/button",
+]) {
   for (const sharedLast of [true, false]) {
     const order = sharedLast ? "recipes last" : "components last";
     test(`cascade on ${path} with ${order}`, async ({ page }) => {
@@ -50,7 +55,7 @@ for (const path of ["/preview/card", "/rebuild", "/preview/button"]) {
       await expect(probe).toHaveCSS("color", "rgb(255, 255, 255)");
 
       const frames: Locator[] = [];
-      if (path !== "/preview/button") {
+      if (path === "/preview/card" || path === "/rebuild") {
         const card = page.locator(".wc2-card").first();
         await expect(card).toHaveCSS("border-width", "12px");
         const inset = await card.evaluate((el) => {
@@ -66,6 +71,13 @@ for (const path of ["/preview/card", "/rebuild", "/preview/button"]) {
         await expect(button).toHaveCSS("min-block-size", "44px");
         await expect(button).toHaveCSS("height", "44px");
         frames.push(button);
+      }
+      if (path === "/preview/rebuild/button") {
+        const heal = page.getByRole("button", { name: "Heal" });
+        await heal.press("Space");
+        await expect(heal).toHaveAttribute("aria-pressed", "true");
+        await expect(heal).toHaveAttribute("data-recipe", "armed");
+        await expect(heal).toHaveCSS("color", "rgb(255, 255, 255)");
       }
 
       for (const frame of frames) {

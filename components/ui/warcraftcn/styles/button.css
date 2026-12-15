@@ -26,6 +26,10 @@
 }
 
 @layer components {
+  /* Keep the resting tint below the recipe's pressed color. */
+  .wc2-button {
+    color: color-mix(in srgb, white 80%, var(--wc2-accent));
+  }
   .wc2-frame.wc2-button[data-recipe] {
     display: inline-flex;
     flex-direction: column;
@@ -37,7 +41,6 @@
     font-size: 1rem;
     line-height: 1.25;
     vertical-align: middle;
-    color: color-mix(in srgb, white 80%, var(--wc2-accent));
     text-align: center;
     overflow-wrap: anywhere;
     white-space: normal;

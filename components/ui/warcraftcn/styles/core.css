@@ -1,3 +1,5 @@
+@layer theme, base, components, utilities;
+
 @import "@fontsource/cinzel/latin-400.css";
 @import "@fontsource/cinzel/latin-700.css";
 @import "@fontsource/marcellus/latin-400.css";
