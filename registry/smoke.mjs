@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
+import { localPaint } from "./art.mjs";
 import { registration, verifyArt } from "./rebuild.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "wc-consumer-"));
@@ -25,7 +26,7 @@ const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const bin = (name) => resolve("node_modules/.bin", name);
 const run = promisify(execFile);
-const route = /^\/r\/[a-z0-9-]+\.json$/;
+const route = /^\/r\/(?:local\/)?[a-z0-9-]+\.json$/;
 const server = createServer(({ url }, res) => {
   const file = join(temp, url);
   if (!(route.test(url) && existsSync(file))) {
@@ -175,7 +176,7 @@ function collectGraph(slug) {
   graphs.set(slug, graph);
 }
 
-function verifyGraph(slug) {
+function verifyGraph(slug, local) {
   const graph = graphs.get(slug);
   for (const id of graph) {
     const entry = json(join(temp, "r", `${id}.json`));
@@ -183,6 +184,18 @@ function verifyGraph(slug) {
       const installed = join(app, path);
       assert(existsSync(installed), installed);
       // Source art (including each embedded WebP) was verified against batch1.csv.
+      if (path.startsWith(`${root}/styles/v2/`)) {
+        const css = readFileSync(path, "utf8");
+        assert.equal(
+          readFileSync(installed, "utf8"),
+          local
+            ? localPaint(css)
+            : css.replaceAll(
+                "https://www.warcraftcn.com/art/v2/",
+                `${origin}/art/v2/`
+              )
+        );
+      }
       if (path.startsWith(`${root}/styles/art/`)) {
         assert(readFileSync(installed).equals(readFileSync(path)), path);
       }
@@ -216,19 +229,28 @@ async function verifyImages() {
   }
   return seen;
 }
-async function install(names, all = false) {
+async function install(names, all = false, local = false) {
   rmSync(app, { recursive: true, force: true });
   cpSync(seed, app, {
     recursive: true,
     filter: (path) => path !== join(seed, "node_modules"),
   });
   await command(app, "pnpm", "install", "--offline", "--frozen-lockfile");
-  const urls = names.map((name) => `${origin}/r/${name}.json`);
+  const prefix = local ? "local/" : "";
+  const urls = names.map((name) =>
+    local ? `@warcraftcn/local/${name}` : `${origin}/r/${name}.json`
+  );
   await command(app, bin("shadcn"), "add", ...urls, "-y");
   if (!all) {
     const installed = join(app, root, `${names[0]}.tsx`);
     const before = sha(readFileSync(installed));
-    await command(app, bin("shadcn"), "add", `@warcraftcn/${names[0]}`, "-y");
+    await command(
+      app,
+      bin("shadcn"),
+      "add",
+      `@warcraftcn/${prefix}${names[0]}`,
+      "-y"
+    );
     assert.equal(sha(readFileSync(installed)), before);
     await command(app, "node_modules/.bin/next", "typegen");
     await command(app, "node_modules/.bin/tsc", "--noEmit");
@@ -246,7 +268,7 @@ async function install(names, all = false) {
   }
   for (const name of names) {
     assert(existsSync(join(app, root, `${name}.tsx`)), name);
-    verifyGraph(name);
+    verifyGraph(name, local);
   }
   if (names.includes("pagination")) {
     assert(existsSync(join(app, root, "button.tsx")));
@@ -263,7 +285,19 @@ try {
   const { items } = await (await fetch(`${origin}/r/registry.json`)).json();
   assert.equal((await fetch(`${origin}/r/unknown.json`)).status, 404);
   for (const file of readdirSync(join(temp, "r"))) {
+    if (file === "local") {
+      continue;
+    }
     const entry = json(join(temp, "r", file));
+    if (file !== "registry.json") {
+      const offline = json(join(temp, "r", "local", file));
+      for (const url of offline.registryDependencies ?? []) {
+        assert(url.startsWith(`${origin}/r/local/`));
+      }
+      for (const asset of offline.files) {
+        assert(!asset.content.includes("https://www.warcraftcn.com/art/v2/"));
+      }
+    }
     for (const dep of entry.registryDependencies ?? []) {
       assert.equal(new URL(dep).origin, origin);
     }
@@ -298,6 +332,7 @@ try {
     }
   }
   await initialize();
+  await install(["button"], false, true);
   await install(names, true);
   writeFileSync(
     join(app, "app/page.tsx"),

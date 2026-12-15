@@ -19,6 +19,7 @@ import ts from "typescript";
 import meta from "../content/docs/components/meta.json" with { type: "json" };
 import pkg from "../package.json" with { type: "json" };
 
+import { artURL, localGraph } from "./art.mjs";
 import shipped from "./shipped-v1.json" with { type: "json" };
 
 const homepage = "https://www.warcraftcn.com";
@@ -160,7 +161,8 @@ function stylesheet(parent, path) {
     decl.value = decl.value.replace(
       /url\(\s*["']?([^"')]+)["']?\s*\)/g,
       (url, id) =>
-        id.startsWith("data:")
+        id.startsWith("data:") ||
+        (path.startsWith("styles/v2/") && artURL.test(id))
           ? url
           : asset(entry, join(dirname(path), id), imports)
     );
@@ -237,6 +239,7 @@ try {
   for (const name of items.keys()) {
     registryItemSchema.parse(JSON.parse(read(join(out, `${name}.json`))));
   }
+  localGraph(out, items.keys(), origin);
   registry.items = names.map((name) => items.get(name));
   const index = `${JSON.stringify(registry, null, 2)}\n`;
   writeFileSync(join(out, "registry.json"), index);

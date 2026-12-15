@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { artURL } from "../../registry/art.mjs";
 
 const themed = "avatar checkbox cursor skeleton tabs toast".split(" ");
 const passive = "avatar card cursor label skeleton spinner".split(" ");
@@ -11,6 +12,9 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date("2026-01-01T12:00Z"));
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    if (artURL.test(url.href)) {
+      return route.fulfill({ path: `public${url.pathname}` });
+    }
     if (url.origin === baseURL) {
       return route.continue();
     }

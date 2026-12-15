@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { artURL } from "../../registry/art.mjs";
 import {
   checkForcedColors,
   checkKeyboardFocus,
@@ -98,8 +99,11 @@ async function auditRoute(context, axe, opts, slug, theme) {
 
   await page.route("**/*", (route) => {
     const requestUrl = route.request().url();
+    if (artURL.test(requestUrl)) {
+      return route.fulfill({ path: `public${new URL(requestUrl).pathname}` });
+    }
     if (
-      requestUrl.startsWith(baseOrigin) ||
+      new URL(requestUrl).origin === baseOrigin ||
       requestUrl.startsWith("data:") ||
       requestUrl.startsWith("blob:")
     ) {

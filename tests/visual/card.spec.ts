@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { artURL } from "../../registry/art.mjs";
 
 test.beforeEach(async ({ page, baseURL }) => {
-  await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === baseURL
-      ? route.continue()
-      : route.abort()
-  );
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (artURL.test(url.href)) {
+      return route.fulfill({ path: `public${url.pathname}` });
+    }
+    return url.origin === baseURL ? route.continue() : route.abort();
+  });
 });
 
 for (const path of ["/preview/card", "/preview/rebuild/card"]) {
