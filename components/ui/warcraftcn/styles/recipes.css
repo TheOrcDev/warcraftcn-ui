@@ -1,6 +1,8 @@
 @import "./core.css";
 
-@layer components {
+/* Direct rules in Tailwind's components layer outrank these defaults,
+   including when Pages loads the shared stylesheet last. */
+@layer components.wc2-recipes {
   :where(.wc2) {
     font-family: var(--wc2-prose);
     color-scheme: light dark;
@@ -77,6 +79,12 @@
       display: inline-block;
       transition: translate var(--wc2-release) var(--wc2-ease);
     }
+  }
+}
+
+/* State and accessibility rules compete with component rules on specificity. */
+@layer components {
+  .wc2-frame[data-recipe] {
     &:focus-visible,
     &:has(> :focus-visible) {
       z-index: 1;

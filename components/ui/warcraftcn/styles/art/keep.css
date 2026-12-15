@@ -2,7 +2,7 @@
 @import "./orc-keep.css";
 @import "./night-elf-keep.css";
 @import "./undead-keep.css";
-@layer components {
+@layer components.wc2-recipes {
   .wc2-frame[data-recipe="keep"] {
     --wc2-y: 12px;
     --wc2-x: 12px;

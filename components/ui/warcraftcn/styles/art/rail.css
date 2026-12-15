@@ -1,4 +1,4 @@
-@layer components {
+@layer components.wc2-recipes {
   .wc2-frame[data-recipe="rail"] {
     --wc2-y: 3px;
     --wc2-x: 3px;
