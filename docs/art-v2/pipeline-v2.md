@@ -108,7 +108,7 @@ Use one part family per image, so a reject costs one family. The Image Gen Coord
 
 Keep the existing processor (`scripts/assets/frames.py` `matte()`: key sampling, connected spill, straight-alpha recovery). Changes:
 
-1. Per-part key from the job manifest (magenta, yellow or green).
+1. Per-part key from the job manifest (magenta #FF00FF, hot rose #FF0080 (Night Elf) or green #00FF00 (Undead jewels)).
 2. Hue-ring test: after the matte, no pixel with alpha > 0.1 within 3 px of the silhouette may have hue within ±25° of the key and saturation > 0.3. Fail means re-matte, then re-shoot.
 3. A 0.5 px alpha erode on hard-edged parts only, never on leaves or cloth.
 4. Composite proofs over black, mid-grey `#808080` and white at 4× and 1×, saved in the private receipt.
