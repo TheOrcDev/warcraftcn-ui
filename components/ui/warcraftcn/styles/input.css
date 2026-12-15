@@ -1,0 +1,5 @@
+@import "./core.css";
+
+.wc-input-border {
+  border-image-source: url("../assets/input-frame.webp");
+}

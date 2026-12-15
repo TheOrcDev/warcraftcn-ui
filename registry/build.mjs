@@ -124,14 +124,7 @@ function stylesheet(parent, path) {
   styles.set(path, name);
   depend(parent, name);
   const entry = item(name);
-  // Adapt the legacy shared sheet until the per-component styles land.
-  const source = read(join(root, path))
-    .replaceAll("https://warcraftcn.com/warcraftcn/", "../assets/")
-    .replace(
-      '@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap");',
-      '@import "@fontsource/cinzel/latin-400.css";\n@import "@fontsource/cinzel/latin-700.css";'
-    );
-  const css = postcss.parse(source);
+  const css = postcss.parse(read(join(root, path)));
   css.walkAtRules("import", (rule) => {
     const id = rule.params.match(cssImport)?.[1];
     assert(id, rule.params);

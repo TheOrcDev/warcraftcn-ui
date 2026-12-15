@@ -6,7 +6,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/checkbox.css";
 
 const checkboxVariants = cva(
   "fantasy mb-2 inline-flex cursor-pointer select-none items-center gap-3 font-bold",

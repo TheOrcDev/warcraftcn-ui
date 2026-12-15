@@ -8,7 +8,7 @@
       "type": "registry:ui",
       "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-accordion.json"
       ],
       "files": [
         {
@@ -25,7 +25,7 @@
       "type": "registry:ui",
       "dependencies": ["class-variance-authority"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-avatar.json"
       ],
       "files": [
         {
@@ -41,9 +41,7 @@
       "name": "badge",
       "type": "registry:ui",
       "dependencies": ["@radix-ui/react-slot", "class-variance-authority"],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-badge.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/badge.tsx",
@@ -59,7 +57,7 @@
       "type": "registry:ui",
       "dependencies": ["@radix-ui/react-slot", "class-variance-authority"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-button.json"
       ],
       "files": [
         {
@@ -75,9 +73,7 @@
       "name": "card",
       "type": "registry:ui",
       "dependencies": [],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-card.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/card.tsx",
@@ -93,7 +89,7 @@
       "type": "registry:ui",
       "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-checkbox.json"
       ],
       "files": [
         {
@@ -110,7 +106,7 @@
       "type": "registry:ui",
       "dependencies": ["class-variance-authority"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-cursor.json"
       ],
       "files": [
         {
@@ -127,7 +123,7 @@
       "type": "registry:ui",
       "dependencies": ["lucide-react", "radix-ui"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-dropdown-menu.json"
       ],
       "files": [
         {
@@ -143,9 +139,7 @@
       "name": "input",
       "type": "registry:ui",
       "dependencies": [],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-input.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/input.tsx",
@@ -160,9 +154,7 @@
       "name": "label",
       "type": "registry:ui",
       "dependencies": ["@radix-ui/react-label", "class-variance-authority"],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-label.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/label.tsx",
@@ -179,7 +171,7 @@
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/button.json",
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-pagination.json"
       ],
       "files": [
         {
@@ -196,7 +188,7 @@
       "type": "registry:ui",
       "dependencies": ["radix-ui"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-radio-group.json"
       ],
       "files": [
         {
@@ -213,7 +205,7 @@
       "type": "registry:ui",
       "dependencies": ["class-variance-authority"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-skeleton.json"
       ],
       "files": [
         {
@@ -230,7 +222,7 @@
       "type": "registry:ui",
       "dependencies": [],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-spinner.json"
       ],
       "files": [
         {
@@ -251,9 +243,7 @@
       "name": "tabs",
       "type": "registry:ui",
       "dependencies": ["@radix-ui/react-tabs", "class-variance-authority"],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-tabs.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/tabs.tsx",
@@ -269,7 +259,7 @@
       "type": "registry:ui",
       "dependencies": [],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-textarea.json"
       ],
       "files": [
         {
@@ -290,9 +280,7 @@
         "motion",
         "sonner"
       ],
-      "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
-      ],
+      "registryDependencies": ["https://www.warcraftcn.com/r/style-toast.json"],
       "files": [
         {
           "path": "components/ui/warcraftcn/toast.tsx",
@@ -308,7 +296,7 @@
       "type": "registry:ui",
       "dependencies": ["@radix-ui/react-tooltip", "class-variance-authority"],
       "registryDependencies": [
-        "https://www.warcraftcn.com/r/style-warcraft.json"
+        "https://www.warcraftcn.com/r/style-tooltip.json"
       ],
       "files": [
         {

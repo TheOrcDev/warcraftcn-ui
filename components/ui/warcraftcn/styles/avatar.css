@@ -1,0 +1,31 @@
+@import "./core.css";
+
+/* ============================================
+   Avatar FACTION VARIANTS
+   ============================================ */
+
+.wc-avatar-frame {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.wc-avatar-default > .wc-avatar-frame {
+  background-image: url("../assets/avatar-default.webp");
+}
+
+.wc-avatar-human > .wc-avatar-frame {
+  background-image: url("../assets/avatar-human.webp");
+}
+
+.wc-avatar-elf > .wc-avatar-frame {
+  background-image: url("../assets/avatar-elf.webp");
+}
+
+.wc-avatar-orc > .wc-avatar-frame {
+  background-image: url("../assets/avatar-orc.webp");
+}
+
+.wc-avatar-undead > .wc-avatar-frame {
+  background-image: url("../assets/avatar-undead.webp");
+}

@@ -12,7 +12,7 @@ import { type ComponentProps, createContext, useContext } from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/tooltip.css";
 
 type TooltipVariant = "default" | "uncommon" | "rare" | "epic" | "legendary";
 

@@ -1,0 +1,72 @@
+@import "@fontsource/cinzel/latin-400.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/marcellus/latin-400.css";
+@import "@fontsource/alegreya-sans/latin-400.css";
+@import "@fontsource/alegreya-sans/latin-500.css";
+@import "@fontsource/alegreya-sans/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+
+.fantasy {
+  font-family: "Cinzel", serif;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+/* Opt-in v2 roots. The legacy .fantasy face and painted surfaces stay intact. */
+:where(.wc2, [data-wc2-race]) {
+  --wc2-command: "Marcellus", Georgia, serif;
+  --wc2-display: "Cinzel", Georgia, serif;
+  --wc2-prose: "Alegreya Sans", system-ui, sans-serif;
+  --wc2-mono: "JetBrains Mono", ui-monospace, monospace;
+  --wc2-void: #06080b;
+  --wc2-obsidian: #11161c;
+  --wc2-slate: #1d232b;
+  --wc2-tooltip: rgb(8 10 14 / 92%);
+  --wc2-iron: #2e3136;
+  --wc2-shadow: #121417;
+  --wc2-gold-highlight: #f4cf1f;
+  --wc2-gold-trim: #b88a36;
+  --wc2-gold-shadow: #5c3b0e;
+  --wc2-label: #fc0;
+  --wc2-active: #fff;
+  --wc2-body: #f3f4f6;
+  --wc2-muted: #8b929e;
+  --wc2-health: #22c55e;
+  --wc2-health-low: #facc15;
+  --wc2-health-critical: #ef4444;
+  --wc2-mana: #3b82f6;
+  --wc2-xp: #9333ea;
+  --wc2-training: #eab308;
+  --wc2-parchment: #f6ead1;
+  --wc2-ink: #281c12;
+  --wc2-dark-gold: #774100;
+  --wc2-focus: #87deff;
+  --wc2-focus-light: #005983;
+  --wc2-space: 4px;
+}
+
+/* Human is the fallback. Other palettes are provisional until the kit pilot. */
+:where(.wc2, [data-wc2-race="human"]) {
+  --wc2-highlight: #224be0;
+  --wc2-accent: #0e238a;
+  --wc2-deep: #060f47;
+}
+
+[data-wc2-race="orc"] {
+  --wc2-highlight: #ef733b;
+  --wc2-accent: #9c3220;
+  --wc2-deep: #401b15;
+}
+
+[data-wc2-race="night-elf"],
+[data-wc2-race="elf"] {
+  --wc2-highlight: #70dbc7;
+  --wc2-accent: #286675;
+  --wc2-deep: #132d41;
+}
+
+[data-wc2-race="undead"] {
+  --wc2-highlight: #9cca8b;
+  --wc2-accent: #4a396f;
+  --wc2-deep: #1d1735;
+}

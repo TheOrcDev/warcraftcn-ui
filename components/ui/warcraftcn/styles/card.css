@@ -1,0 +1,9 @@
+@import "./core.css";
+
+.wc-card-border {
+  border-image-source: url("../assets/card-bg.webp");
+}
+
+.wc-card-bg {
+  background-image: url("../assets/card-bg.webp");
+}

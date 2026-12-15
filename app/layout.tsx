@@ -1,6 +1,6 @@
 import { Analytics } from "@vercel/analytics/next";
 import { RootProvider } from "fumadocs-ui/provider/next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import SearchDialog from "@/components/search";
 import { SiteHeader } from "@/components/site-header";
@@ -9,8 +9,10 @@ import { ThemeProvider } from "@/components/theme-provider";
 import "./global.css";
 import type { Metadata } from "next";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "100 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {

@@ -11,7 +11,7 @@ import {
   forwardRef,
 } from "react";
 import { cn } from "@/lib/utils";
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/tabs.css";
 
 const tabVariants = cva("wc-tabs-root flex w-full max-w-full", {
   variants: {
