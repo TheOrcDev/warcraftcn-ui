@@ -161,11 +161,15 @@ def master(job, root):
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
         require(bounds, "empty sprite")
-        l, t, r, b = bounds
-        image = image.crop((l-4, t-4, r+4, b+4))
+        l,t,r,b = bounds
+        if job.get("trim", True):
+            l,t = l-4,t-4
+            image = image.crop((l,t,r+4,b+4))
+        else:
+            l,t = 0,0
         if job.get("anchor") is not None:
             ax, ay = job["anchor"]
-            job["anchor"] = [(ax-l+4)/image.width, (ay-t+4)/image.height]
+            job["anchor"] = [(ax-l)/image.width, (ay-t)/image.height]
     if kind == "run":
         image = period(image, job.get("vertical", False))
     if kind == "fill":
