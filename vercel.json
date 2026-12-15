@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/warcraftcn/assets/:path(.*\\.cur)",
+      "headers": [{ "key": "Content-Type", "value": "image/x-icon" }]
+    }
+  ]
+}

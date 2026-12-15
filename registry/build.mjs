@@ -11,12 +11,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { resolve } from "node:path";
+import { basename, dirname, extname, join, relative } from "node:path/posix";
 import postcss from "postcss";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import ts from "typescript";
 import meta from "../content/docs/components/meta.json" with { type: "json" };
 import pkg from "../package.json" with { type: "json" };
+
+import shipped from "./shipped-v1.json" with { type: "json" };
 
 const homepage = "https://www.warcraftcn.com";
 const deployment =
@@ -46,6 +49,24 @@ assert.deepEqual(
   slugs("content/docs/components", ".mdx")
 );
 assert.deepEqual([...meta.pages].sort(), [...names, "index"].sort());
+
+// These URLs are embedded in consumer CSS shipped by cd3f7a6. Publish
+// them independently of which images the current component styles import.
+function publishLegacyAssets(publicDir) {
+  for (const [path, expected] of Object.entries(shipped.assets)) {
+    // Both old .webp paths served identical PNG bytes before consolidation.
+    const source = ["dropdown-menu-bg.webp", "textarea-bg.webp"].includes(path)
+      ? "textarea-bg.png"
+      : path.replace("assets/", "");
+    const target = join(publicDir, "warcraftcn", path);
+    cpSync(join(root, "assets", source), target);
+    assert.equal(
+      createHash("sha256").update(readFileSync(target)).digest("hex"),
+      expected,
+      target
+    );
+  }
+}
 
 const stage = mkdtempSync(join(tmpdir(), "warcraftcn-"));
 function item(name, type = "registry:file") {
@@ -229,7 +250,9 @@ try {
       )
     );
   }
-  const output = join(process.env.REGISTRY_OUTPUT ?? "public", "r");
+  const publicDir = process.env.REGISTRY_OUTPUT ?? "public";
+  publishLegacyAssets(publicDir);
+  const output = join(publicDir, "r");
   mkdirSync(output, { recursive: true });
   for (const file of readdirSync(output)) {
     if (
@@ -241,6 +264,10 @@ try {
     }
   }
   cpSync(out, output, { recursive: true });
+  for (const name of shipped.components) {
+    assert(names.includes(name), `Missing shipped component: ${name}`);
+    assert.equal(JSON.parse(read(join(output, `${name}.json`))).name, name);
+  }
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }

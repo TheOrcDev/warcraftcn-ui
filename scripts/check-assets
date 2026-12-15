@@ -7,6 +7,7 @@
 
 import csv
 import hashlib
+import json
 import re
 from io import BytesIO
 from pathlib import Path
@@ -68,7 +69,15 @@ def audit_export(path, image, contract):
 
 
 def references():
-    require(not Path("public/warcraftcn").exists(), "duplicate public library tree")
+    # Registry builds mirror only the URLs used by already-installed v1 CSS.
+    public = Path("public/warcraftcn")
+    if public.exists():
+        shipped = json.loads(Path("registry/shipped-v1.json").read_text())["assets"]
+        actual = {
+            path.relative_to(public).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in public.rglob("*") if path.is_file()
+        }
+        require(actual == shipped, "public/warcraftcn differs from shipped v1 assets")
     for root in (library, Path("app"), Path("content/docs")):
         for path in root.rglob("*"):
             if path.is_file() and path.suffix in {
