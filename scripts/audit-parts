@@ -1,0 +1,104 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Measure decoded v2 WebPs. Supply the private stage to include master comparisons."""
+import argparse
+import csv
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from assets import metrics as m
+from assets.frames import require, resize
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--stage", type=Path)
+parser.add_argument("--policy", type=Path, default=Path("scripts/assets/gate.json"))
+args = parser.parse_args()
+policy = json.loads(args.policy.read_text())
+manifest = args.stage / "parts-v2.csv" if args.stage else Path("scripts/assets/parts-v2.csv")
+root = args.stage or Path.cwd()
+bad = []
+states = {}
+
+
+def score(label, metrics):
+    misses = {}
+    for key, value in metrics.items():
+        low, high = policy["bounds"][key]
+        if not np.isfinite(value) or low is not None and value < low or high is not None and value > high:
+            misses[key] = round(float(value), 6)
+    if misses:
+        bad.append([label, misses])
+    print(label, json.dumps({k:round(float(v), 6) for k,v in metrics.items()}))
+
+
+def measure(row, file):
+    race, name, kind = row["race"], row["id"], row["kind"]
+    dpr = file["dpr"]
+    sha = file["sha256"]
+    require(re.fullmatch("[a-z0-9-]+", race) and re.fullmatch("[a-z0-9-]+", name), "bad name")
+    require(re.fullmatch("[a-f0-9]{64}", sha) and dpr in (1, 2), "bad export")
+    label = f"{race}/{name}@{dpr}x"
+    path = root / "public/art/v2" / f"{label}.{sha[:10]}.webp"
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == sha, label)
+    img = Image.open(path).convert("RGBA")
+    size = json.loads(row["size"])
+    require(img.size == tuple(n*dpr for n in size), label)
+    pixels = np.asarray(img)/255
+    rgb = pixels[..., :3]
+    values = {}
+    if dpr == 2:
+        native = json.loads(row["master"])
+        values["density"] = min(n/s for n,s in zip(native, size))
+        if args.stage:
+            master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
+            require(list(master.size) == native, label)
+            reference = m.sharpness(np.asarray(resize(master, img.size))/255)
+            values["sharpness"] = m.sharpness(pixels)/reference if reference > 1e-10 else 1
+    if kind in policy["keyed"]:
+        values.update(m.halo(pixels, **policy["halo"]))
+    if kind in policy["highlights"]:
+        values.update(m.highlights(pixels))
+    if kind in {"face","jewel"}:
+        states[race, name, dpr] = pixels[...,3]
+    if kind in {"face","fill"}:
+        light = name == "paper-fill"
+        tone = "light" if light else "dark"
+        text = m.text_metrics(rgb, policy["fraction"], light, policy[tone])
+        text[tone] = text.pop("mean")
+        if kind == "face":
+            text.pop("feature")
+        values.update(text)
+    if kind == "fill":
+        values["repeat"] = m.repetition(rgb, policy["radius"]*dpr)
+        for i, strip in enumerate((pixels, pixels.swapaxes(0, 1))):
+            score(f"{label} axis {i}", m.seam(strip))
+    if kind in {"run","frame"}:
+        if kind == "frame":
+            bands = m.edges(pixels, json.loads(row["inset"]), dpr)
+            values["lighting"] = m.light_ratio(bands, policy["rim"])
+        else:
+            bands = [pixels.swapaxes(0, 1) if json.loads(row["vertical"]) else pixels]
+        for i, strip in enumerate(bands):
+            score(f"{label} edge {i}", dict(m.seam(strip), bump=m.silhouette(strip)/dpr))
+    score(label, values)
+
+
+with manifest.open() as stream:
+    for row in csv.DictReader(stream):
+        for file in json.loads(row["files"]):
+            measure(row, file)
+for (race, name, dpr), alpha in states.items():
+    rest = re.sub("-(pressed|selected|disabled|lit)$", "-rest", name)
+    if rest != name:
+        original = states[race, rest, dpr]
+        require(original.shape == alpha.shape, f"unaligned {name}")
+        score(f"{race}/{name}@{dpr}x", dict(alignment=abs(original-alpha).mean()*255))
+if bad:
+    raise SystemExit(f"Rejected: {bad}")

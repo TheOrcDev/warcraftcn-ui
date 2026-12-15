@@ -1,0 +1,31 @@
+{
+  "fraction": 0.7,
+  "radius": 8,
+  "rim": 0.25,
+  "dark": ["f3f4f6", "ffcc00"],
+  "light": ["281c12", "774100"],
+  "keyed": ["frame", "run", "cap", "ornament", "rhythm", "plaque", "divider", "jewel"],
+  "highlights": ["frame", "run", "cap", "ornament", "rhythm", "plaque", "divider", "jewel", "face", "fill"],
+  "halo": {"hue": 300, "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25},
+  "bounds": {
+    "density": [2, null],
+    "sharpness": [0.85, null],
+    "rise": [null, 2],
+    "fringe": [null, 0],
+    "delta": [null, 6],
+    "jump": [null, 3],
+    "gradient": [null, 1.5],
+    "repeat": [null, 0.35],
+    "feature": [null, 0.12],
+    "dark": [null, 0.18],
+    "light": [0.7, null],
+    "spread": [null, 0.1],
+    "rms": [null, 0.1],
+    "contrast": [4.5, null],
+    "bump": [null, 2],
+    "lighting": [1.2, null],
+    "bright": [null, 0.02],
+    "clipped": [null, 0],
+    "alignment": [null, 2]
+  }
+}

@@ -1,0 +1,29 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Regression fixtures for measurement code, independent of pilot paintings."""
+import numpy as np
+from assets import metrics as m
+
+stock = np.zeros((64, 64, 4))
+stock[8:-8,8:-8] = [.2, .2, .2, 1]
+args = [300, 3, .1, .3, 25]
+assert m.halo(stock, *args)["delta"] == 0
+stock[8, 8] = [1, 0, 1, .6]
+assert m.halo(stock, *args)["fringe"] == 1
+stock[10:12,10:12,:3] = 1
+assert m.highlights(stock)["clipped"]
+assert m.silhouette(stock[:, 10:50]) == 0
+stock[:9,12] = 1
+assert m.silhouette(stock[:, 10:50]) == 8
+assert m.seam(stock)["jump"] == 0
+stock[:,0] = 1
+assert m.seam(stock)["jump"] > 100
+for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
+    flat = np.full((32,32,3), color)
+    values = m.text_metrics(flat, .7, light, [ink])
+    assert values["contrast"] > 4.5 and values["rms"] < 1e-8
+    flat[::2] = 0
+    assert m.repetition(flat, 8) > .99

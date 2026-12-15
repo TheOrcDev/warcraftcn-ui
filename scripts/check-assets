@@ -223,3 +223,5 @@ for path in sorted(files):
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")
+if Path("scripts/assets/parts-v2.csv").is_file():
+    run(["scripts/audit-parts"], check=True)
