@@ -1,0 +1,1 @@
+Subject: light only, on pure flat black #000000. One soft elliptical cloud of sky blue #4FA8FF light, about three times as wide as tall, the size and position of the button face in the reference image, brightest in the middle and fading smoothly to nothing well before its edges. Pure black everywhere else. Do not draw the face: no object, no texture, no sparkles, light only.

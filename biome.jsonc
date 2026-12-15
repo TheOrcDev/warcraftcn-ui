@@ -4,6 +4,7 @@
   "files": {
     "includes": [
       "!public",
+      "!docs/art-v2/art-v2-review.html",
       "!components/ui/*.tsx",
       "!hooks/use-mobile.ts",
       "!lib/utils.ts",
