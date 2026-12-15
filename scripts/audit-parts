@@ -37,7 +37,7 @@ def score(label, metrics):
         bad.append([label, misses])
     print(label, json.dumps({k:round(float(v), 6) for k,v in metrics.items()}))
 
-def check_seams(label, bands, file, measured):
+def check_seams(label, bands, file, measured, kind):
     recorded = file["preSeams"]
     require(recorded.keys() == bands.keys(), f"missing pre-encode seams {label}")
     for side in bands:
@@ -47,8 +47,9 @@ def check_seams(label, bands, file, measured):
             require(all(np.isclose(before[k], measured[side][k]) for k in before), f"stale seam {label}")
             before = measured[side]
         score(f"{label} {side} pre", before)
+    flat = policy["flatFillBelow"] if kind == "fill" else None
     for side, (strip, origin) in bands.items():
-        decoded = m.seam(strip, decoded=True, origin=origin)
+        decoded = m.seam(strip, decoded=True, origin=origin, flat_fill_below=flat)
         if decoded:
             score(f"{label} {side} decoded", decoded)
 
@@ -90,7 +91,7 @@ def measure(row, file):
         require(list(master.size) == json.loads(row["master"]), label)
         preencode = export_part(master, job, dpr)
         measured = m.pre_seams(preencode, job, dpr)
-    check_seams(label, bands, file, measured)
+    check_seams(label, bands, file, measured, kind)
     if kind == "shade":
         values.update(m.white_plate(rgb))
     elif kind == "glow":

@@ -9,6 +9,8 @@ from pathlib import Path
 
 ORIGIN = "https://www.warcraftcn.com/art/v2/"
 RACES = ("human", "orc", "night-elf", "undead")
+# One P12 plate serves the three post-Human races, including offline installs.
+SHADE_RACES = ("orc", "night-elf", "undead")
 LIMITS = {"button": (45, 100), "card": (80, 200)}
 PARTS = dict(frame=(16, 40), run=(16, 40), cap=(4, 10), ornament=(4, 10),
              rhythm=(4, 10), jewel=(1.5, 3), face=(4, 10), fill=(16, 48),
@@ -46,6 +48,8 @@ def location(row, file):
 def render(rows, races, local=False):
     totals, library = Counter(), Counter()
     races = {k:v.replace('"', "").replace(", ", ",") for k,v in races.items()}
+    selectors = dict(races)
+    selectors[SHADE_RACES] = ",".join(races[k] for k in SHADE_RACES if k in races)
     groups = defaultdict(lambda: defaultdict(list))
     slices = defaultdict(lambda: defaultdict(dict))
     seen = set()
@@ -54,6 +58,10 @@ def render(rows, races, local=False):
         check(slug in LIMITS and (slug, race, name) not in seen, "unknown or duplicate part")
         seen.add((slug, race, name))
         kind = row["kind"]
+        shared = slug == "card" and name == "keep-shade" and race in SHADE_RACES
+        if shared:
+            check(race == "orc" and kind == "shade", "use shared Orc P12")
+        scope = SHADE_RACES if shared else race
         caps = PARTS[kind]
         if row["class"] in {"micro", "control"}:
             caps = CONTROL.get(kind, caps)
@@ -65,24 +73,25 @@ def render(rows, races, local=False):
             check(hashlib.sha256(data).hexdigest() == file["sha256"], path)
             check(file.get("kib") == caps[i], f"wrong cap {path}")
             check(len(data) == file["bytes"] <= caps[i]*1024, f"part budget {path}")
-            totals[slug, race, i] += len(data)
-            check(totals[slug, race, i] <= LIMITS[slug][i]*1024, f"{slug} budget {race}")
-            if i:
-                library[race] += len(data)
-                check(library[race] <= 4*1024**2, f"library budget {race}")
+            for owner in SHADE_RACES if shared else (race,):
+                totals[slug, owner, i] += len(data)
+                check(totals[slug, owner, i] <= LIMITS[slug][i]*1024, f"{slug} budget {owner}")
+                if i:
+                    library[owner] += len(data)
+                    check(library[owner] <= 4*1024**2, f"library budget {owner}")
             url = ORIGIN + path
             if local:
                 url = "data:image/webp;base64," + base64.b64encode(data).decode()
             urls.append(f'url("{url}")')
         var = "--wc2-" + name
-        base = groups[slug][race, 1]
+        base = groups[slug][scope, 1]
         if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
             # Percent slices on image-set lose edges at 2x in Firefox and WebKit.
             base.append(f"{var}:{urls[0]};")
-            slices[slug][var][race] = row["slice"]
-            groups[slug][race, 2].append(f"{var}:{urls[1]};")
+            slices[slug][var][scope] = row["slice"]
+            groups[slug][scope, 2].append(f"{var}:{urls[1]};")
         else:
             # Tailwind parses the second density as a path without the space after the comma.
             base.append(f"{var}:image-set({urls[0]} 1x, {urls[1]} 2x);")
@@ -101,7 +110,7 @@ def render(rows, races, local=False):
             chunks.append(":where(.wc2,[data-wc2-race]){" + "".join(common) + "}")
         for density in (1, 2):
             css = "".join(f'{selector}{{{"".join(group[race, density])}}}'
-                          for race, selector in races.items() if (race, density) in group)
+                          for race, selector in selectors.items() if selector and (race, density) in group)
             if density == 2 and css:
                 css = "@media(min-resolution:1.5dppx){" + css + "}"
             chunks.append(css)

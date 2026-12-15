@@ -53,6 +53,19 @@ for kind in ("frame", "divider", "plaque"):
             assert m.seam(strip, decoded=True, origin=origin)["blockP90"] > 10
 
 policy = json.loads(Path("scripts/assets/gate.json").read_text())
+# The low-signal rule applies to decoded fills only, separately per axis.
+flat = np.ones((64,64,4))
+flat[..., :3] = 0
+flat[:, -1, :3] = 1/255
+limit = policy["flatFillBelow"]
+assert m.seam(flat, decoded=True)["gradient"] > 2  # non-fill
+assert m.seam(flat, flat_fill_below=limit)["gradient"] > 2  # pre-encode
+quiet = m.seam(flat, decoded=True, flat_fill_below=limit)
+assert np.isclose(quiet["wrap"], 1) and "gradient" not in quiet
+flat[::2, :, :3] += 1/255
+assert "gradient" in m.seam(flat.swapaxes(0,1), decoded=True, flat_fill_below=limit)
+assert "wrap" in m.seam(flat, decoded=True, flat_fill_below=limit)
+
 # A bright blue gem in the shadowed half must not count as lit metal.
 bezel = np.full((12,12,4), [.8, .6, .2, 1.])
 bezel[6:,:,:3] = [.4, .3, .1]
@@ -68,6 +81,10 @@ for race, color in {"orc":"ff7a3d", "night-elf":"c09bff", "undead":"b380ed", "hu
     bezel[7:11,1:11,:3] = m.color(color)
     assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"][race]), race
 assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) < 1.2
+
+# The Orc ember mask must preserve antique gold.
+bezel[7:11,1:11,:3] = m.color("d4a338")
+assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) == m.bevels(bezel, 2)
 
 # A gold joint contaminates the short stone strips if the whole frame is filtered.
 frame = Image.new("RGBA", (336,176), "#353535")
@@ -105,6 +122,16 @@ for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
     assert values["contrast"] > 4.5 and values["spread"] < 1e-8
     flat[::2] = 0
     assert m.repetition(flat, 8) > .99
+
+# A soft spot has a wide central lobe, but no secondary peak. A grid or
+# checkerboard repeats at a real offset, including across the tile boundary.
+y, x = np.indices((256,256))
+spot = np.exp(-((x-128)**2 + (y-128)**2)/256)
+def texture(values):
+    return np.repeat((.3 + .1*values)[...,None], 3, axis=2)
+assert m.repetition(texture(spot), 8) < .1
+for pattern in [(x%64 == 0) | (y%64 == 0), (x//64 + y//64)%2]:
+    assert m.repetition(texture(pattern), 8) > .99
 
 plate = np.zeros((64,64,3))
 plate[20:44,20:44] = m.color("4fa8ff")

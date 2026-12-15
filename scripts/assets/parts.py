@@ -1,12 +1,17 @@
 """Art v2 stock. All source boxes are left, top, right, bottom."""
 from functools import lru_cache
+import json
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageColor, ImageFilter
 from scipy.ndimage import distance_transform_edt, gaussian_filter1d
 
 from .frames import key_cast, matte, require, resize
+from .metrics import zone
 from .tiles import heal_axis
+
+POLICY = json.loads(Path(__file__).with_name("gate.json").read_text())
 
 
 def clean_edges(image, key=None):
@@ -146,12 +151,57 @@ def source(path, key, tolerance, holes, hard):
     image = clean_edges(image, key)
     alpha = image.getchannel("A")
     ring = (np.asarray(alpha) >= 26) & (np.asarray(alpha.filter(ImageFilter.MinFilter(7))) < 26)
-    hue, sat, _ = np.asarray(image.convert("RGB").convert("HSV"))[ring].T
+    if key == "#ff0080":
+        image = rematte_rose(image)
+    require(not (ring & key_hue(image, key)).any(), "key hue on silhouette")
+    return image
+
+
+def key_hue(image, key):
+    hue, sat, _ = np.asarray(image.convert("RGB").convert("HSV")).transpose(2,0,1)
     target = Image.new("RGB",(1,1),key).convert("HSV").getpixel((0,0))[0]
     distance = abs(hue.astype(float)-target)
-    require(not ((np.minimum(distance,255-distance)*360/255 <= 25) & (sat > .3*255)).any(),
-            "key hue on silhouette")
-    return image
+    return (np.minimum(distance,255-distance)*360/255 <= 25) & (sat > .3*255)
+
+
+def rematte_rose(image):
+    data = np.array(image)
+    alpha = data[...,3]
+    rose = key_hue(image, "#ff0080")
+    visible = alpha >= 26
+    bad = visible & rose & (distance_transform_edt(visible) <= 7)
+    if bad.any():
+        good = (alpha == 255) & ~rose
+        require(good.any(), "no clean rose donor")
+        nearest = distance_transform_edt(~good, return_distances=False, return_indices=True)
+        data[bad,:3] = data[tuple(nearest[:,bad])][:,:3]
+    return Image.fromarray(data)
+
+
+def black_floor(image):
+    rgb = np.asarray(image, dtype=float)[...,:3]
+    h, w = rgb.shape[:2]
+    y, x = max(1, round(h*.04)), max(1, round(w*.04))
+    border = np.ones((h,w), bool)
+    border[y:-y,x:-x] = False
+    floor = min(float(np.percentile(rgb[border].max(axis=1),99)), POLICY["blackFloorCap"])
+    clean = np.rint((rgb-floor) * (255/(255-floor))).clip(0,255).astype("uint8")
+    return Image.fromarray(clean).convert("RGBA"), floor
+
+
+def state_tone(image, reference, state):
+    def mean_y(pixels):
+        return float((zone(pixels,.6,.5)[...,:3] @ [.2126,.7152,.0722]).mean())
+
+    policy = POLICY["stateTone"]
+    data = linear(image)
+    original = mean_y(data)
+    require(original > 0, "black state label zone")
+    gain = policy["targets"][state] * mean_y(linear(reference)) / original
+    low, high = policy["gain"]
+    require(low <= gain <= high, f"{state} gain {gain:.4f} outside {low}–{high}")
+    data[...,:3] *= gain
+    return straight(data), gain
 
 
 def wrap_axes(job):
@@ -203,7 +253,7 @@ def glow_box(kind, registration, size):
     return box
 
 
-def master(job, root):
+def master(job, root, *, reference=None):
     kind = job["kind"]
     if job.get("key"):
         job["key"] = job["key"].lower()
@@ -235,6 +285,15 @@ def master(job, root):
     if kind == "frame":
         return frame(crops, job["size"], job["inset"])
     image = crops["part"]
+    if kind == "glow":
+        image, job["floor"] = black_floor(image)
+    if kind == "face" and job.get("id","").endswith(("-pressed", "-disabled")):
+        require(reference is not None, "missing rest face")
+        spec = reference["crops"]["part"]
+        require(spec["box"] == job["crops"]["part"]["box"], "state and rest crops differ")
+        with Image.open(root / spec["file"]) as ref:
+            rest = ref.convert("RGBA").crop(spec["box"])
+        image, job["gain"] = state_tone(image, rest, job["id"].rsplit("-",1)[1])
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
         require(bounds, "empty sprite")
