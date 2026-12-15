@@ -45,9 +45,9 @@ with Path("scripts/assets/budgets.csv").open() as table:
                        f'--wc2-pending:{"none" if all(present) else "initial"}; }}')
             # Tuck the tile under the painted rail without moving the shoulders
             # or content. Measurements are in CSS px, independent of slice size.
-            face = {"keep": 6, "crest": 4}.get(name)
+            face = {"keep": "6px", "crest": "4px 4px 5px"}.get(name)
             if face and all(present):
-                css.append(f'.wc2-frame[data-recipe="{name}"] > .wc2-face {{ inset:{face}px; }}')
+                css.append(f'.wc2-frame[data-recipe="{name}"] > .wc2-face {{ inset:{face}; }}')
         else:
             width, height = int(row["width"])//4, int(row["height"])//4
             css.append(f'.wc2-frame[data-tile="{name}"] > .wc2-face {{'
