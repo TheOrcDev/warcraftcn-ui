@@ -55,7 +55,7 @@
     {
       "name": "button",
       "type": "registry:ui",
-      "dependencies": ["@radix-ui/react-slot", "class-variance-authority"],
+      "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/style-button.json"
       ],
