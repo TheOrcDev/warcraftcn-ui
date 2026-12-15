@@ -1,0 +1,163 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "cairosvg==2.9.1"]
+# ///
+"""Audit shipped images and component references from the repo root."""
+
+import csv
+import hashlib
+import re
+from io import BytesIO
+from pathlib import Path
+
+import cairosvg
+import numpy as np
+from assets.frames import audit_frame, require
+from PIL import Image
+
+library = Path("components/ui/warcraftcn")
+assets = library / "assets"
+site = Path("public/site")
+races = {"human", "orc", "night-elf", "undead"}
+tiles = {"enamel", "grain", "stone", "paper"}
+
+
+def table(name):
+    with (Path(__file__).parent / "assets" / name).open() as data:
+        next(data)
+        return {Path(path): row for path, *row in csv.reader(data)}
+
+
+def decode(path):
+    if path.suffix == ".svg":
+        return Image.open(
+            BytesIO(cairosvg.svg2png(bytestring=path.read_bytes(), output_width=128))
+        ).convert("RGBA")
+    image = Image.open(path)
+    require(image.format == path.suffix[1:].upper(), f"{path} contains {image.format}")
+    image.load()
+    return image
+
+
+def seam(strip):
+    rgb = strip[:, :, :3].astype(float) * (strip[:, :, 3:] / 255)
+    jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
+    nearby = abs(np.diff(rgb[:, [0, 1, -2, -1]], axis=1))[:, [0, 2]].mean()
+    require(jump <= nearby + 5, f"seam jump {jump:.1f} over neighboring {nearby:.1f}")
+
+
+def audit_export(path, image, contract):
+    width, height, y, x, kib = map(int, contract)
+    require(image.size == (width, height), f"{path} expected {width}x{height}")
+    require(path.stat().st_size <= 1024 * kib, f"{path} exceeds {kib} KiB")
+    pixels = np.asarray(image.convert("RGBA"))
+    if y or x:
+        audit_frame(image, (y, x))
+        for band in [
+            pixels[:y, x:-x],
+            pixels[-y:, x:-x],
+            pixels[y:-y, :x].swapaxes(0, 1),
+            pixels[y:-y, -x:].swapaxes(0, 1),
+        ]:
+            seam(band)
+    elif path.stem in tiles:
+        require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
+        seam(pixels)
+        seam(pixels.swapaxes(0, 1))
+
+
+def references():
+    require(not Path("public/warcraftcn").exists(), "duplicate public library tree")
+    for root in (library, Path("app"), Path("content/docs")):
+        for path in root.rglob("*"):
+            if path.is_file() and path.suffix in {
+                ".css",
+                ".tsx",
+                ".ts",
+                ".js",
+                ".jsx",
+                ".mdx",
+                ".md",
+            }:
+                check_source(path, root == library)
+
+
+def check_source(path, component):
+    text = path.read_text()
+    # Docs can link to the registry and other websites. Asset references
+    # and font CSS must still work without contacting another origin.
+    forbidden = r"""wc3-refs|/archive/|(?<![\w.-])/warcraftcn/|(?:https?:)?//(?:www\.)?warcraftcn\.com/(?!r/)"""
+    external = r"""(?:https?:)?//"""
+    remote_asset = (
+        rf"""{external}[^\s"'()]+\.(?:avif|cur|gif|ico|jpe?g|png|svg|webp|woff2?|ttf)\b"""
+    )
+    remote_source = rf"""(?:src\s*=\s*{{?\s*|url\(\s*|@import\s+|!\[[^\]]*\]\()["']?{external}"""
+    require(
+        not re.search(f"{forbidden}|{remote_asset}|{remote_source}", text, re.IGNORECASE),
+        f"nonlocal reference in {path}",
+    )
+    for ref in re.findall(r"""(?:url\(\s*|@import\s+)["']?([^"'\s)]+)""", text):
+        if ref.startswith(("data:image/", "@fontsource/", "${")):
+            continue
+        if not component:
+            continue
+        target = (path.parent / ref).resolve()
+        require(
+            target.is_relative_to(library.resolve()) and target.is_file(),
+            f"{path}: invalid URL {ref}",
+        )
+    for ref in re.findall(
+        r"""(?:from |import )["'](\.[^"']+\.(?:png|webp|css|svg|cur|avif))["']""", text
+    ):
+        require((path.parent / ref).is_file(), f"{path}: missing {ref}")
+    if path.suffix == ".css":
+        for rule in text.split("}"):
+            for tile in tiles:
+                if f"/{tile}.webp" in rule:
+                    size = (
+                        "64px 32px"
+                        if tile == "enamel"
+                        else (r"80px(?: 80px)?" if tile == "stone" else r"64px(?: 64px)?")
+                    )
+                    require(
+                        re.search(rf"background-size:\s*{size}\s*;", rule),
+                        f"{path}: invalid {tile} scale",
+                    )
+
+
+references()
+legacy = table("legacy.csv")
+budgets = table("budgets.csv")
+files = set(legacy)
+for root in (assets, site):
+    files.update(p for p in root.rglob("*") if p.is_file() and p.suffix not in {".ts", ".txt"})
+seen = {}
+for path in sorted(files):
+    require(path.is_file(), f"missing {path}")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(sha not in seen, f"{path} duplicates {seen.get(sha)}")
+    seen[sha] = path
+    image = decode(path)
+    if path in legacy:
+        size, expected = legacy[path]
+        require(
+            path.stat().st_size <= int(size) and sha == expected,
+            f"changed legacy art {path}",
+        )
+        continue
+    require(Path(path.name) in budgets, f"unknown export {path}")
+    if path.name in {"emblem.webp", "vista.avif", "social.png", "favicon.png"}:
+        require(path.parent == site, f"site asset outside public/site: {path}")
+    else:
+        require(
+            path.parent in {assets / race for race in races},
+            f"invalid race folder {path}",
+        )
+        for race in races:
+            require((assets / race / path.name).is_file(), f"missing {race}/{path.name}")
+    try:
+        audit_export(path, image, budgets[Path(path.name)])
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from error
+print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")

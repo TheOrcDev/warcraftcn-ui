@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint-types, registry, build, install]
+        check: [lint-types, assets, registry, build, install]
     name: ${{ matrix.check }}
     steps:
       - uses: actions/checkout@v6
@@ -37,6 +37,15 @@ jobs:
         run: |
           pnpm check
           pnpm types:check
+      - if: matrix.check == 'assets'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2
+          python3 -m venv "$RUNNER_TEMP/asset-tools"
+          source "$RUNNER_TEMP/asset-tools/bin/activate"
+          python -m pip install uv==0.13.12
+          pnpm assets:check
+          pnpm assets:test
       - if: matrix.check == 'registry'
         run: |
           pnpm registry:build
