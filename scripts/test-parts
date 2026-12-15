@@ -26,6 +26,11 @@ with TemporaryDirectory() as tmp:
         job["class"] = "surface"
         if kind == "frame":
             job.update(inset=[8, 8], crops=dict.fromkeys("TBLR", part))
+        if kind == "face":
+            sheet = Image.new("RGB", (320,320), "#ff00ff")
+            sheet.paste((50,60,70), (10,12,310,300))
+            sheet.save(root / "face.png")
+            job.update(key="#ff00ff", crops=dict(part=dict(file="face.png", box=[32,32,288,288])))
         if kind == "shade":
             Image.new("RGB", (256, 256), "white").save(root / "white.png")
             job["crops"] = dict(part=dict(part, file="white.png"))
@@ -41,6 +46,8 @@ with TemporaryDirectory() as tmp:
             assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
             image = Image.open(path)
             assert image.size == (32*dpr,)*2
+            if row["kind"] == "face":
+                assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]
             if row["kind"] == "frame":
                 assert row["slice"] == "25% 25%"
                 assert np.asarray(image)[3, 8*dpr:24*dpr, 0].std() > 0

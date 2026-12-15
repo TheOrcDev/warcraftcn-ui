@@ -125,8 +125,12 @@ through the old tools. Never use its profile assembler for new parts.
 - For cap, ornament, rhythm and jewel isolate one sprite per box. Record
   anchor in final master coordinates including padding and bleed in CSS px.
   Use hard only for rigid pieces. Optional holes are source point pairs on
-  each crop. Magenta tolerance defaults to 96. Omit key on black glow and
-  white shade plates. Yellow stock requires a separate matte decision.
+  each crop. Tolerance defaults to 96. Supply the actual key for the face
+  outline and fill contamination checks. Neither interior crop is matted.
+  Omit key on black and white plates. Night Elf uses #ff0080 and Undead
+  jewels use #00ff00. Other keyed stock uses #ff00ff.
+- Optional rhythm gap adds transparent space inside the CSS width of a
+  4× master. Use an even gap for equal padding on both sides.
 - For fill use a clean even square with 32 px bleed on every side. Masters
   target 4× except when native swatch stock limits them. Never enlarge.
 - Inspect private proofs and receipts before copying parts-v2.csv and public

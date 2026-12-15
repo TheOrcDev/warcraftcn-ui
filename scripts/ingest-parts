@@ -15,6 +15,7 @@ from subprocess import check_output
 
 from assets.frames import require
 from assets.parts import master, scaled
+import numpy as np
 from PIL import Image
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -59,10 +60,12 @@ for job in json.loads(args.jobs.read_text()):
     image = master(job, root)
     image.save(private / "master.png")
     proof(image, private, "master")
-    fields = "race component class kind id size inset anchor bleed key vertical".split()
+    fields = "race component class kind id size inset anchor bleed key vertical hard outline".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
-    row.update(files=[], master=list(image.size))
+    row.update(files=[], master=list(image.size), crop=job["crops"].get("part", {}).get("box"))
+    if kind in {"face","fill"}:
+        row["plate"] = "interior"
     if "inset" in job:
         x, y = (100*i/n for i, n in zip(job["inset"], job["size"]))
         row["slice"] = f"{y:.8g}% {x:.8g}%"
@@ -73,11 +76,17 @@ for job in json.loads(args.jobs.read_text()):
         caps.update(frame=(6,14), run=(6,14), cap=(1.5,3))
     for dpr in (1, 2):
         result = scaled(image, tuple(n*dpr for n in job["size"]))
+        if dpr == 2:
+            # Four-neighbour Laplacian on straight RGB luma before encoding.
+            y = np.asarray(result.convert("L"), dtype=float)
+            row["variance"] = float((4*y[1:-1,1:-1] - y[:-2,1:-1] - y[2:,1:-1]
+                                     - y[1:-1,:-2] - y[1:-1,2:]).var())
         data = encode(result, quality[kind])
         sha = hashlib.sha256(data).hexdigest()
         path = public / f"{name}@{dpr}x.{sha[:10]}.webp"
         require(not path.exists() or digest(path) == sha, "hash collision")
-        path.write_bytes(data)
+        if not path.exists():
+            path.write_bytes(data)
         if dpr == 1:
             proof(Image.open(path).convert("RGBA"), private, "1x")
         row["files"].append(dict(dpr=dpr, sha256=sha, bytes=len(data), kib=caps[kind][dpr-1]))

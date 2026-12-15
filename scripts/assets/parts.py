@@ -2,7 +2,7 @@
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageColor, ImageFilter
 
 from .frames import matte, require, resize
 from .tiles import heal_axis
@@ -48,14 +48,22 @@ def tile(image):
 
 
 def frame(crops, size, inset):
-    w, h = size
-    x, y = inset
+    runs = {e:period(crops[e], e in "LR") for e in "TBLR"}
+    for factor in (4, 3, 2):
+        w, h = (n*factor for n in size)
+        x, y = (n*factor for n in inset)
+        targets = {e:(x,h-2*y) if e in "LR" else (w-2*x,y) for e in runs}
+        if w%4 == h%4 == 0 and all(im.width >= a and im.height >= b
+                for e,im in {**crops, **runs}.items() for a,b in [targets.get(e,(x,y))]):
+            break
+    else:
+        raise ValueError("insufficient frame stock")
     require(0 < 2*x < w and 0 < 2*y < h, "bad slice")
-    out = Image.new("RGBA", size)
+    out = Image.new("RGBA", (w, h))
     for edge, pos in (("T", (x, 0)), ("B", (x, h-y)), ("L", (0, y)), ("R", (w-x, y))):
         vertical = edge in "LR"
         target = (x, h-2*y) if vertical else (w-2*x, y)
-        run = scaled(period(crops[edge], vertical), target)
+        run = scaled(runs[edge], target)
         out.paste(run, pos)
         # Mode B continues real horizontal paint under the detached caps.
         if not vertical:
@@ -77,7 +85,7 @@ def source(path, key, tolerance, holes, hard):
     image = Image.open(path).convert("RGB")
     if not key:
         return image.convert("RGBA")
-    require(key == "#ff00ff", "only magenta stock is keyed")
+    require(key in {"#ff00ff","#ff0080","#00ff00"}, "invalid chroma key")
     image = matte(image, key, tolerance, holes)
     if hard:
         alpha = image.getchannel("A")
@@ -92,15 +100,22 @@ def master(job, root):
         key = job.get("key")
         if kind in {"shade", "glow"}:
             require(not key, "never key a light plate")
-        image = source(root / spec["file"], key, job.get("tolerance", 96),
+        interior = kind in {"face","fill"}
+        image = source(root / spec["file"], None if interior else key, job.get("tolerance", 96),
                        tuple(map(tuple, spec.get("holes", []))), job.get("hard", False))
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
         crops[name] = image.crop((l, t, r, b))
+        if interior and key:
+            rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
+            mask = abs(rgb - ImageColor.getrgb(key)).max(axis=2) > job.get("tolerance", 96)
+            require(mask[t:b,l:r].all(), "key inside interior crop")
+            if kind == "face":
+                job["outline"] = list(Image.fromarray(mask).getbbox())
     w, h = job["size"]
     size = (4*w, 4*h)
     if kind == "frame":
-        return frame(crops, size, [4*i for i in job["inset"]])
+        return frame(crops, job["size"], job["inset"])
     image = crops["part"]
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
@@ -124,11 +139,16 @@ def master(job, root):
         require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
     if kind in {"divider", "plaque"} and "cuts" in job:
         a, b = job["cuts"]
-        cap = job["inset"][0] * 4
+        cap = round(job["inset"][0] * size[0] / w)
         require(0 < a < b < image.width and 0 < 2*cap < size[0], "invalid end caps")
         out = Image.new("RGBA", size)
         for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
                                (b,image.width,size[0]-cap,cap)]:
             out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
+        return out
+    if kind == "rhythm" and job.get("gap"):
+        pad = 2*job["gap"]
+        out = Image.new("RGBA", size)
+        out.paste(scaled(image, (size[0]-2*pad,size[1])), (pad,0))
         return out
     return scaled(image, size)
