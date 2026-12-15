@@ -165,11 +165,11 @@ def export_part(image, job, dpr):
     w, h = job["size"]
     size = (w*dpr, h*dpr)
     kind = job["kind"]
-    if kind not in {"frame", "divider", "plaque", "glow"} or not job.get("inset"):
+    if kind not in {"frame", "divider", "plaque", "glow", "face"} or not job.get("inset"):
         return scaled(image, size, wrap_axes(job))
 
     x, y = job["inset"]
-    if kind == "glow":
+    if kind in {"glow", "face"}:
         y = 0  # Keep the registered vertical profile. Only the centre repeats.
     require(0 < 2*x < w and 0 <= 2*y < h and (y > 0) == (kind == "frame"), "bad inset")
     xs = (0, x, w-x, w)
@@ -283,7 +283,7 @@ def master(job, root):
         image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
     if kind in {"fill", "face"}:
         require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
-    if kind in {"divider", "plaque", "glow"} and job.get("inset"):
+    if kind in {"divider", "plaque", "glow", "face"} and job.get("inset"):
         end = round(job["inset"][0] * image.width / w)
         a, b = job.get("cuts", (end, image.width-end))
         cap = round(job["inset"][0] * size[0] / w)
@@ -293,7 +293,15 @@ def master(job, root):
                                (b,image.width,size[0]-cap,cap)]:
             piece = image.crop((l,0,r,image.height))
             if l == a:
-                piece = period(piece)
+                if kind == "face":
+                    # Keep the label zone at native scale and heal with real
+                    # neighbouring stock. Place the crossfade within the tile.
+                    bleed = min(l, image.width-r, (r-l)//4)
+                    stock = linear(image.crop((l-bleed,0,r+bleed,image.height))).swapaxes(0, 1)
+                    run = heal_axis(stock, bleed)
+                    piece = straight(np.roll(run, len(run)//2, axis=0).swapaxes(0, 1))
+                else:
+                    piece = period(piece)
             out.paste(scaled(piece, (width,size[1]), "x" if l == a else ""), (x,0))
         return out
     out = scaled(image, size, wrap_axes(job))

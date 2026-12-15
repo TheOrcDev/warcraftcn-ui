@@ -63,6 +63,7 @@ with Path("scripts/assets/budgets.csv").open() as table:
 outputs[styles / "art.css"] = "\n".join(index)
 parts = inventory()
 v2 = styles / "v2"
+races["human"] = ':where(.wc2:not([data-wc2-race], [data-wc2-race] *), [data-wc2-race="human"])'
 for slug, source in render(parts, races):
     outputs[v2 / f"{slug}.css"] = source
 for slug, source in render(parts, races, local=True):

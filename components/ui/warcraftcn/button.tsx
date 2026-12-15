@@ -31,11 +31,14 @@ const buttonVariants = cva(
 
 type Faction = "default" | "human" | "orc" | "elf" | "night-elf" | "undead";
 
+const V2_RACES = new Set(["human"]);
+
 type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     faction?: Faction;
     art?: "v2";
+    "data-wc2-race"?: Faction;
     size?: "sm" | "default" | "lg";
     command?: boolean;
   };
@@ -58,7 +61,7 @@ function commandRecipe(unavailable: boolean, armed: boolean) {
 
 function buttonPaint(art?: "v2", faction?: Faction, command?: boolean) {
   const race = faction === "default" ? undefined : faction;
-  if (art && !command) {
+  if (art && !command && V2_RACES.has(race ?? "human")) {
     return { "data-art": "v2", "data-class": "control", "data-wc2-race": race };
   }
   return { "data-tile": command ? undefined : "enamel", "data-wc2-race": race };
@@ -70,7 +73,8 @@ function Button({
   children,
   variant,
   asChild = false,
-  faction,
+  "data-wc2-race": race,
+  faction = race,
   size = "default",
   command,
   disabled,

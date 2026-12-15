@@ -4,13 +4,23 @@ import { cn } from "@/lib/utils";
 
 import "./styles/card.css";
 
+const V2_RACES = new Set(["human"]);
+
 function Card({
-  art,
+  art: requested,
+  faction,
   children,
   className,
   tile = "stone",
   ...props
-}: React.ComponentProps<"div"> & { tile?: "stone" | "paper"; art?: "v2" }) {
+}: React.ComponentProps<"div"> & {
+  tile?: "stone" | "paper";
+  art?: "v2";
+  faction?: string;
+  "data-wc2-race"?: string;
+}) {
+  const race = props["data-wc2-race"] ?? faction;
+  const art = V2_RACES.has(race ?? "human") ? requested : undefined;
   return (
     <div
       className={cn("wc2 wc2-frame wc2-card group/card", className)}
@@ -21,6 +31,7 @@ function Card({
       data-rule="surface"
       data-slot="card"
       data-tile={art ? undefined : tile}
+      data-wc2-race={race}
       {...props}
     >
       <span aria-hidden="true" className="wc2-face" />

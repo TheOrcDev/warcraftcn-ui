@@ -1,19 +1,9 @@
 .pilot {
-  min-height: 100vh;
   padding: clamp(32px, 6vh, 80px) max(20px, (100% - 1120px) / 2);
   font-family: var(--wc2-prose);
-  color: var(--wc2-body);
-  color-scheme: dark;
-  background: #0b1018;
 }
 .title {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  justify-content: center;
   font: 700 clamp(26px, 4vw, 42px) / 1.2 var(--wc2-display);
-  color: #efd096;
-  text-align: center;
   & > div {
     width: min(17vw, 184px);
   }
@@ -44,14 +34,7 @@
     background-size: 39px 40px;
   }
 }
-.roster {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 500;
-  & strong {
-    font: 1.25rem var(--wc2-command);
-    color: var(--wc2-card-heading);
-  }
+.count {
+  font: 1.25rem var(--wc2-command);
+  color: var(--wc2-card-heading);
 }

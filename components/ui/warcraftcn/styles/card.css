@@ -130,14 +130,14 @@
     }
     &::before {
       background:
-        var(--wc2-keep-run-h-top) center top / 152px 20px round no-repeat,
-        var(--wc2-keep-run-h-bottom) center bottom / 152px 20px round no-repeat;
+        var(--wc2-keep-run-h-top) center top / 152px 20px repeat no-repeat,
+        var(--wc2-keep-run-h-bottom) center bottom / 152px 20px repeat no-repeat;
     }
     & > .wc2-rails {
       inset: 40px 0;
       background:
-        var(--wc2-keep-run-v-left) left center / 20px 151px no-repeat round,
-        var(--wc2-keep-run-v-right) right center / 20px 151px no-repeat round;
+        var(--wc2-keep-run-v-left) left center / 20px 151px no-repeat repeat,
+        var(--wc2-keep-run-v-right) right center / 20px 151px no-repeat repeat;
     }
     & > .wc2-straps {
       inset: -2px 48px;

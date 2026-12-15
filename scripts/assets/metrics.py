@@ -70,7 +70,7 @@ def strips(pixels, job, dpr):
         return dict(zip(("top","left","bottom","right"), zip(bands, (x, y, x, y))))
     if kind == "run":
         return {"run": (pixels.swapaxes(0, 1) if job.get("vertical") else pixels, 0)}
-    if kind in {"plaque", "divider"}:
+    if kind in {"plaque", "divider", "face"} and job.get("inset"):
         x = job["inset"][0]*dpr
         return {"centre": (pixels[:, x:-x], x)}
     if kind == "fill":

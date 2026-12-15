@@ -72,12 +72,17 @@
     & > .wc2-face {
       inset: calc(var(--band) - 1px);
       z-index: -3;
-      /* Crop the quiet face uniformly. Only the frame repeats horizontally. */
-      background: var(--face) center / cover no-repeat;
+    }
+    &[data-class="control"] > .wc2-face {
+      /* The vertical slice sets native scale at both densities. */
+      border-image:
+        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px repeat
+        stretch;
       &::after {
         z-index: auto;
         content: "";
-        background: var(--wc2-key-hover-glow, none) center / cover no-repeat;
+        background:
+          var(--wc2-key-hover-glow, none) center / auto 100% no-repeat;
         mix-blend-mode: plus-lighter;
         opacity: var(--belly);
         transition: opacity var(--wc2-hover) var(--wc2-ease);

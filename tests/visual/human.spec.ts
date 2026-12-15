@@ -11,12 +11,21 @@ test("Human pilot art and proportions", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   const buttons = page.locator(".wc2-button");
   await expect(buttons.first()).toHaveCSS("width", "116px");
+  if ((page.viewportSize()?.width ?? 0) > 900) {
+    const label = buttons.last().locator(".wc2-label");
+    await label.evaluate((el) => {
+      el.textContent = "Requisition lumber for the northern keep";
+    });
+  }
   const wide = await buttons.last().boundingBox();
   expect(wide?.width).toBeGreaterThan(195);
   for (const button of [buttons.first(), buttons.last()]) {
     await expect(button).toHaveCSS("height", "44px");
     const face = button.locator(".wc2-face");
-    await expect(face).toHaveCSS("background-size", "cover");
+    // The exported face is 110 × 32 with 44 px ends at native scale.
+    await expect(face).toHaveCSS("height", "32px");
+    await expect(face).toHaveCSS("border-image-width", "8px 44px");
+    await expect(face).toHaveCSS("border-image-repeat", "repeat stretch");
     const frame = await button.evaluate((el) => {
       const css = getComputedStyle(el, "::before");
       return [css.borderImageWidth, css.borderImageRepeat];
@@ -34,4 +43,19 @@ test("Human pilot art and proportions", async ({ page }) => {
   expect(images.length).toBeGreaterThan(16);
   const art = new URL("/art/v2/human/", page.url());
   expect(images.every((url) => url.startsWith(art.href))).toBe(true);
+});
+
+test("Orc v2 requests keep legacy paint", async ({ page }) => {
+  await page.goto("/preview/human?race=orc");
+  const orcs = page.locator(".wc2[data-wc2-race=orc]");
+  await expect(orcs).toHaveCount(2);
+  await expect(orcs.first()).toHaveAttribute("data-tile", "enamel");
+  await expect(orcs.last()).toHaveAttribute("data-tile", "stone");
+  for (const el of await orcs.all()) {
+    await expect(el).not.toHaveAttribute("data-art", "v2");
+    const image = await el.evaluate(
+      (e) => getComputedStyle(e, "::before").borderImageSource
+    );
+    expect(image).toContain("data:image/webp");
+  }
 });
