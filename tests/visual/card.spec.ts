@@ -8,6 +8,18 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 });
 
+for (const path of ["/preview/card", "/preview/rebuild/card"]) {
+  test(`card rail and tile inset on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const card = page.locator(".wc2-card").first();
+    await expect(card).toHaveCSS("border-width", "12px");
+    const rect = (el: Element) => el.getBoundingClientRect().toJSON();
+    const box = await card.evaluate(rect);
+    const tile = await card.locator(".wc2-face").evaluate(rect);
+    expect([tile.x - box.x, tile.y - box.y]).toEqual([6, 6]);
+  });
+}
+
 test("card keeps intrinsic sections and native controls", async ({ page }) => {
   await page.goto("/docs/components/card");
   await page.evaluate(() => document.fonts.ready);
@@ -16,8 +28,7 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
     await expect(card).toHaveAttribute("data-recipe", "keep");
     await expect(card).toHaveAttribute("data-rule", "surface");
     const control = card.getByRole("checkbox", { name: "Track quest" });
-    await control.focus();
-    await page.keyboard.press("Shift+Tab");
+    await control.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-width", "2px");
@@ -28,10 +39,8 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
       label.dataset.recipe = "well";
     });
     await expect(frame).toHaveCSS("outline-width", "2px");
-    await expect(frame).toHaveCSS(
-      "outline-color",
-      tile === "paper" ? "rgb(0, 89, 131)" : "rgb(135, 222, 255)"
-    );
+    const focus = tile === "paper" ? "rgb(0, 89, 131)" : "rgb(135, 222, 255)";
+    await expect(frame).toHaveCSS("outline-color", focus);
     await page.keyboard.press("Space");
     await expect(control).toBeChecked();
     await control.evaluate((input: HTMLInputElement) => {
@@ -40,24 +49,19 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
     await card.locator("label").click({ force: true });
     await expect(control).toBeChecked();
 
-    const growth = await card.evaluate((root) => {
-      const height = root.clientHeight;
-      const body = root.querySelector('[data-slot="card-content"]');
-      if (!body) {
-        throw new Error("Missing card content");
-      }
-      body.textContent = "Northwatch".repeat(60);
-      return (
-        root.clientHeight > height && body.scrollWidth === body.clientWidth
-      );
+    const height = () => card.evaluate((el) => el.clientHeight);
+    const before = await height();
+    const body = card.locator('[data-slot="card-content"]');
+    const fits = await body.evaluate((el) => {
+      el.textContent = "Northwatch".repeat(60);
+      return el.scrollWidth === el.clientWidth;
     });
-    expect(growth).toBe(true);
+    expect(fits).toBe(true);
+    expect(await height()).toBeGreaterThan(before);
   }
 });
 
-test("card inherits the nearest race and hides paint in forced colors", async ({
-  page,
-}) => {
+test("card race inheritance and forced colors", async ({ page }) => {
   await page.goto("/docs/components/card");
   const card = page.locator("article .wc2-card").first();
   const face = card.locator(".wc2-face");
@@ -92,13 +96,10 @@ test("card contrast across every decoded tile pixel", async ({ page }) => {
     }, race);
     for (const tile of ["stone", "paper"]) {
       const card = page.locator(`.wc2-card[data-tile="${tile}"]`);
-      await expect(card).toHaveCSS(
-        "color-scheme",
-        tile === "paper" ? "light" : "dark"
-      );
+      const scheme = tile === "paper" ? "light" : "dark";
+      await expect(card).toHaveCSS("color-scheme", scheme);
       const control = card.getByRole("checkbox");
-      await control.focus();
-      await page.keyboard.press("Shift+Tab");
+      await control.press("Shift+Tab");
       await page.keyboard.press("Tab");
       await expect(control).toHaveCSS("outline-width", "2px");
       const contrast = await card.evaluate(async (root) => {

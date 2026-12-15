@@ -21,7 +21,7 @@
     --wc2-card-stone: transparent;
   }
 
-  .wc2-card[data-recipe="keep"] {
+  .wc2-card.wc2-frame[data-recipe="keep"] {
     --wc2-card-scrim: var(--wc2-card-stone, rgb(0 0 0 / 40%));
     --wc2-card-space: 16px;
     --wc2-card-surface: var(--wc2-deep);
