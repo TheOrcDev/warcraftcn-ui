@@ -12,6 +12,11 @@ test("button activation, composition and command states", async ({ page }) => {
   const link = demo.getByRole("link", { name: "Commands" });
   await expect(link).toBeFocused();
   await expect(link).toHaveCSS("padding-left", "8px");
+  const locked = page.getByRole("link", { name: "Locked orders" });
+  await expect(locked).not.toHaveAttribute("type");
+  await expect(locked).not.toHaveAttribute("href");
+  await expect(locked).toHaveAttribute("role", "link");
+  await expect(locked).toHaveAttribute("aria-disabled", "true");
   await link.press("Enter");
   await expect(page).toHaveURL("/docs/components/button#commands");
   await expect(demo.getByText("Build", { exact: true })).toBeDisabled();

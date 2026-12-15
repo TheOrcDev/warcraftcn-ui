@@ -74,9 +74,6 @@
     &[data-recipe="key"] > .wc2-face {
       inset: 3px;
     }
-    &[data-recipe="crest"] > .wc2-face {
-      inset: 0;
-    }
     & > .wc2-label {
       display: inline-flex;
       flex-wrap: wrap;
@@ -113,7 +110,8 @@
   [data-wc2-theme="light"] {
     --wc2-button-outline: var(--wc2-focus-light, #005983);
   }
-  [data-wc2-theme] .wc2-button[data-recipe]:focus-visible {
+  :is([data-wc2-theme="dark"], [data-wc2-theme="light"])
+    .wc2-button[data-recipe]:focus-visible {
     outline-color: var(--wc2-button-outline);
   }
 }

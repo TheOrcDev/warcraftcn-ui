@@ -14,8 +14,8 @@
       "sha256": "5228a4aab50cd5cbe453b866d946b94635025d8001d9b00f236b07df6ff50b9d"
     },
     "button": {
-      "size": 38075,
-      "sha256": "92818ea959139a1cc66d689343fd4c0dcf408adfa2e1223c48ab971b9b8bb117"
+      "size": 37850,
+      "sha256": "44806719cf88225474f9ac302bdb481520142c4adfba7c39ec38589961d50be5"
     },
     "card": {
       "size": 600387,
@@ -26,8 +26,8 @@
       "sha256": "6872fba430a5a81c71464407776a5765343e83e73491ae29a51be3d571858555"
     },
     "cursor": {
-      "size": 538964,
-      "sha256": "21d19dbb26f610b10dbecdc6955835a7af0ac8f708782f456cd2220bb196664f"
+      "size": 549022,
+      "sha256": "7ea552c32a5cee07b4025b5cfa2dc4381bdde5fdfddff290fd87e782c40ed4ea"
     },
     "dropdown-menu": {
       "size": 95633,
@@ -66,8 +66,8 @@
       "sha256": "076ec984bc5ebe7a66b8193d2eb3d31c1523269c53da6ab5b97548bbe752df31"
     },
     "toast": {
-      "size": 941989,
-      "sha256": "cba03ae44b50250d06f5958cf1dd764b5a1e800aad1af10279bd5d4d1466ce3e"
+      "size": 944239,
+      "sha256": "d486067cec798799fc02dfff02c9a830a3f65100815d9556721a03a7f411674e"
     },
     "tooltip": {
       "size": 101307,

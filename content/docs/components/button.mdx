@@ -23,7 +23,7 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/button.json
 ```tsx
 import { Button } from "@/components/ui/warcraftcn/button";
 
-<Button>Button</Button>;
+<Button>Button</Button>
 ```
 
 With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcraftcn/button`.
@@ -45,6 +45,8 @@ Key frames are installed. “Art pending” marks the missing Enamel face, Crest
 frame and command sprites, including Spark.
 
 ## Composition
+
+<Button asChild disabled><a href="#commands">Locked orders</a></Button>
 
 ```tsx
 <Button type="submit">Send</Button>

@@ -1,11 +1,10 @@
-import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Slot } from "radix-ui";
 import {
   Children,
   type ComponentProps,
   cloneElement,
   type ReactElement,
-  type ReactNode,
 } from "react";
 
 import { cn } from "@/lib/utils";
@@ -40,13 +39,14 @@ type ButtonProps = ComponentProps<"button"> &
     command?: boolean;
   };
 
-const disabledLink = {
-  "aria-disabled": true,
-  href: undefined,
-  onClick: undefined,
-  role: "link",
-  tabIndex: 0,
-};
+type SlotChild = ReactElement<ComponentProps<"a">>;
+
+function disabledProps(child: SlotChild) {
+  const inert = { "aria-disabled": true, onClick: undefined };
+  return child.type === "a" || "href" in child.props
+    ? { ...inert, href: undefined, role: "link", tabIndex: 0 }
+    : inert;
+}
 
 function commandRecipe(unavailable: boolean, armed: boolean) {
   if (unavailable) {
@@ -64,11 +64,10 @@ function Button({
   size = "default",
   command,
   disabled,
+  type,
   ...props
 }: ButtonProps) {
-  const child = asChild
-    ? (Children.only(children) as ReactElement<ComponentProps<"a">>)
-    : null;
+  const child = asChild ? (Children.only(children) as SlotChild) : null;
   const unavailable =
     disabled ||
     [true, "true"].includes(
@@ -90,7 +89,7 @@ function Button({
       )}
     </>
   );
-  const Comp = asChild ? Slot : "button";
+  const Comp = asChild ? Slot.Root : "button";
   return (
     <Comp
       {...props}
@@ -102,23 +101,29 @@ function Button({
       data-slot="button"
       data-tile={command ? undefined : "enamel"}
       data-wc2-race={faction === "default" ? undefined : faction}
-      disabled={asChild ? undefined : disabled}
       onClick={unavailable ? undefined : props.onClick}
-      type={unavailable ? "button" : props.type}
+      {...(!asChild && { disabled, type: unavailable ? "button" : type })}
     >
       {child
-        ? cloneElement(child, unavailable ? disabledLink : {}, content)
+        ? cloneElement(child, unavailable ? disabledProps(child) : {}, content)
         : content}
     </Comp>
   );
 }
 
-function PassiveCommand({ children }: { children: ReactNode }) {
+function PassiveCommand({
+  children,
+  className,
+  faction,
+  ...props
+}: ComponentProps<"span"> & { faction?: Faction }) {
   return (
     <span
-      className="wc2 wc2-frame wc2-button"
+      {...props}
+      className={cn("wc2 wc2-frame wc2-button", className)}
       data-recipe="passive"
       data-rule="base"
+      data-wc2-race={faction === "default" ? undefined : faction}
     >
       <span aria-hidden="true" className="wc2-face" />
       <span className="wc2-label">{children}</span>
