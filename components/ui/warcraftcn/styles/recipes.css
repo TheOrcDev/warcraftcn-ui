@@ -1,0 +1,183 @@
+@import "./core.css";
+@import "./art.css";
+
+@layer components {
+  :where(.wc2) {
+    font-family: var(--wc2-prose);
+    color-scheme: light dark;
+  }
+  :where(.dark) :where(.wc2),
+  [data-wc2-theme="dark"] {
+    color-scheme: dark;
+  }
+  :where(.light) :where(.wc2),
+  [data-wc2-theme="light"] {
+    color-scheme: light;
+  }
+  .wc2-frame[data-recipe] {
+    position: relative;
+    min-inline-size: calc(2 * var(--wc2-x) + 1ch);
+    min-block-size: calc(2 * var(--wc2-y) + 1lh);
+    padding: var(--wc2-y) var(--wc2-x);
+    font-family: var(--wc2-command);
+    color: var(--wc2-body);
+    appearance: none;
+    background: none;
+    border: 0;
+    isolation: isolate;
+    &::before,
+    & > .wc2-face {
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      transition:
+        filter var(--wc2-hover) var(--wc2-ease),
+        translate var(--wc2-release) var(--wc2-ease);
+    }
+    &::before {
+      inset: 0;
+      content: "";
+      border: solid transparent;
+      border-width: var(--wc2-y) var(--wc2-x);
+      border-image: var(--wc2-image, none) var(--wc2-slice) repeat;
+    }
+    & > :where(.wc2-face) {
+      inset: var(--wc2-y) var(--wc2-x);
+      z-index: -2;
+      background-color: var(--wc2-obsidian);
+      &::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: white;
+        mix-blend-mode: plus-lighter;
+        opacity: 0;
+        transition: opacity var(--wc2-hover) var(--wc2-ease);
+      }
+    }
+    &::after {
+      display: block;
+      font:
+        14px / 1.6 ui-monospace,
+        monospace;
+      color: #e4e4e7;
+      text-align: center;
+      pointer-events: none;
+      content: var(--wc2-pending, "Art pending" / "");
+      background: #27272a;
+    }
+    & > .wc2-label {
+      display: inline-block;
+      transition: translate var(--wc2-release) var(--wc2-ease);
+    }
+    &:focus-visible,
+    &:has(> :focus-visible) {
+      z-index: 1;
+      outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
+      outline-offset: 2px;
+    }
+
+    & > .wc2-mark {
+      visibility: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::before,
+      & *,
+      & *::before,
+      & *::after {
+        translate: none !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+    @media (forced-colors: active) {
+      outline-color: Highlight !important;
+      background-image: none;
+      border: 1px solid CanvasText;
+      &::before,
+      &::after,
+      & > :is(.wc2-face, .wc2-mark) {
+        display: none !important;
+      }
+    }
+    &:not([data-rule="base"]):where(
+        [aria-checked="true"],
+        [aria-checked="mixed"],
+        [aria-pressed="true"],
+        [aria-selected="true"],
+        [data-feedback="selected"],
+        [data-state="active"],
+        [data-state="checked"],
+        [data-state="indeterminate"],
+        [data-state="on"],
+        :has(> :checked),
+        :has(> :indeterminate)
+      ) {
+      color: var(--wc2-active);
+      &::before {
+        filter: brightness(1.28);
+      }
+      & > .wc2-mark {
+        visibility: visible;
+      }
+    }
+    &[data-rule="field"] > :is(input, textarea, select) {
+      font: 1rem var(--wc2-prose);
+    }
+    /* Base and non-selectable Surface are inert. Host uses its controller's data-feedback. */
+    &:not(
+        :disabled,
+        [aria-disabled="true"],
+        [data-disabled],
+        [data-feedback="disabled"],
+        :has(> :disabled)
+      ) {
+      @media (hover: hover) and (pointer: fine) {
+        &[data-rule="host"][data-feedback="hover"] > .wc2-face::after,
+        &:is(
+            [data-rule="action"],
+            [data-rule="choice"],
+            [data-rule="surface"][data-selectable]
+          ):hover
+          > .wc2-face::after {
+          opacity: 0.28;
+        }
+        &[data-rule="field"]:hover::before {
+          filter: brightness(1.28);
+        }
+      }
+      &[data-rule="field"]:is(:active, :focus-within)::before {
+        filter: brightness(0.8);
+      }
+      &:is(
+          [data-rule="action"],
+          [data-rule="choice"],
+          [data-rule="surface"][data-selectable]
+        ):active,
+      &[data-rule="host"][data-feedback="press"] {
+        & > :is(.wc2-face, .wc2-label) {
+          translate: 0 1.5px;
+          transition-duration: var(--wc2-press);
+        }
+      }
+    }
+    &:is(
+        :disabled,
+        [aria-disabled="true"],
+        [data-disabled],
+        [data-feedback="disabled"],
+        :has(> :disabled)
+      ) {
+      &::before,
+      & > :is(.wc2-face, .wc2-mark) {
+        filter: brightness(0.5) saturate(0.15);
+      }
+      &,
+      &::before,
+      & > * {
+        animation: none;
+      }
+    }
+  }
+}

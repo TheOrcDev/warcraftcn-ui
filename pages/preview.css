@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/ui/warcraftcn/styles/recipes.css";
 
 @custom-variant dark (&:is(.dark *));
 @theme {

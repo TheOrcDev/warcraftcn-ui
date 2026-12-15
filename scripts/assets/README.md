@@ -16,3 +16,29 @@ The test flattens the existing small button onto magenta with 8px padding and pr
 - Choose PNG or WebP by extension. Capture stdout alongside concept, model, prompt, state and consumers in the private job record.
 
 The checker freezes legacy paths, bytes and SHA-256 in `legacy.csv`. Remove rows as assets retire. A new library ID activates all four race checks. Put exports under `components/ui/warcraftcn/assets/<race>/` and site exports in `public/site/`. Check seams, highlights and silhouette differences visually before approving a kit.
+
+## Phase 1 handoff
+
+For each private JPEG under `~/projects/warcraftcn-art/phase1-batch1/<race>/`, review the matte and record a v1 map with `"key":"#ff00ff"`, measured tolerance, size and cap. Use the eight crops for frames. For opaque tiles use `"crop":[left,top,width,height]` on a clean, seam-matched area at least twice the output size. Keep samples and receipts private.
+
+```sh
+batch=~/projects/warcraftcn-art/phase1-batch1
+scripts/process-assets "$batch/human/key.jpg" "$batch/human/key.json" "$batch/human/key.webp" > "$batch/human/key.receipt.json"
+```
+
+Review decoded edges on black, gray and white. The checker flags magenta casts (both red and blue ≥64 above green at alpha 16–254) and solid white 2×2 highlight plateaus. Re-matte or re-shoot flagged art.
+
+Copy each reviewed four-race set to the library asset paths above. Run `scripts/index-art`, commit the generated CSS index with the exports and run `pnpm assets:check`. Missing sets show Art pending. Incomplete sets fail.
+
+Accent / enamel pairs are Human gold / cobalt, Orc ember / crimson, Night Elf teal / violet and Undead cold green / brass. The accent is the brighter detail and enamel is the face material.
+
+Import `./styles/recipes.css`. Put `.wc2` on the outer root and switch `data-wc2-race` on it or any nested provider (human by default, orc, elf/night-elf, undead). Mirror race and `data-wc2-theme` on portal roots.
+
+```html
+<button class="wc2-frame" data-recipe="key" data-tile="enamel" data-rule="action">
+  <span aria-hidden="true" class="wc2-face"></span>
+  <span class="wc2-label">Train</span>
+</button>
+```
+
+Use field wrappers around native editors, choice with a painted .wc2-mark, surface with optional data-selectable, base for static parts and host with data-feedback (hover, press, selected or disabled) mirrored from its controller. Keep native state, activation guards, error text and forced-color indicators in the component.
