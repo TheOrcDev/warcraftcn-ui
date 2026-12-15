@@ -80,3 +80,10 @@ light. It undoes the offset and wraps the filter margin before resizing once.
 Check the decoded 3×3 mosaics in the private work directory and the actual
 CSS repeats at both densities. Run `scripts/test-assets` to exercise the
 offset, unmodified centre pixels, opacity and both key colours.
+
+For Stone the 640×640 crop yields a 320×320 export at 80×80 CSS px.
+Use 56px of bleed except on the Orc planks, where 32px stays within the
+outer boards. The Orc repeat spans five 128px board intervals, with the
+wrap midway through a board. Human source coordinates 136 through 887
+including bleed exclude the bevel. Night Elf Stone uses WebP quality 79
+to meet the 14 KiB cap.

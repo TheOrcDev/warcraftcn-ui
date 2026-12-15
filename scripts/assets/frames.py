@@ -135,9 +135,9 @@ def audit_frame(image, inset):
         require((band.max(axis=0) >= 128).all(), "broken frame band")
 
 
-def export(image, fmt, kib):
+def export(image, fmt, kib, *, quality=82):
     require(fmt in ("PNG", "WEBP"), "choose PNG or WebP")
     data = BytesIO()
-    image.save(data, fmt, quality=82, method=6, optimize=True)
+    image.save(data, fmt, quality=quality, method=6, optimize=True)
     require(data.tell() <= kib * 1024, f"{data.tell()} bytes exceeds {kib} KiB")
     return data.getvalue()
