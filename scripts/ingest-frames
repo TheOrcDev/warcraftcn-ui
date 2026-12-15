@@ -79,6 +79,7 @@ roles = {
                        "dialog", "slider", "toggle", "alert", "popover", "collapsible",
                        "select", "table", "alert-dialog", "sheet"]),
     "grain": ("Base", ["textarea", "input", "native-select"]),
+    "paper": ("Base", ["card", "accordion", "toast"]),
 }
 tables = Path(__file__).parent / "assets"
 with (tables / "budgets.csv").open() as f:

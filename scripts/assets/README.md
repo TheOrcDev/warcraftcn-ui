@@ -75,7 +75,7 @@ the approved WebPs to the library. Rebuild the CSS with `scripts/index-art`.
 
 The same command processes Keep and the opaque tiles. For tiles, `outer` is a
 2× source rectangle and the corner and strip fields are empty. Leave clean
-paint outside it on all four sides (96 source pixels for Enamel, 32 for Grain).
+paint outside it on all four sides (96 source pixels for Enamel, 32 for Grain and Paper).
 The processor checks this margin for the recorded key, half-offsets each axis
 and blends overlapping paint from that swatch across the centre cut in linear
 light. It undoes the offset and wraps the filter margin before resizing once.
