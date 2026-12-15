@@ -76,6 +76,10 @@
       border: 1px solid CanvasText;
     }
 
+    & .wc2-frame[data-recipe]:is(:focus-visible, :has(> :focus-visible)) {
+      outline-color: var(--wc2-card-focus);
+    }
+
     & :where(:focus-visible) {
       outline: 2px solid var(--wc2-card-focus);
       outline-offset: 2px;
