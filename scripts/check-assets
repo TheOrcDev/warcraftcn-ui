@@ -52,7 +52,7 @@ def audit_export(path, image, contract):
     require(image.size == (width, height), f"{path} expected {width}x{height}")
     require(path.stat().st_size <= 1024 * kib, f"{path} exceeds {kib} KiB")
     pixels = np.asarray(image.convert("RGBA"))
-    if y:
+    if y or x:
         audit_frame(image, (y, x))
         for band in [
             pixels[:y, x:-x],
@@ -69,40 +69,61 @@ def audit_export(path, image, contract):
 
 def references():
     require(not Path("public/warcraftcn").exists(), "duplicate public library tree")
-    for path in [*library.rglob("*.css"), *library.rglob("*.tsx")]:
-        text = path.read_text()
+    for root in (library, Path("app"), Path("content/docs")):
+        for path in root.rglob("*"):
+            if path.is_file() and path.suffix in {
+                ".css",
+                ".tsx",
+                ".ts",
+                ".js",
+                ".jsx",
+                ".mdx",
+                ".md",
+            }:
+                check_source(path, root == library)
+
+
+def check_source(path, component):
+    text = path.read_text()
+    # Docs can link to the registry and other websites. Asset references
+    # and font CSS must still work without contacting another origin.
+    forbidden = r"""wc3-refs|/archive/|(?<![\w.-])/warcraftcn/|(?:https?:)?//(?:www\.)?warcraftcn\.com/(?!r/)"""
+    external = r"""(?:https?:)?//"""
+    remote_asset = (
+        rf"""{external}[^\s"'()]+\.(?:avif|cur|gif|ico|jpe?g|png|svg|webp|woff2?|ttf)\b"""
+    )
+    remote_source = rf"""(?:src\s*=\s*{{?\s*|url\(\s*|@import\s+|!\[[^\]]*\]\()["']?{external}"""
+    require(
+        not re.search(f"{forbidden}|{remote_asset}|{remote_source}", text, re.IGNORECASE),
+        f"nonlocal reference in {path}",
+    )
+    for ref in re.findall(r"""(?:url\(\s*|@import\s+)["']?([^"'\s)]+)""", text):
+        if ref.startswith(("data:image/", "@fontsource/", "${")):
+            continue
+        if not component:
+            continue
+        target = (path.parent / ref).resolve()
         require(
-            not re.search(
-                r"""(?:wc3-refs|/archive/|(?:https?:)?//(?:www\.)?warcraftcn\.com/|src\s*=\s*[{]?["'](?:https?:)?//)""",
-                text,
-            ),
-            f"nonlocal reference in {path}",
+            target.is_relative_to(library.resolve()) and target.is_file(),
+            f"{path}: invalid URL {ref}",
         )
-        for ref in re.findall(r"""(?:url\(\s*|@import\s+)["']?([^"'\s)]+)""", text):
-            if ref.startswith(("data:image/", "@fontsource/", "${")):
-                continue
-            target = (path.parent / ref).resolve()
-            require(
-                target.is_relative_to(library.resolve()) and target.is_file(),
-                f"{path}: invalid URL {ref}",
-            )
-        for ref in re.findall(
-            r"""(?:from |import )["'](\.[^"']+\.(?:png|webp|css|svg))["']""", text
-        ):
-            require((path.parent / ref).is_file(), f"{path}: missing {ref}")
-        if path.suffix == ".css":
-            for rule in text.split("}"):
-                for tile in tiles:
-                    if f"/{tile}.webp" in rule:
-                        size = (
-                            "64px 32px"
-                            if tile == "enamel"
-                            else (r"80px(?: 80px)?" if tile == "stone" else r"64px(?: 64px)?")
-                        )
-                        require(
-                            re.search(rf"background-size:\s*{size}\s*;", rule),
-                            f"{path}: invalid {tile} scale",
-                        )
+    for ref in re.findall(
+        r"""(?:from |import )["'](\.[^"']+\.(?:png|webp|css|svg|cur|avif))["']""", text
+    ):
+        require((path.parent / ref).is_file(), f"{path}: missing {ref}")
+    if path.suffix == ".css":
+        for rule in text.split("}"):
+            for tile in tiles:
+                if f"/{tile}.webp" in rule:
+                    size = (
+                        "64px 32px"
+                        if tile == "enamel"
+                        else (r"80px(?: 80px)?" if tile == "stone" else r"64px(?: 64px)?")
+                    )
+                    require(
+                        re.search(rf"background-size:\s*{size}\s*;", rule),
+                        f"{path}: invalid {tile} scale",
+                    )
 
 
 references()

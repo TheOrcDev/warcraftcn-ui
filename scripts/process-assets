@@ -20,6 +20,7 @@ parser.add_argument("output", type=Path)
 args = parser.parse_args()
 spec = json.loads(args.recipe.read_text())
 require(spec["version"] == 1, "unsupported recipe version")
+require(("inset" in spec) == ("crops" in spec), "inset and crops must be paired")
 require(
     args.output.resolve() not in {args.source.resolve(), args.recipe.resolve()},
     "keep the master",

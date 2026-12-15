@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "assets:check": "scripts/check-assets",
+    "assets:test": "scripts/test-assets",
     "build": "node registry/build.mjs && next build",
     "dev": "node registry/build.mjs --dev && next dev",
     "start": "next start",

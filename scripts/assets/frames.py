@@ -26,29 +26,49 @@ def matte(source, key, tolerance, holes):
         ImageDraw.floodfill(mask, (x + 1, y + 1), 2)
     clear = np.asarray(mask)[1:-1, 1:-1] == 2
     rgba[clear] = 0
-    # Undo key spill on blended pixels bordering a removed region.
-    rim = np.asarray(
-        Image.fromarray(clear.astype("uint8")).filter(ImageFilter.MaxFilter(7))
-    ).astype(bool)
-    rim &= distance > tolerance
-    edge = rim & (distance < 220)
-    alpha = np.maximum(distance[edge] / 255, 1 / 255)
-    rgba[edge, :3] = np.clip(color + (rgb[edge] - color) / alpha[:, None], 0, 255)
-    rgba[edge, 3] = np.rint(rgba[edge, 3] * alpha)
-    # For saturated keys, suppress residual excess over the opposite channels.
-    high = color == 255
-    if high.any() and (color == 0).any():
-        colors = rgba[rim, :3].astype(float)
-        excess = colors[:, high].min(axis=1) - colors[:, color == 0].max(axis=1)
-        colors[:, high] -= np.maximum(excess, 0)[:, None]
-        rgba[rim, :3] = colors
+    # Only unmix a one-pixel fringe with a measurable key cast and a
+    # matching foreground sample across the edge. Neutral keys lack a
+    # chromatic signal, so keep their non-key pixels untouched.
+    high, low = color == color.max(), color == color.min()
+    if color.max() == color.min():
+        return Image.fromarray(rgba)
+    rim = np.asarray(Image.fromarray(clear).filter(ImageFilter.MaxFilter(3)))
+    ys, xs = np.nonzero(rim & (distance > tolerance) & (rgba[:, :, 3] == 255))
+    pixels = rgb[ys, xs]
+    spill = pixels[:, high].min(axis=1) > pixels[:, low].max(axis=1)
+    for y, x in zip(ys[spill], xs[spill], strict=True):
+        delta = rgb[y, x] - color
+        best = 2.0  # Allow for quantization of the composite.
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            if not (0 <= y - dy < source.height and 0 <= x - dx < source.width):
+                continue
+            if not clear[y - dy, x - dx]:
+                continue
+            iy, ix = y + dy, x + dx
+            if not (0 <= iy < source.height and 0 <= ix < source.width):
+                continue
+            foreground = rgb[iy, ix]
+            if rgba[iy, ix, 3] != 255 or foreground[high].min() > foreground[low].max():
+                continue
+            # Project onto the key-to-foreground line. Reject a bad fit instead
+            # of interpreting changes in the painted color as transparency.
+            vector = foreground - color
+            alpha = (delta @ vector) / max(vector @ vector, 1)
+            error = abs(delta - alpha * vector).max()
+            if 0 < alpha < 0.99 and error < best:
+                best = error
+                recovered = color + delta / alpha
+                rgba[y, x, :3] = np.rint(recovered).clip(0, 255)
+                rgba[y, x, 3] = np.rint(255 * alpha)
     return Image.fromarray(rgba)
 
 
 def resize(image, size):
     """One linear-light Lanczos pass on premultiplied planes."""
     if image.size == size:
-        return image.copy()
+        out = np.array(image.convert("RGBA"))
+        out[out[:, :, 3] == 0, :3] = 0
+        return Image.fromarray(out)
     pixels = np.asarray(image, dtype=np.float32) / 255
     rgb, alpha = pixels[:, :, :3], pixels[:, :, 3:]
     linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
@@ -63,7 +83,9 @@ def resize(image, size):
     alpha = np.clip(result[:, :, 3:], 0, 1)
     linear = np.clip(result[:, :, :3] / np.maximum(alpha, 1e-6), 0, 1)
     rgb = np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055)
-    return Image.fromarray(np.rint(np.concatenate((rgb, alpha), axis=2) * 255).astype("uint8"))
+    out = np.rint(np.concatenate((rgb, alpha), axis=2) * 255).astype("uint8")
+    out[out[:, :, 3] == 0, :3] = 0
+    return Image.fromarray(out)
 
 
 def assemble(image, size, inset, crops):
@@ -95,6 +117,7 @@ def assemble(image, size, inset, crops):
 
 def audit_frame(image, inset):
     y, x = inset
+    require(image.width > 2 * x > 0 and image.height > 2 * y > 0, "invalid aperture")
     a = np.asarray(image.convert("RGBA"))[:, :, 3]
     require(a[y:-y, x:-x].max() <= 1, "paint inside aperture")
     for band in (a[:y], a[-y:]):

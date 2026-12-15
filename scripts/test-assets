@@ -7,10 +7,12 @@
 
 import json
 from pathlib import Path
+from shutil import copytree
 from subprocess import PIPE, run
 from tempfile import TemporaryDirectory
 
-from assets.frames import audit_frame, export, matte, require
+import numpy as np
+from assets.frames import audit_frame, export, matte, require, resize
 from PIL import Image
 
 recipe = Path("scripts/assets/sample.json")
@@ -21,6 +23,16 @@ sample.paste(art, (8, 8), art.getchannel("A"))
 with TemporaryDirectory() as tmp:
     source = Path(tmp) / "source.png"
     sample.save(source)
+    for field in ("inset", "crops"):
+        invalid = Path(tmp) / "invalid.json"
+        invalid.write_text(json.dumps({k: v for k, v in spec.items() if k != field}))
+        result = run(
+            ["scripts/process-assets", source, invalid, Path(tmp) / "bad.png"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        require(result.returncode and "inset and crops must be paired" in result.stderr, field)
     for fmt in ["png", "webp"]:
         out = Path(tmp) / f"frame.{fmt}"
         command = ["scripts/process-assets", source, recipe, out]
@@ -45,3 +57,71 @@ sample.putpixel((400, 120), (255, 0, 255))
 for holes, expected in [([], 255), ([(400, 120)], 0)]:
     result = matte(sample, spec["key"], 24, holes)
     require(result.getpixel((400, 120))[3] == expected, "interior matte selection")
+
+# Preserve every fully opaque pixel, even at the edge of the real texture.
+original = np.asarray(art)
+opaque = original[:, :, 3] == 255
+sample.paste(art, (8, 8), art.getchannel("A"))
+actual = np.asarray(matte(sample, spec["key"], 24, []))[8:-8, 8:-8]
+np.testing.assert_array_equal(actual[opaque], original[opaque])
+for key, foreground in [
+    ("#ff00ff", (200, 170, 90)),
+    ("#ff00ff", (128, 128, 128)),
+    ("#808080", (200, 180, 120)),
+]:
+    swatch = Image.new("RGB", (11, 11), key)
+    swatch.paste(foreground, (2, 2, 9, 9))
+    if foreground == (200, 170, 90):
+        swatch.putpixel((1, 5), (228, 85, 173))
+    result = matte(swatch, key, 24, [])
+    require(
+        set(result.crop((2, 2, 9, 9)).get_flattened_data()) == {(*foreground, 255)}, "opaque edge"
+    )
+    if foreground == (200, 170, 90):
+        np.testing.assert_allclose(result.getpixel((1, 5)), (*foreground, 128), atol=1)
+
+patch = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+patch.paste((255, 10, 20, 255), (8, 8, 56, 56))
+for size in [(29, 29), patch.size]:
+    pixels = np.asarray(resize(patch, size))
+    require(not pixels[pixels[:, :, 3] == 0, :3].any(), "RGB in transparent pixels")
+
+for inset in [(0, 8), (8, 0), (-1, 8), (72, 24), (24, 160)]:
+    try:
+        audit_frame(frame, inset)
+    except ValueError as error:
+        require(str(error) == "invalid aperture", str(error))
+    else:
+        raise AssertionError(inset)
+
+
+def rejected(root, reason):
+    result = run(["scripts/check-assets"], cwd=root, capture_output=True, text=True, check=False)
+    require(result.returncode and reason in result.stderr, result.stderr or reason)
+
+
+# Run the real CLI against a minimal, isolated inventory.
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    copytree("scripts", root / "scripts")
+    tables = root / "scripts/assets"
+    (tables / "legacy.csv").write_text("path,bytes,sha256\n")
+    for filename, text, reason in [
+        ("app/test.css", "a{background:url(https://example.org/bg.png)}", "nonlocal"),
+        ("app/test.tsx", '<img src="/warcraftcn/old.webp" />', "nonlocal"),
+        ("content/docs/test.mdx", "![old](/warcraftcn/old.webp)", "nonlocal"),
+        ("content/docs/test.mdx", '<img src="https://warcraftcn.com/img" />', "nonlocal"),
+        ("components/ui/warcraftcn/test.tsx", 'import "./missing.cur"', "missing"),
+        ("app/test.tsx", 'import art from "./missing.avif"', "missing"),
+    ]:
+        path = root / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        rejected(root, reason)
+        path.unlink()
+    site = root / "public/site"
+    site.mkdir(parents=True)
+    frame.save(site / "favicon.png")
+    (tables / "budgets.csv").write_text("file,width,height,y,x,kib\nfavicon.png,320,144,0,8,64\n")
+    rejected(root, "invalid aperture")
+print("Matte, transparent RGB, recipe, inset and reference regressions passed")
