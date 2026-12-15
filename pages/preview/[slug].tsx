@@ -338,7 +338,8 @@ export function getStaticProps({ params }: { params: Params }) {
 const races: Faction[] = ["default", "human", "orc", "elf", "undead"];
 export default function Preview({ slug }: Params) {
   const { query, isReady } = useRouter();
-  const Override = samples[slug]?.LegacyPreview;
+  const sample = samples[slug];
+  const Override = sample?.rebuilt && sample.LegacyPreview;
   const dark = query.theme === "dark";
   const [appliedDark, setAppliedDark] = useState<boolean>();
   useEffect(() => {

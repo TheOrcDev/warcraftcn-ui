@@ -150,7 +150,6 @@ async function verifyStagedFrames() {
 
 const rebuilt = new Map();
 const ingested = new Set();
-
 const graphs = new Map();
 const reachable = new Set();
 
@@ -175,20 +174,11 @@ function verifyGraph(slug) {
       assert(existsSync(installed), installed);
       // Source art (including each embedded WebP) was verified against batch1.csv.
       if (path.startsWith(`${root}/styles/art/`)) {
-        assert.equal(
-          sha(readFileSync(installed)),
-          sha(readFileSync(path)),
-          path
-        );
+        assert(readFileSync(installed).equals(readFileSync(path)), path);
       }
     }
-  }
-  for (const [component, art] of rebuilt) {
-    if (!graph.has(component)) {
-      continue;
-    }
-    for (const id of art) {
-      verifyArt(graph, id, root, ingested);
+    for (const art of rebuilt.get(id) ?? []) {
+      verifyArt(graph, art, root, ingested);
     }
   }
 }
@@ -277,7 +267,8 @@ try {
   }
   const names = items.map(({ name }) => name);
   const staged = await verifyStagedFrames();
-  for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
+  for (const path of readdirSync(`${root}/assets`, { recursive: true })) {
+    const file = path.replaceAll("\\", "/");
     if (staged.has(file)) {
       continue;
     }
@@ -286,7 +277,10 @@ try {
       // Only a rebuilt slug's own orphaned files can retire. CSS imports and
       // shared images anywhere in the install graph keep the exact hash required.
       const owned = [...rebuilt.keys()].some(
-        (slug) => file.startsWith(`${slug}-`) || file.startsWith(`${slug}/`)
+        (slug) =>
+          file.startsWith(`${slug}-bg.`) ||
+          file.startsWith(`${slug}-bg-`) ||
+          file.startsWith(`${slug}/`)
       );
       if (!owned || reachable.has(`asset-v1-${hash.slice(0, 20)}`)) {
         originals.add(hash);

@@ -24,28 +24,19 @@ export function verifyArt(graph, id, root, ingested) {
     );
   }
   for (const race of ["human", "orc", "night-elf", "undead"]) {
-    assert.equal(
-      graph.has(`style-art-${race}-${id}`),
-      !pending,
-      `${race}-${id}`
-    );
-    assert.equal(
-      fs.existsSync(`${root}/assets/${race}/${id}.webp`),
-      !pending,
-      `${race}/${id}`
-    );
-    assert.equal(
-      fs.existsSync(`${root}/styles/art/${race}-${id}.css`),
-      !pending,
-      `${race}-${id}.css`
-    );
+    const leaf = `${race}-${id}`;
+    const asset = `${root}/assets/${race}/${id}.webp`;
+    const style = `${root}/styles/art/${leaf}.css`;
+    assert.equal(graph.has(`style-art-${leaf}`), !pending, leaf);
+    assert.equal(fs.existsSync(asset), !pending, asset);
+    assert.equal(fs.existsSync(style), !pending, style);
   }
 }
 
 export function registration(slug) {
-  const { rebuilt = false, art } = JSON.parse(
-    fs.readFileSync(`registry/items/${slug}.json`, "utf8")
-  );
+  const path = `registry/items/${slug}.json`;
+  assert(fs.existsSync(path), `Missing ${path} for rebuild slug "${slug}"`);
+  const { rebuilt = false, art } = JSON.parse(fs.readFileSync(path, "utf8"));
   assert.equal(typeof rebuilt, "boolean", slug);
   if (rebuilt) {
     assert(Array.isArray(art) && art.length, `${slug} needs art ids`);
@@ -57,13 +48,14 @@ export function registration(slug) {
 export function generateSamples() {
   const imports = [];
   const entries = [];
-  for (const path of fs.globSync("components/rebuild-samples/*.tsx").sort()) {
+  for (const file of fs.globSync("components/rebuild-samples/*.tsx").sort()) {
+    const path = file.replaceAll("\\", "/");
     const slug = path.split("/").pop().slice(0, -4);
     assert(slugPattern.test(slug), path);
     const id = `Sample${entries.length}`;
     imports.push(`import * as ${id} from "../${path.slice(0, -4)}";`);
-    const status = registration(slug).rebuilt ? "Done" : "In progress";
-    entries.push(`"${slug}": { ...${id}, status: "${status}" }`);
+    const { rebuilt } = registration(slug);
+    entries.push(`"${slug}": { ...${id}, rebuilt: ${rebuilt} }`);
   }
   fs.mkdirSync(".source", { recursive: true });
   const file = ".source/rebuild.ts";
@@ -73,7 +65,7 @@ import type { Faction } from "@/components/ui/warcraftcn/checkbox";
 export const samples: Record<string, {
   default: ComponentType;
   LegacyPreview?: ComponentType<{ faction: Faction }>;
-  status: string;
+  rebuilt: boolean;
 }> = { ${entries.join(",\n")} };
 `;
   if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== code) {

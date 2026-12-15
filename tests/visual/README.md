@@ -35,7 +35,7 @@ Run `node tests/visual/upload.mjs` from the repository root for a read-only dry 
 ## Plug in one rebuild lane
 
 1. Default-export a no-props component from `components/rebuild-samples/<slug>.tsx`. The gallery makes it inert. The rebuild preview is interactive.
-2. Optionally export `LegacyPreview({ faction })` from that file for `/preview/<slug>`. Label controls and preserve the states targeted by Playwright.
+2. Optionally export `LegacyPreview({ faction })` from that file for `/preview/<slug>`. It takes effect only when rebuilt. Label controls and preserve the states targeted by Playwright.
 3. In `registry/items/<slug>.json` set `"rebuilt": true` and `"art": ["keep", "stone", "paper"]` (Card example). Import each `./art/<id>.css` from your slug CSS. Only listed pending placeholders may omit race files. Restart dev after adding a file.
 4. Run `pnpm build`, then `node tests/visual/baselines.mjs button` (replace button with your slug). This includes transitive registry and direct MDX consumers, including Badge, Pagination and Toast for Button.
 5. Inspect diffs. For intentional changes run `node tests/visual/baselines.mjs button --update`, review the changed pins and run `pnpm visual-check` to catch indirect example usage. Repeat for any additional affected slug.
