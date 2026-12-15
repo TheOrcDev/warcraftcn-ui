@@ -188,7 +188,12 @@ function verifyGraph(slug, local) {
         const css = readFileSync(path, "utf8");
         assert.equal(
           readFileSync(installed, "utf8"),
-          local ? localPaint(css) : css
+          local
+            ? localPaint(css)
+            : css.replaceAll(
+                "https://www.warcraftcn.com/art/v2/",
+                `${origin}/art/v2/`
+              )
         );
       }
       if (path.startsWith(`${root}/styles/art/`)) {

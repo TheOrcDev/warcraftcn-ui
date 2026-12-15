@@ -31,6 +31,16 @@ export function localGraph(out, names, origin) {
   for (const name of names) {
     const file = `${name}.json`;
     const entry = JSON.parse(readFileSync(join(out, file), "utf8"));
+    const remote = structuredClone(entry);
+    for (const asset of remote.files) {
+      if (asset.path.includes("/styles/v2/")) {
+        asset.content = asset.content.replaceAll(
+          "https://www.warcraftcn.com/art/v2/",
+          `${origin}/art/v2/`
+        );
+      }
+    }
+    writeFileSync(join(out, file), JSON.stringify(remote));
     entry.registryDependencies = entry.registryDependencies?.map((url) =>
       url.replace(`${origin}/r/`, `${origin}/r/local/`)
     );
