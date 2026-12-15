@@ -147,6 +147,17 @@ def master(job, root):
         image = period(image, job.get("vertical", False))
     if kind == "fill":
         image = tile(image)
+    if kind == "rhythm" and job.get("gap"):
+        # Transparent spacing contributes no paint to the density target.
+        gap = job["gap"]
+        require(0 < gap < w, "invalid spacing")
+        factor = min(4, image.width//(w-gap), image.height//h)
+        while factor >= 2 and (w*factor%4 or h*factor%4):
+            factor -= 1
+        require(factor >= 2, "short rhythm stock")
+        out = Image.new("RGBA", (w*factor,h*factor))
+        out.paste(scaled(image, ((w-gap)*factor,h*factor)), (gap*factor//2,0))
+        return out
     if min(image.width / w, image.height / h) < 4:
         # Keep the largest native master with integral quarter dimensions.
         size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
@@ -166,10 +177,5 @@ def master(job, root):
         for l, r, x, width in [(0,a,0,cap), (a,b,cap,size[0]-2*cap),
                                (b,image.width,size[0]-cap,cap)]:
             out.paste(scaled(image.crop((l,0,r,image.height)), (width,size[1])), (x,0))
-        return out
-    if kind == "rhythm" and job.get("gap"):
-        pad = 2*job["gap"]
-        out = Image.new("RGBA", size)
-        out.paste(scaled(image, (size[0]-2*pad,size[1])), (pad,0))
         return out
     return scaled(image, size)
