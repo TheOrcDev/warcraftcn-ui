@@ -1,0 +1,4 @@
+{
+  "title": "Warcraft Tooltip",
+  "description": "A Warcraft-themed tooltip component with item-quality rarity variants (default, uncommon, rare, epic, legendary) and side positioning support"
+}

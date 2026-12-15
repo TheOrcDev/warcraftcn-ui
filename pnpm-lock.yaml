@@ -108,9 +108,15 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.14)
+      create-next-app:
+        specifier: 16.5.1
+        version: 16.5.1
       postcss:
         specifier: ^8.5.8
         version: 8.5.8
+      sharp:
+        specifier: 0.34.5
+        version: 0.34.5
       tailwindcss:
         specifier: ^4.2.2
         version: 4.2.2
@@ -2015,6 +2021,11 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  create-next-app@16.5.1:
+    resolution: {integrity: sha512-szSqw0Rif899eTfO3Et5y2ghHyGhJ/cmFeYNaAAh4lvzRBeNjTgeQg+zZTXrOvuh/dlP5HpM6trz9A8T9opaUg==}
+    engines: {node: '>=20.9.0'}
+    hasBin: true
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
@@ -4218,8 +4229,7 @@ snapshots:
     dependencies:
       hono: 4.11.9
 
-  '@img/colour@1.0.0':
-    optional: true
+  '@img/colour@1.0.0': {}
 
   '@img/sharp-darwin-arm64@0.34.5':
     optionalDependencies:
@@ -5654,6 +5664,8 @@ snapshots:
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 5.9.3
+
+  create-next-app@16.5.1: {}
 
   cross-spawn@7.0.6:
     dependencies:
@@ -7458,8 +7470,7 @@ snapshots:
 
   semver@6.3.1: {}
 
-  semver@7.7.4:
-    optional: true
+  semver@7.7.4: {}
 
   send@1.2.1:
     dependencies:
@@ -7561,7 +7572,6 @@ snapshots:
       '@img/sharp-win32-arm64': 0.34.5
       '@img/sharp-win32-ia32': 0.34.5
       '@img/sharp-win32-x64': 0.34.5
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:
