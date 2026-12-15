@@ -16,7 +16,18 @@ from PIL import Image
 from assets.frames import resize
 from assets.metrics import seam
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
-                          straight, export_part)
+                          straight, export_part, glow_box)
+
+registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
+                    frame=[51,52,1293,705])
+assert glow_box("glow", registration, [84,44]) == [34,29,1309,726]
+for kind, size in [("frame", [84,44]), ("glow", [84,70])]:
+    try:
+        glow_box(kind, registration, size)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid plate registration accepted")
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -101,6 +112,19 @@ with TemporaryDirectory() as tmp:
     sample = Image.fromarray(grain.round().astype("uint8")).convert("RGBA")
     raw = np.asarray(straight(balance_edges(linear(sample)))) / 255
     healed = np.asarray(tile(sample)) / 255
+    # Check every policy quality. A rough encode must not conceal a real
+    # join even when the tile's internal block-edge p90 rises.
+    policy = json.loads(Path("scripts/assets/gate.json").read_text())
+    base = policy["bounds"]["gradient"][1]
+    Image.fromarray((raw*255).round().astype("uint8")).save(root / "unhealed.png")
+    for q in set(policy["quality"].values()):
+        run(["cwebp", "-quiet", "-sharp_yuv", "-m", "6", "-q", str(q), "-alpha_q", "100",
+             "-o", root / "trial.webp", root / "unhealed.png"], check=True)
+        decoded = np.asarray(Image.open(root / "trial.webp").convert("RGBA")) / 255
+        for axis in (0, 1):
+            values = seam(decoded.swapaxes(axis, 0), decoded=True)
+            limit = max(base, min(values["blockP90"], policy["decodedGradientCap"]))
+            assert values["gradient"] > limit and values["jump"] > 3, (q, values)
     for axis in (0, 1):
         a, b = raw.swapaxes(axis, 0), healed.swapaxes(axis, 0)
         assert seam(a)["gradient"] > 1.5 and seam(a)["jump"] > 3
@@ -148,8 +172,10 @@ with TemporaryDirectory() as tmp:
             assert image.size == (32*dpr,)*2
             if row["kind"] == "rhythm":
                 assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
+            expected = dict(fill=95, face=86, frame=88, run=88, divider=88, plaque=88,
+                            cap=90, ornament=90, jewel=90, rhythm=90, glow=80, shade=80)
+            assert file["quality"] == expected[row["kind"]]
             if row["kind"] == "fill" and dpr == 2:
-                assert file["quality"] == 92
                 assert set(file["retention"]) == {"ssim","meanDelta","p95Delta"}
             if row["kind"] == "face":
                 assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]

@@ -1,4 +1,19 @@
 {
+  "quality": {
+    "fill": 95,
+    "face": 86,
+    "frame": 88,
+    "run": 88,
+    "plaque": 88,
+    "divider": 88,
+    "cap": 90,
+    "ornament": 90,
+    "jewel": 90,
+    "rhythm": 90,
+    "glow": 80,
+    "shade": 80
+  },
+  "decodedGradientCap": 2.0,
   "radius": 8,
   "rim": 0.25,
   "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },

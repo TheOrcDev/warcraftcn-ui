@@ -27,6 +27,28 @@ assert m.seam(stock)["jump"] == 0
 stock[:,0] = 1
 assert m.seam(stock)["jump"] > 100
 
+# Rewriting invisible RGB is harmless. A real jump fails even if the
+# 16-pixel block noise would allow its relative gradient.
+noise = np.ones((8, 64, 4))
+noise[..., :3] = np.repeat([.4,.48,.4,.4], 16)[None, :, None]
+noise[:4, :, 3] = 0
+noise[:4, 0, :3] = 1
+assert m.seam(noise, decoded=True)["jump"] == 0
+assert m.seam(noise[:, :47], decoded=True) is None
+noise[:, -16:, :3] = .45
+noisy = m.seam(noise, decoded=True)
+assert 1.5 < noisy["gradient"] < noisy["blockP90"]
+assert noisy["jump"] > 3
+assert "blockP90" not in m.seam(noise)
+
+# A bright blue gem in the shadowed half must not count as lit metal.
+bezel = np.full((12,12,4), [.8, .6, .2, 1.])
+bezel[6:,:,:3] = [.4, .3, .1]
+bezel[7:11,1:11,:3] = [.3, .75, 1.]
+assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, sapphire=True)
+bezel[:6,:,:3] = [.4, .3, .1]
+assert m.bevels(bezel, 2, sapphire=True) < 1.2
+
 # A gold joint contaminates the short stone strips if the whole frame is filtered.
 frame = Image.new("RGBA", (336,176), "#353535")
 frame.paste((0,0,0,0), (72,72,264,104))
@@ -35,10 +57,14 @@ job = dict(kind="frame", size=[84,44], inset=[18,18])
 for dpr in (1, 2):
     pieces = export_part(frame, job, dpr)
     flat = scaled(frame, pieces.size)
+    job["class"] = "control"
+    assert set(m.pre_seams(pieces, job, dpr)) == {"top", "bottom"}
+    job["class"] = "surface"
+    assert set(m.pre_seams(pieces, job, dpr)) == {"top", "bottom", "left", "right"}
     old = m.edges(np.asarray(flat)/255, job["inset"], dpr)
     new = m.edges(np.asarray(pieces)/255, job["inset"], dpr)
     for strip in old[:2]:
-        assert m.seam(strip)["gradient"] > 1.5
+        assert m.seam(strip)["gradient"] > 1.5 and m.seam(strip)["jump"] > 3
     for strip in new:
         assert m.seam(strip) == dict(jump=0, gradient=0)
     assert pieces.getpixel((42*dpr,22*dpr))[3] == 0
@@ -103,13 +129,13 @@ for dpr in (1, 2, 4):
 # A quiet, finely grained tile exposes low-quality WebP smoothing.
 grain = np.random.default_rng(42).normal(196, 3.5, (128,128))
 tile = Image.fromarray(grain.round().astype("uint8")).convert("RGB")
-for q in (84, 92):
+for q in (84, policy["quality"]["fill"]):
     buf = BytesIO()
     tile.save(buf, format="WEBP", quality=q, method=6)
     result = m.fill_retention(tile, Image.open(buf))
     passes = all((lo is None or value >= lo) and (hi is None or value <= hi)
                  for k, value in result.items() for lo, hi in [policy["bounds"][k]])
-    assert passes == (q == 92), result
+    assert passes == (q == 95), result
 
 palette = policy["glow"]
 for race in ("night-elf", "undead"):

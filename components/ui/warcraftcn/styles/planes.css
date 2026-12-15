@@ -66,6 +66,9 @@
       border: 1px solid var(--wc2-frame, var(--wc2-iron));
       border-image: var(--run) var(--slice) / var(--joint) round;
     }
+    &[data-class="control"]::before {
+      border-image-repeat: round stretch;
+    }
     & > .wc2-face {
       inset: calc(var(--band) - 1px);
       z-index: -3;
@@ -239,7 +242,7 @@
       &:where([data-rule="action"], [data-rule="choice"]):hover,
       &[data-feedback="hover"] {
         --rim: 0.7;
-        --belly: 1;
+        --belly: 0.12;
         --jewel: var(--wc2-jewel-lit, none);
         color: var(--wc2-active);
       }
@@ -256,7 +259,7 @@
         [data-state="on"]
       ) {
       --rim: 1;
-      --belly: 0.6;
+      --belly: 0.28;
       --jewel: var(--wc2-jewel-lit, none);
       color: var(--wc2-active);
     }
