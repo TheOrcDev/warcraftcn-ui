@@ -1,12 +1,16 @@
 ---
 title: Tabs
-description: Epic tabbed navigation with classic Warcraft themes
+description: Keyboard navigation and scrollable tabs in four race themes.
 ---
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcraftcn/tabs"
 
 
-## Default (No Faction)
+## Default (Human)
+
+Use the arrow keys to switch panels. Home and End reach the first and last enabled tabs. Pass `dir="rtl"` to reverse horizontal navigation or `orientation="vertical"` to use Up and Down.
+
+By default, tabs inherit the nearest `data-wc2-race`. Set `faction` to `human`, `orc`, `elf` (Night Elf) or `undead` to override it.
 
 <Tabs defaultValue="orc" className="w-[600px]">
   <TabsList>

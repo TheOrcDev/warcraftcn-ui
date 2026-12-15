@@ -1,157 +1,35 @@
-@import "./core.css";
+@import "./recipes.css";
+@import "./art/tab.css";
+@import "./art/enamel.css";
+@import "./art/panel.css";
+@import "./art/stone.css";
 
-/* Default Tab Faction */
+@layer components {
+  .wc2-tab[data-recipe] {
+    flex: 1 0 auto;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    padding: 8px 16px;
+    overflow-wrap: anywhere;
+    scroll-margin: 4px;
+    &:where([aria-selected="false"]) {
+      color: var(--wc2-label);
+    }
+    &:disabled {
+      color: var(--wc2-body);
+    }
+    @media (forced-colors: active) {
+      &[aria-selected="true"] {
+        text-decoration: underline;
+      }
+    }
+  }
 
-/* TAB BUTTON */
-.wc-tabs-default .wc-tab-trigger {
-  height: 50px;
-  text-overflow: ellipsis;
-  background-image: url("../assets/tabs/tab-list.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-.wc-tab-trigger:focus-visible {
-  outline: 2px solid hsl(45 100% 60%);
-  outline-offset: 2px;
-}
-
-/* HOVER LIFT */
-.wc-tab-trigger:hover {
-  filter: brightness(1.25);
-}
-
-/* ACTIVE TAB */
-.wc-tabs-default .wc-tab-trigger[data-state="active"] {
-  background-image: url("../assets/tabs/tab-list-active.webp");
-}
-
-/* CONTENT PANEL */
-.wc-tabs-default .wc-tab-content {
-  height: 300px;
-  background-image: url("../assets/tabs/tab-content.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* Human Tab Faction */
-
-/* TAB BUTTON */
-.wc-tabs-human .wc-tab-trigger {
-  text-overflow: ellipsis;
-  background-image: url("../assets/tabs/tab-list-human.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* ACTIVE TAB */
-.wc-tabs-human .wc-tab-trigger[data-state="active"] {
-  background-image: url("../assets/tabs/tab-list-active-human.webp");
-}
-
-/* CONTENT PANEL */
-.wc-tabs-human .wc-tab-content {
-  height: 300px;
-  background-image: url("../assets/tabs/tab-content-human.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* Orc Tab Faction */
-
-/* TAB BUTTON */
-.wc-tabs-orc .wc-tab-trigger {
-  text-overflow: ellipsis;
-  background-image: url("../assets/tabs/tab-list-orc.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* ACTIVE TAB */
-.wc-tabs-orc .wc-tab-trigger[data-state="active"] {
-  background-image: url("../assets/tabs/tab-list-active-orc.webp");
-}
-
-/* CONTENT PANEL */
-.wc-tabs-orc .wc-tab-content {
-  height: 300px;
-  background-image: url("../assets/tabs/tab-content-orc.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* Elf Tab Faction */
-
-/* TAB BUTTON */
-.wc-tabs-elf .wc-tab-trigger {
-  text-overflow: ellipsis;
-  color: var(--color-black);
-  background-image: url("../assets/tabs/tab-list-elf.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* ACTIVE TAB */
-.wc-tabs-elf .wc-tab-trigger[data-state="active"] {
-  background-image: url("../assets/tabs/tab-list-active-elf.webp");
-}
-
-/* CONTENT PANEL */
-.wc-tabs-elf .wc-tab-content {
-  height: 300px;
-  background-image: url("../assets/tabs/tab-content-elf.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* Undead Tab Faction */
-
-/* TAB BUTTON */
-.wc-tabs-undead .wc-tab-trigger {
-  text-overflow: ellipsis;
-  color: var(--color-black);
-  background-image: url("../assets/tabs/tab-list-undead.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-/* ACTIVE TAB */
-.wc-tabs-undead .wc-tab-trigger[data-state="active"] {
-  background-image: url("../assets/tabs/tab-list-active-undead.webp");
-}
-
-/* CONTENT PANEL */
-.wc-tabs-undead .wc-tab-content {
-  height: 300px;
-  background-image: url("../assets/tabs/tab-content-undead.webp");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  /* IE and Edge */
-  scrollbar-width: none;
-  /* Firefox */
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-  /* Chrome, Safari and Opera */
-}
-
-/* Label and Content */
-.tab-label-base {
-  position: relative;
-  z-index: 2;
-  display: inline-block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tab-label-vertical {
-  justify-content: flex-start;
-  width: 100%;
-  text-align: left;
+  .wc2-tab-panel[data-recipe] {
+    flex: 1;
+    min-block-size: 9rem;
+    padding: 24px;
+    font-family: var(--wc2-prose);
+    overflow-wrap: anywhere;
+  }
 }
