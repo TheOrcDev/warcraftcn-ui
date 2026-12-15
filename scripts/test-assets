@@ -8,7 +8,7 @@
 import csv
 import json
 from pathlib import Path
-from shutil import copytree
+from shutil import copytree, ignore_patterns
 from subprocess import PIPE, run
 from tempfile import TemporaryDirectory
 
@@ -177,7 +177,7 @@ def rejected(root, reason):
 # Run the real CLI against a minimal, isolated inventory.
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
-    copytree("scripts", root / "scripts")
+    copytree("scripts", root / "scripts", ignore=ignore_patterns("parts-v2.csv"))
     tables = root / "scripts/assets"
     (tables / "legacy.csv").write_text("path,bytes,sha256\n")
     for filename, text, reason in [

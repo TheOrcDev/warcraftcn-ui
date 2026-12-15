@@ -1,6 +1,7 @@
 """Measurements on decoded straight-alpha sRGB, with RGB and alpha in [0,1]."""
 import numpy as np
 from scipy import ndimage as ndi
+from .frames import require
 from skimage.metrics import structural_similarity
 from skimage.color import deltaE_ciede2000, rgb2hsv, rgb2lab
 
@@ -66,10 +67,14 @@ def seam(strip, *, decoded=False, origin=0, flat_fill_below=None):
         result["blockP90"] = np.percentile(diff[(15-origin) % 16::16], 90)/typical
     return result
 
+def face_inset(inset):
+    require(all(type(v) is int for v in inset), "face insets must be whole CSS pixels")
+    return inset
+
 def strips(pixels, job, dpr):
     """Pair each strip with its device-pixel origin on the encoded repeat axis."""
     kind = job["kind"]
-    if kind == "frame":
+    if kind == "frame" or (kind == "glow" and job.get("inset")):
         x, y = (v*dpr for v in job["inset"])
         bands = edges(pixels, job["inset"], dpr)
         if job["class"] == "control":
@@ -77,8 +82,9 @@ def strips(pixels, job, dpr):
         return dict(zip(("top","left","bottom","right"), zip(bands, (x, y, x, y))))
     if kind == "run":
         return {"run": (pixels.swapaxes(0, 1) if job.get("vertical") else pixels, 0)}
-    if kind in {"plaque", "divider"}:
-        x = job["inset"][0]*dpr
+    if kind in {"plaque", "divider", "face"} and job.get("inset"):
+        inset = face_inset(job["inset"]) if kind == "face" else job["inset"]
+        x = inset[0]*dpr
         return {"centre": (pixels[:, x:-x], x)}
     if kind == "fill":
         return {"x": (pixels, 0), "y": (pixels.swapaxes(0, 1), 0)}

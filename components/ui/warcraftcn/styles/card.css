@@ -1,4 +1,5 @@
-@import "./recipes.css";
+@import "./planes.css";
+@import "./v2/card.css";
 @import "./art/keep.css";
 @import "./art/stone.css";
 @import "./art/paper.css";
@@ -21,7 +22,10 @@
     --wc2-card-stone: transparent;
   }
 
-  .wc2-card.wc2-frame[data-recipe="keep"] {
+  .wc2-card.wc2-frame[data-recipe="keep"]:where(
+      :not([data-art="v2"]),
+      [data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race])
+    ) {
     --wc2-card-scrim: var(--wc2-card-stone, rgb(0 0 0 / 40%));
     --wc2-card-space: 16px;
     --wc2-card-surface: var(--wc2-deep);
@@ -97,5 +101,68 @@
   .wc2-card-description {
     font-size: 0.9375em;
     font-weight: 500;
+  }
+}
+
+@layer components {
+  .wc2-frame.wc2-card[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
+    --wc2-bleed: 3px;
+    --wc2-card-heading: var(--wc2-label);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 36px;
+    font: 1.125rem / 1.4 var(--wc2-prose);
+    overflow-wrap: anywhere;
+    color-scheme: dark;
+
+    &[data-material="paper"] {
+      --wc2-card-heading: var(--wc2-dark-gold);
+      color-scheme: light;
+    }
+    /* Stop both pairs of runs beneath the independent corner caps. */
+    &::before,
+    & > .wc2-rails,
+    & > .wc2-straps {
+      position: absolute;
+      inset: 0 40px;
+      z-index: -2;
+      pointer-events: none;
+      border: none;
+    }
+    &::before {
+      background:
+        var(--wc2-keep-run-h-top) center top / 152px 20px repeat no-repeat,
+        var(--wc2-keep-run-h-bottom) center bottom / 152px 20px repeat no-repeat;
+    }
+    & > .wc2-rails {
+      inset: 40px 0;
+      background:
+        var(--wc2-keep-run-v-left) left center / 20px 151px no-repeat repeat,
+        var(--wc2-keep-run-v-right) right center / 20px 151px no-repeat repeat;
+    }
+    & > .wc2-straps {
+      inset: -2px 48px;
+      z-index: -1;
+      background:
+        var(--wc2-rhythm) 16% top,
+        var(--wc2-rhythm) 84% top,
+        var(--wc2-rhythm) 16% bottom,
+        var(--wc2-rhythm) 84% bottom;
+      background-repeat: no-repeat;
+      background-size: 9px 24px;
+    }
+    & > .wc2-face {
+      inset: 18px;
+    }
+    @media (forced-colors: active) {
+      & > .wc2-rails,
+      & > .wc2-straps {
+        display: none;
+      }
+    }
   }
 }

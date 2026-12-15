@@ -18,7 +18,10 @@
   .wc2-frame {
     --wc2-face-inset: initial;
   }
-  .wc2-frame[data-recipe]:where(:not([data-art="v2"])) {
+  .wc2-frame[data-recipe]:where(
+      :not([data-art="v2"]),
+      [data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race])
+    ) {
     --wc2-face-x: var(--wc2-face-inset, var(--wc2-x));
     --wc2-face-y: var(--wc2-face-inset, var(--wc2-y));
     position: relative;
@@ -31,6 +34,9 @@
     background: none;
     border: 0;
     isolation: isolate;
+    &[data-art] > :is(.wc2-rails, .wc2-straps, .wc2-orn, .wc2-glow, .wc2-mark) {
+      display: none;
+    }
     &::before,
     & > .wc2-face {
       position: absolute;
@@ -84,7 +90,10 @@
 
 /* State and accessibility rules compete with component rules on specificity. */
 @layer components {
-  .wc2-frame[data-recipe]:where(:not([data-art="v2"])) {
+  .wc2-frame[data-recipe]:where(
+      :not([data-art="v2"]),
+      [data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race])
+    ) {
     &:focus-visible,
     &:has(> :focus-visible) {
       z-index: 1;

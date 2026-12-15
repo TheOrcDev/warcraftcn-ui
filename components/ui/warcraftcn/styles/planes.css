@@ -3,7 +3,9 @@
 /* Pilot hosts opt in with data-art="v2". Use data-class independently of sm/lg.
    All decorative children are empty, aria-hidden siblings before the label. */
 @layer components.wc2-recipes {
-  .wc2-frame[data-art="v2"] {
+  .wc2-frame[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
     --band: 7px;
     --cap: 18px;
     --bleed: var(--wc2-bleed, 0px);
@@ -72,13 +74,18 @@
     & > .wc2-face {
       inset: calc(var(--band) - 1px);
       z-index: -3;
+    }
+    &[data-class="control"] > .wc2-face {
+      background: none;
+      /* The vertical slice sets native scale at both densities. */
       border-image:
-        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px stretch;
+        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px 44px repeat
+        stretch;
       &::after {
         z-index: auto;
         content: "";
         background:
-          var(--wc2-key-hover-glow, none) center / 100% 100% no-repeat;
+          var(--wc2-key-hover-glow, none) center / auto 100% no-repeat;
         mix-blend-mode: plus-lighter;
         opacity: var(--belly);
         transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -88,7 +95,7 @@
       inset: var(--wc2-glow-inset, 0);
       border-image:
         var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) / var(--cap)
-        stretch;
+        32px round stretch;
       mix-blend-mode: plus-lighter;
       opacity: var(--rim);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -143,7 +150,7 @@
         background-position:
           left center,
           right center;
-        background-size: var(--wc2-shoulder-w, 16px) 44px;
+        background-size: auto 44px;
       }
     }
     &[data-recipe="keep"] {
@@ -164,7 +171,6 @@
       }
       & > .wc2-face {
         background: var(--tile) 0 0 / 256px 256px repeat;
-        border-image: none;
         &::before {
           content: "";
           border-image:
@@ -227,7 +233,9 @@
 }
 
 @layer components {
-  .wc2-frame[data-art="v2"] {
+  .wc2-frame[data-art="v2"]:where(
+      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+    ) {
     &[aria-invalid="true"] {
       --rim: 0.8;
       --wc2-key-glow: var(--wc2-warning-glow, none);
