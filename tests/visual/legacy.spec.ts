@@ -32,7 +32,7 @@ async function ready(page: Page) {
   });
 }
 
-async function cursor(page: Page, path: string) {
+async function cursor(page: Page, race: string) {
   // Browser screenshots omit OS pointers. Render the resolved CUR and protect hotspot bytes too.
   const src = await page.locator(".wc-cursor").evaluate((element) => {
     const url = getComputedStyle(element).cursor.split('"')[1];
@@ -44,7 +44,10 @@ async function cursor(page: Page, path: string) {
   expect(new URL(src).origin).toBe(new URL(page.url()).origin);
   const response = await page.request.get(src);
   expect(response.ok()).toBe(true);
-  expect(await response.body()).toMatchSnapshot(`${path}/pointer.cur`);
+  expect(await response.body()).toMatchSnapshot([
+    "cursor",
+    `cursor-${race}-pointer.cur`,
+  ]);
 }
 
 async function expandedToast(
@@ -74,13 +77,12 @@ async function preview(page: Page, slug: string, race: string) {
       "*, *::before, *::after { transition: none !important; animation: none !important; }",
   });
   await expect(page.locator("main[data-ready=true]")).toBeVisible();
-  const path = `${slug}/${race}`;
   if (slug === "cursor" && race !== "default") {
-    await cursor(page, path);
+    await cursor(page, race);
   }
   const shot = async (state: string) => {
     await ready(page);
-    const name = `${path}/${state}.png`;
+    const name = [slug, `${slug}-${race}-${state}.png`];
     if (
       await page
         .locator("[data-radix-popper-content-wrapper], [data-sonner-toast]")
@@ -188,6 +190,6 @@ for (const slug of slugs) {
       .first();
     await expect(example).toBeVisible();
     await ready(page);
-    await expect(example).toHaveScreenshot(`${slug}/docs.png`);
+    await expect(example).toHaveScreenshot([slug, `${slug}-docs.png`]);
   });
 }
