@@ -219,7 +219,7 @@ try {
   const names = items.map(({ name }) => name);
   const staged = await verifyStagedFrames();
   for (const file of readdirSync(`${root}/assets`, { recursive: true })) {
-    if (staged.has(file)) {
+    if (staged.has(file.replaceAll("\\", "/"))) {
       continue;
     }
     if (/\.(webp|svg|cur|png)$/.test(file)) {
