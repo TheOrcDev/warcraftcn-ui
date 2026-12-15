@@ -1,0 +1,51 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, rebuild/next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint-types, registry, build, install]
+    name: ${{ matrix.check }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.check == 'lint-types'
+        run: |
+          pnpm check
+          pnpm types:check
+      - if: matrix.check == 'registry'
+        run: |
+          pnpm registry:build
+          git diff --exit-code -- registry.json
+          sha256sum public/r/*.json > "$RUNNER_TEMP/first"
+          pnpm registry:build
+          sha256sum public/r/*.json > "$RUNNER_TEMP/second"
+          diff -u "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+      - if: matrix.check == 'build'
+        run: pnpm build
+      - if: matrix.check == 'install'
+        run: pnpm registry:smoke
