@@ -13,9 +13,20 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
+from assets.parts import source
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
+    rose = Image.new("RGB", (20, 20), "#ff0080")
+    rose.paste("#6A4A2E", (4, 4, 16, 16))
+    rose.putpixel((3, 8), (181, 37, 87))  # 50% bark on hot rose
+    rose.putpixel((4, 9), (166, 74, 46))  # within tolerance, wrong chroma
+    rose.save(root / "bark.png")
+    keyed = source(root / "bark.png", "#ff0080", 96, (), False)
+    assert keyed.getpixel((4,8)) == (106,74,46,255)
+    assert keyed.getpixel((4,9)) == (166,74,46,255)
+    assert keyed.getpixel((2,8))[3] == 0
+    np.testing.assert_allclose(keyed.getpixel((3,8)), (106,74,46,128), atol=2)
     paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
     paint.save(root / "paint.png")
     part = dict(file="paint.png", box=[0, 0, 256, 256])

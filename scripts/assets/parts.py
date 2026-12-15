@@ -4,7 +4,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageColor, ImageFilter
 
-from .frames import matte, require, resize
+from .frames import key_cast, matte, require, resize
 from .tiles import heal_axis
 
 
@@ -100,6 +100,8 @@ def source(path, key, tolerance, holes, hard):
         cast = np.minimum(r-g,(b-g)*(2 if key == "#ff0080" else 1))
     spill = np.clip(cast/255,0,1)
     screen = np.array(ImageColor.getrgb(key))
+    if key == "#ff0080":
+        spill *= key_cast(pixels[:,:3], screen)
     clean = (pixels[:,:3]-spill[:,None]*screen)/np.maximum(1-spill[:,None],.001)
     data[rim] = np.rint(np.column_stack((clean,a*(1-spill)))).clip(0,255).astype("uint8")
     image = Image.fromarray(data)
@@ -124,7 +126,10 @@ def master(job, root):
         crops[name] = image.crop((l, t, r, b))
         if interior and key:
             rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
-            mask = abs(rgb - ImageColor.getrgb(key)).max(axis=2) > job.get("tolerance", 96)
+            screen = np.array(ImageColor.getrgb(key))
+            mask = abs(rgb - screen).max(axis=2) > job.get("tolerance", 96)
+            if len(set(screen)) == 3:
+                mask |= ~key_cast(rgb, screen, slack=.10)
             require(mask[t:b,l:r].all(), "key inside interior crop")
             if kind == "face":
                 job["outline"] = list(Image.fromarray(mask).getbbox())
