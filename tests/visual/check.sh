@@ -3,21 +3,20 @@ set -eu
 # Keep Chromium, fonts and system libraries identical on Linux and in CI.
 mkdir -p .next/cache coverage/visual
 rm -rf coverage/expected coverage/pack
-mkdir coverage/expected
-for archive in tests/visual/baseline/*.tar.zst; do
-  tar --zstd -xf "$archive" -C coverage/expected
-done
+node tests/visual/baselines.mjs
 
 # Detach hard-linked twins before Playwright can update a single reference.
 update=false
 for arg do
-  if [ "$arg" = --update-snapshots ]; then
-    update=true
-    mv coverage/expected coverage/pack
-    cp -r coverage/pack coverage/expected
-    rm -rf coverage/pack
-    break
-  fi
+  case "$arg" in
+    -u|--update-snapshots|--update-snapshots=*)
+      update=true
+      mv coverage/expected coverage/pack
+      cp -rp coverage/pack coverage/expected
+      rm -rf coverage/pack
+      break
+      ;;
+  esac
 done
 
 docker run --rm --init --shm-size=1g --user "$(id -u):$(id -g)" \
@@ -31,14 +30,5 @@ docker run --rm --init --shm-size=1g --user "$(id -u):$(id -g)" \
 
 if "$update"; then
   node tests/visual/pack.mjs
-  root=$PWD
-  export LC_ALL=C
-  cd coverage/pack
-  for component in "$root"/components/ui/warcraftcn/*.tsx; do
-    slug=$(basename "$component" .tsx)
-    tar --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=644 \
-      -I "zstd -12 --long=26" -cf "$root/tests/visual/baseline/$slug.tar.zst" -- "$slug"-*/*
-  done
-  cd "$root"
   rm -rf coverage/pack
 fi

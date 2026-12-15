@@ -28,6 +28,11 @@ jobs:
           package-manager-cache: false
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
+      - run: node --test tests/visual/storage.test.mjs
+      - uses: actions/cache@v5
+        with:
+          path: coverage/visual-cache
+          key: visual-v1-${{ hashFiles('tests/visual/manifest.json') }}
       - run: pnpm build
       - run: pnpm visual-check
       - if: failure()

@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3479";
 export default defineConfig({
+  testMatch: "**/*.spec.ts",
   testDir: "./tests/visual",
   outputDir: "./coverage/visual",
   snapshotPathTemplate: "coverage/expected/{arg}/{projectName}{ext}",
