@@ -97,13 +97,15 @@ COMMON_M = "No halo after matting (hue-ring test 0 for this part's key, fringe-c
 COMMON_CROP = "Opaque interior crop: a clean rectangle well inside the painted edge, with no key pixels in it. No text or glyphs."
 COMMON_PLATE = "Clean plate: no object, frame, text or texture."
 
+STUB_CHECK = "Stubs are plain band with the race cross-section exactly as the prompt lists it, and no hardware on them. They will match P10 and P11."
+
 # id, part, template, kind, blocks, aspect, refs, targets, accept notes
 PARTS = [
     ("P09", "keep-caps", "T-CAPS", "M", "FULL", "1:1", ["concept"],
      "Cap 48 CSS px wide, band 20 CSS px. Master 192 px; minimum 96 px clean (2×). **Material anchor**: it must pass before any part that references it.",
      ["Clean cap width ≥ 96 source px (2× CSS), 192 px target (4×).",
       "Band thickness 35–42% of the cap width, identical at all eight stub ends (± 4%). All four corner blocks the same size (± 4%). No swelling on any corner.",
-      "Stubs are plain band with the race cross-section exactly as the prompt lists it, and no hardware on them. They will match P10 and P11.",
+      STUB_CHECK,
       "The inner opening edges are straight and clean. No ornament passes the inner lip or enters the text zone.",
       "Each cap covers the band thickness plus at least 4 CSS px along both runs, so joints hide under it.",
       "Four corners each painted for their own position (not mirrored), with light from the upper left on all four.",
@@ -213,6 +215,7 @@ RACE_NOTES = {
     ],
     "orc": [
         "Magenta key on every keyed part.",
+        "The gate accepted P09 c3 as the Orc material anchor. Keep the short outward spikes and match P10 and P11 to the plain timber at the ends of the stubs.",
         "Tusks are generic beast tusks. No faction emblems, no runes.",
         "The P17 tusks are a left and a right painting, never one mirrored.",
         "The fill is charred hide, never planks.",
@@ -252,6 +255,7 @@ def subject(part, race):
         "{RACE bead}": L("bead"),
         "{RACE shoulders}": sentence(L("shoulders")),
         "{RACE section}": L("section"),
+        "{RACE stubs}": L("stubs"),
         "{RACE caps}": sentence(L("caps")),
         "{RACE run}": sentence(L("run")),
         "{RACE plaque}": sentence(L("plaque")),
@@ -366,6 +370,9 @@ def write(race):
         text = prompt(p, race)
         fname = f"{p[0]}-{p[1]}.prompt.txt"
         (pdir / fname).write_text(text + "\n")
+        acceptance = list(p[8])
+        if race == "orc" and p[0] == "P09":
+            acceptance[acceptance.index(STUB_CHECK)] = line("stubs", race) + " The ends match P10 and P11."
         common = {"M": COMMON_M, "B": COMMON_PLATE, "W": COMMON_PLATE}.get(p[3], COMMON_CROP)
         md += [
             f"### {p[0]} · `{p[1]}`",
@@ -382,7 +389,7 @@ def write(race):
             "",
             "**Accept when:**",
             "",
-            *[f"- {a}" for a in p[8]],
+            *[f"- {a}" for a in acceptance],
             f"- {common}",
             "",
         ]

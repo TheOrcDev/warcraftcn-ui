@@ -25,6 +25,7 @@ tools/agy-nb3.sh <job>/warcraftcn-art-v2/orc orc-keep-caps-c1 \
 ## Orc notes
 
 - Magenta key on every keyed part.
+- The gate accepted P09 c3 as the Orc material anchor. Keep the short outward spikes and match P10 and P11 to the plain timber at the ends of the stubs.
 - Tusks are generic beast tusks. No faction emblems, no runes.
 - The P17 tusks are a left and a right painting, never one mirrored.
 - The fill is charred hide, never planks.
@@ -64,14 +65,14 @@ Original hand-painted fantasy strategy game interface art in the classic early-2
 
 Materials: rough-hewn dark umber timber beams painted with bold sweeping grain strokes, notched edges and sparse red ochre war-paint streaks; black hand-hammered iron brackets and bands with faceted pyramid bolts crushed into countersunk wood, and short spikes; coarse tan rawhide X-lashings; bleached bone tusks with fibrous strokes and olive-taupe shadows; charred hide.
 
-Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each piece is a solid corner block with two short straight band stubs leaving it, one horizontal and one vertical, each reaching about one third of the piece's width past the block and cut off square. The band is about two fifths as thick as the whole piece is wide. All eight stubs have exactly the same thickness and the same cross-section; from the outer edge to the inner edge facing the centre of the image: a rough-hewn dark umber timber beam, a thin dark groove, then a dark hand-hammered iron inner lip. The stubs are plain band only, with no rivets, gems, plates or ornaments on them. All four corner blocks are exactly the same size and share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. Every shape is solid: no openwork, no pierced holes and no enclosed gaps showing the background. Wide flat saturated magenta #FF00FF gaps around and between the pieces, and nothing touches the image edge. Each corner block is the overlapping log-cabin ends of two timber beams, lashed with crossed rawhide and wrapped by a black iron L-bracket with faceted pyramid bolts and one outward spike, with a small solid 45° iron gusset plate in the inner corner.
+Subject: four separate frame corner pieces in a 2 by 2 grid, each in its own corner position: the top-left corner piece in the top-left quarter, top-right in the top-right, bottom-left in the bottom-left, bottom-right in the bottom-right. Each piece is a solid corner block with two short straight band stubs leaving it, one horizontal and one vertical, each reaching about one third of the piece's width past the block and cut off square. The band is about two fifths as thick as the whole piece is wide. All eight stubs have exactly the same thickness and the same cross-section; from the outer edge to the inner edge facing the centre of the image: a rough-hewn dark umber timber beam, a thin dark groove, then a dark hand-hammered iron inner lip. Each stub may carry one crossed rawhide lashing beside the block. Leave the far end of each stub plain timber, with no rivets, gems, plates or ornaments. All four corner blocks are exactly the same size and share one design adapted to their corner, not mirrored copies: the light comes from the upper left on all four. Every shape is solid: no openwork, no pierced holes and no enclosed gaps showing the background. Wide flat saturated magenta #FF00FF gaps around and between the pieces, and nothing touches the image edge. Each corner block is the overlapping log-cabin ends of two timber beams, lashed with crossed rawhide and wrapped by a black iron L-bracket with faceted pyramid bolts and short outward spikes, with a small solid 45° iron gusset plate in the inner corner.
 ```
 
 **Accept when:**
 
 - Clean cap width ≥ 96 source px (2× CSS), 192 px target (4×).
 - Band thickness 35–42% of the cap width, identical at all eight stub ends (± 4%). All four corner blocks the same size (± 4%). No swelling on any corner.
-- Stubs are plain band with the race cross-section exactly as the prompt lists it, and no hardware on them. They will match P10 and P11.
+- Each stub may carry one crossed rawhide lashing beside the block. Leave the far end of each stub plain timber, with no rivets, gems, plates or ornaments. The ends match P10 and P11.
 - The inner opening edges are straight and clean. No ornament passes the inner lip or enters the text zone.
 - Each cap covers the band thickness plus at least 4 CSS px along both runs, so joints hide under it.
 - Four corners each painted for their own position (not mirrored), with light from the upper left on all four.
