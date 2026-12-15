@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: true # Verify native bundler.
+  msw: false # No browser mock worker in this project.
+  sharp: false # Use prebuilt platform packages, avoid host libvips rebuilds.
