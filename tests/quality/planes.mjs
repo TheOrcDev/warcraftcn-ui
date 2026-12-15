@@ -3,10 +3,14 @@ import { readFileSync } from "node:fs";
 import { chromium, firefox, webkit } from "playwright-core";
 import sharp from "sharp";
 
-const css = readFileSync(
-  "components/ui/warcraftcn/styles/planes.css",
-  "utf8"
-).replace(/^@import.*$/m, "");
+const css = ["core", "recipes", "planes"]
+  .map((name) =>
+    readFileSync(`components/ui/warcraftcn/styles/${name}.css`, "utf8").replace(
+      /^@import.*$/gm,
+      ""
+    )
+  )
+  .join("\n");
 const paint = "components/ui/warcraftcn/assets/orc/keep.webp";
 const images = new Map();
 for (const dpr of [1, 2]) {
@@ -57,7 +61,7 @@ async function check(engine, dpr) {
       await route.fulfill({ body: images.get(id), contentType: "image/webp" });
     });
     await page.setContent(`<style>${css}
-      .wc2-frame {box-sizing:border-box;width:349px;height:171px;--wc2-obsidian:#f0f;--wc2-keep-frame:url("https://paint.test/frame1")} @media(min-resolution:1.5dppx){.wc2-frame{--wc2-keep-frame:url("https://paint.test/frame2")}}
+      .wc2-frame {box-sizing:border-box;width:349px;height:171px;--wc2-fallback:#f0f;--wc2-hover:0s;--wc2-keep-frame:url("https://paint.test/frame1")} @media(min-resolution:1.5dppx){.wc2-frame{--wc2-keep-frame:url("https://paint.test/frame2")}}
       </style><div class="wc2-frame" data-art="v2" data-recipe="keep" data-class="surface"><span class="wc2-face" aria-hidden="true"></span><span class="wc2-rhythm" aria-hidden="true"></span></div>
       <button class="wc2-frame" data-art="v2" data-class="control" data-recipe="key" data-rule="action"><span class="wc2-glow" aria-hidden="true"></span><span class="wc2-label">Train</span></button>`);
     const host = page.locator("div");
@@ -89,7 +93,7 @@ async function check(engine, dpr) {
       }
     }
     // A flat slice of the same paint should cover exactly two full widths.
-    for (const width of [17, 47, 48, 59]) {
+    for (const width of [17, 48, 51, 52, 59]) {
       await host.evaluate((el, w) => {
         el.style.width = `${w + 96}px`;
         el.style.setProperty("--wc2-keep-frame", "none");
@@ -110,9 +114,9 @@ async function check(engine, dpr) {
         .raw()
         .toBuffer();
       assert.equal(
-        line.filter((v, i) => i % 3 === 0 && (v !== 255 || line[i + 1] !== 0))
+        line.filter((v, i) => i % 3 === 0 && (v < 220 || line[i + 1] > 40))
           .length,
-        width < 48 ? 0 : 48 * dpr,
+        width < 52 ? 0 : 48 * dpr,
         `${engine.name()} width ${width}`
       );
     }

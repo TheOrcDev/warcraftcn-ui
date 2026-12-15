@@ -10,7 +10,7 @@
     --bl: none;
     --br: none;
     --cap: 18px;
-    --bleed: 0px;
+    --bleed: var(--wc2-bleed, 0px);
     --rim: 0.35;
     --belly: 0;
     --face: var(--wc2-key-face-rest, none);
@@ -18,7 +18,14 @@
     --run: var(--wc2-key-frame, none);
     --slice: var(--wc2-key-frame-slice, 25%);
     --joint: var(--cap);
-    --fallback: var(--wc2-obsidian);
+    --fallback: var(
+      --wc2-fallback,
+      color-mix(
+        in srgb,
+        var(--wc2-obsidian) 90%,
+        var(--wc2-accent, var(--wc2-obsidian))
+      )
+    );
     position: relative;
     min-inline-size: calc(2 * var(--cap) + 1ch);
     min-block-size: calc(2 * var(--cap));
@@ -124,6 +131,8 @@
       }
     }
     &[data-recipe="crest"] {
+      --cap: 20px;
+      --joint: 18px;
       --ul: var(--wc2-crest-cap-ul, none);
       --ur: var(--wc2-crest-cap-ur, none);
       --bl: var(--wc2-crest-cap-bl, none);
@@ -165,8 +174,8 @@
        or a pair before computing the sprite width. */
     & > .wc2-rhythm {
       --piece: var(--wc2-rhythm-w, 24px);
-      --pair: calc(2 * var(--piece));
-      --fit: calc(round(down, min(100%, var(--pair)), var(--pair)) / 2);
+      --pair: var(--wc2-rhythm-min, calc(2 * var(--piece) + 4px));
+      --fit: min(var(--piece), round(down, 100%, var(--pair)));
       inset: 0 var(--cap) auto;
       height: var(--wc2-rhythm-h, 24px);
       background:
