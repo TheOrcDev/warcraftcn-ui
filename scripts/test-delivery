@@ -1,0 +1,52 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0"]
+# ///
+"""Isolated v2 manifest and transport regressions."""
+import base64
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from assets.delivery import ORIGIN, ROOT, audit, location, render
+from PIL import Image
+
+paint = Image.open("components/ui/warcraftcn/assets/orc/keep.webp")
+with TemporaryDirectory() as tmp:
+    os.chdir(tmp)
+    row = dict(id="keep-frame", race="orc", kind="frame", component="card",
+               size=[80, 80], inset=[20, 20], slice="25% 25%", files=[])
+    row["class"] = "surface"
+    for dpr in [1, 2]:
+        paint.resize((80*dpr,)*2).save("frame.webp")
+        data = Path("frame.webp").read_bytes()
+        file = dict(dpr=dpr, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+        path = ROOT / location(row, file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        row["files"].append(file)
+    audit([row])
+    races = {"orc": '[data-wc2-race="orc"]'}
+    (_, remote), = render([row], races)
+    (_, local), = render([row], races, local=True)
+    assert remote.count(ORIGIN) == 2 and "@media" in remote and ORIGIN not in local
+    assert [hashlib.sha256(base64.b64decode(b)).hexdigest()
+            for b in re.findall('base64,([^"]+)', local)] == [f["sha256"] for f in row["files"]]
+    for bad in [dict(row, race="../orc"), dict(row, id="a?b"), dict(row, slice="20%"),
+                dict(row, files=row["files"][1:]), dict(row, component="unknown")]:
+        try:
+            list(render([bad], races))
+        except ValueError:
+            continue
+        raise AssertionError(json.dumps(bad))
+    path.write_bytes(data + b"bad")
+    try:
+        list(render([row], races))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("corrupt bytes accepted")

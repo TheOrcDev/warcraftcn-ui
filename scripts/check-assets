@@ -15,6 +15,7 @@ from subprocess import run
 
 import cairosvg
 import numpy as np
+from assets.delivery import ORIGIN, audit, inventory, location
 from assets.frames import audit_frame, audit_joins, require
 from PIL import Image
 
@@ -132,6 +133,11 @@ def references():
 
 def check_source(path, component):
     text = path.read_text()
+    if path.parent == library / "styles/v2" and path.suffix == ".css":
+        # Restrict the exception to the exact generated URL tokens. The index
+        # check below also verifies selectors, part ownership and CSS bytes.
+        for url in art_urls:
+            text = text.replace(f'url("{url}")', 'url("data:image/webp;base64,")')
     # Docs can link to the registry and other websites. Asset references
     # and font CSS must still work without contacting another origin.
     forbidden = r"""wc3-refs|/archive/|(?<![\w.-])/warcraftcn/|(?:https?:)?//(?:www\.)?warcraftcn\.com/(?!r/)"""
@@ -175,8 +181,11 @@ def check_source(path, component):
                     )
 
 
+parts = inventory()
+audit(parts)
+art_urls = {ORIGIN + location(row, f) for row in parts for f in row["files"]}
 references()
-if (library / "styles/art.css").exists():
+if parts or (library / "styles/art.css").exists():
     run(["scripts/index-art", "--check"], check=True)
 legacy = table("legacy.csv")
 budgets = table("budgets.csv")
