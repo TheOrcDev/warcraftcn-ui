@@ -64,14 +64,17 @@ def edges(pixels, inset, dpr):
     return (pixels[:y, x:-x], pixels[y:-y, :x].swapaxes(0, 1),
             pixels[-y:, x:-x][::-1], pixels[y:-y, -x:].swapaxes(0, 1)[::-1])
 
+def painted_rows(band):
+    # Corner overhang adds transparent padding on either side of the paint.
+    rows = np.flatnonzero((band[..., 3] > .5).any(axis=1))
+    return band[rows[0]:rows[-1]+1] if len(rows) else band[:0]
+
 def light_ratio(bands, fraction):
     levels = []
     for band in bands:
-        # Corner overhang adds transparent padding on either side of the paint.
-        rows = np.flatnonzero((band[..., 3] > .5).any(axis=1))
-        if not len(rows):
+        painted = painted_rows(band)
+        if not len(painted):
             return 0
-        painted = band[rows[0]:rows[-1]+1]
         rim = painted[:max(1, round(len(painted)*fraction))]
         values = rgb2lab(rim[..., :3])[..., 0][rim[..., 3] > .5]
         levels.append(values.mean() if len(values) else 0)
@@ -150,7 +153,7 @@ def run_lighting(lit, shaded, dpr):
     # Vertical runs arrive transposed. Compare the same outer material
     # across the pair, excluding the gold lip on the inside of either run.
     def outer(strip):
-        rim = strip[:3*dpr]
+        rim = painted_rows(strip)[:3*dpr]
         paint = rim[rim[...,3] > .5, :3]
         return rgb2lab(paint)[:,0].mean() if len(paint) else np.nan
     return outer(lit) / max(outer(shaded[::-1]), 1e-8)

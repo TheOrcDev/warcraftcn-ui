@@ -121,7 +121,9 @@ through the old tools. Never use its profile assembler for new parts.
   Optional cuts are two horizontal offsets within a three-slice crop.
   Omit them to derive both end widths from the horizontal inset. Leave
   enough centre stock for seam selection. The processor periodises the
-  centre and filters it separately from both ends at each density.
+  centre and filters it separately from both ends at each density. Keep
+  hardware inside the end caps. The same silhouette check as for runs
+  rejects hardware bumps in the centre strip.
   Boxes are source left, top, right and bottom. Paths resolve beside the job.
 - For frame replace part with T, B, L and R, optionally UL, UR, BL and BR.
   Give each run extra length for seam selection. For a separate run set

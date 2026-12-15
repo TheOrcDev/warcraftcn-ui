@@ -84,7 +84,12 @@ for dpr in (1, 2, 4):
     bottom[-3*dpr:,:,:3] = .3
     minimum = policy["bounds"]["lighting"][0]
     assert m.bevels(top, dpr) < minimum
-    assert m.run_lighting(top, bottom, dpr) >= minimum
+    ratio = m.run_lighting(top, bottom, dpr)
+    assert ratio >= minimum
+    overhang = ((4*dpr, 5*dpr), (0,0), (0,0))
+    padded_top, padded_bottom = (np.pad(b, overhang) for b in (top, bottom))
+    assert m.run_lighting(padded_top, padded_bottom, dpr) == ratio
+    assert np.isnan(m.run_lighting(padded_top, np.zeros_like(padded_bottom), dpr))
     assert m.run_lighting(top, top[::-1], dpr) < minimum
     assert m.run_lighting(bottom, top, dpr) < minimum
     frame = np.zeros((168*dpr, 168*dpr, 4))
