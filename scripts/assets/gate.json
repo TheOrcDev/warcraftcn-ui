@@ -1,27 +1,6 @@
 {
   "radius": 8,
   "rim": 0.25,
-  "keyed": [
-    "frame",
-    "run",
-    "cap",
-    "ornament",
-    "rhythm",
-    "plaque",
-    "divider",
-    "jewel"
-  ],
-  "highlights": [
-    "frame",
-    "run",
-    "cap",
-    "ornament",
-    "rhythm",
-    "plaque",
-    "divider",
-    "jewel",
-    "face"
-  ],
   "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },
   "bounds": {
     "density": [2, null],
@@ -62,10 +41,10 @@
     "disabled": { "muted": "8b929e" }
   },
   "glow": {
-    "human": "4fa8ff",
-    "night-elf": "14b8a6",
-    "orc": "ff7a3d",
-    "undead": "4ade80"
+    "human": ["4fa8ff"],
+    "night-elf": ["14b8a6", "8b5cf6"],
+    "orc": ["ff7a3d"],
+    "undead": ["4ade80", "8f6eba"]
   },
   "bevels": ["jewel", "plaque", "divider", "ornament", "rhythm"]
 }

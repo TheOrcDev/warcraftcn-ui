@@ -4,12 +4,14 @@
 # dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
 # ///
 """Regression fixtures for measurement code, independent of pilot paintings."""
+import json
+from pathlib import Path
 import numpy as np
 from assets import metrics as m
 
 stock = np.zeros((64, 64, 4))
 stock[8:-8,8:-8] = [.2, .2, .2, 1]
-args = ["ff00ff", 3, .1, .3, 25]
+args = ["ff00ff", 3, .1, .3, 25, 1]
 assert m.halo(stock, *args)["delta"] == 0
 stock[8, 8] = [1, 0, 1, .6]
 assert m.halo(stock, *args)["fringe"] == 1
@@ -30,8 +32,34 @@ for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
 
 plate = np.zeros((64,64,3))
 plate[20:44,20:44] = m.color("4fa8ff")
-assert m.black_plate(plate, "4fa8ff")["hue"] < .01
-assert m.black_plate(plate, "ff7a3d")["hue"] > 15
+assert m.black_plate(plate, ["4fa8ff"])["hue"] < .01
+assert m.black_plate(plate, ["ff7a3d"])["hue"] > 15
 assert m.white_plate(np.ones_like(plate))["white"] == 255
 assert m.white_plate(plate)["white"] == 0
 assert abs(m.luminance(m.color("808080")) - .21586) < .0001
+
+thin = np.zeros_like(stock)
+thin[20:23] = [.4, .3, .2, .5]
+thin[21,:,3] = 1
+assert m.halo(thin, *args)["delta"] == 0
+thin[20,:,:3] = [.7, .3, .6]
+assert m.halo(thin, *args)["shift"] > 2
+
+for dpr in (1, 2, 4):
+    band = np.full((20*dpr, 128*dpr, 4), [.2, .2, .2, 1.])
+    band[2*dpr:3*dpr,:,:3] = .9
+    for name in ("keep-run-h", "keep-run-v"):
+        assert m.run_lighting(band, name, dpr)["lighting"] >= 1.2
+        assert m.run_lighting(band[::-1], name, dpr)["lighting"] < 1.2
+    assert not m.run_lighting(band, "keep-run-v-right", dpr)
+
+palette = json.loads(Path("scripts/assets/gate.json").read_text())["glow"]
+for race in ("night-elf", "undead"):
+    targets = palette[race]
+    plate[20:44,20:44] = np.linspace(*map(m.color, targets), 24)
+    plate[20:44,20:44] /= plate[20:44,20:44].max(axis=2, keepdims=True)
+    plate[28:35,28:35] = 1
+    plate[20,20] = [1, .1, .2]  # isolated colour outlier
+    assert m.black_plate(plate, targets)["hue"] <= 15
+    plate[20:28,20:28] = [1, .1, .2]
+    assert m.black_plate(plate, targets)["hue"] > 15

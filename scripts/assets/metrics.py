@@ -71,9 +71,8 @@ def light_ratio(bands, fraction):
         levels.append(values.mean() if len(values) else 0)
     return sum(levels[:2]) / max(sum(levels[2:]), 1e-8)
 
-def halo(pixels, key, width, opacity, saturation, angle):
+def halo(pixels, key, width, opacity, saturation, angle, dpr):
     rgb, alpha = pixels[..., :3], pixels[..., 3]
-    hue = rgb2hsv(color(key))[0]*360
     if not (alpha < opacity).any():
         return dict(fringe=0, delta=0, rise=0)
     distance = ndi.distance_transform_edt(alpha >= opacity)
@@ -81,20 +80,25 @@ def halo(pixels, key, width, opacity, saturation, angle):
     if not rim.any():
         return dict(fringe=0, delta=100, rise=max(alpha.shape))
     h, s, _ = rgb2hsv(rgb[rim]).T
+    hue = rgb2hsv(color(key))[0]*360
     fringe = (abs((h*360-hue+180) % 360 - 180) <= angle) & (s > saturation)
-    # Match each rim pixel to the nearest solid interior, without mixing
-    # transparent black or proof backgrounds into the colour difference.
-    inner = (distance >= 3) & (distance <= 5) & (alpha == 1)
-    boundary = (distance > 0) & ((distance <= 2) | (alpha <= .99))
-    if not inner.any() or not boundary.any():
-        return dict(fringe=fringe.sum(), delta=100, rise=max(alpha.shape))
-    _, idx = ndi.distance_transform_edt(~inner, return_indices=True)
+    # Match the translucent edge to the closest solid paint, including
+    # one-pixel cores. Going deeper can cross the outline into another material.
+    depth, idx = ndi.distance_transform_edt(alpha < 1, return_indices=True)
+    boundary = (alpha >= opacity) & (alpha < .99)
+    rise = ndi.distance_transform_edt(alpha < .9)[alpha > .1].max(initial=0)
+    if not boundary.any():
+        return dict(fringe=fringe.sum(), delta=0, shift=0, rise=rise)
+    boundary &= depth <= 2*dpr
+    if not boundary.any() or not (alpha == 1).any():
+        return dict(fringe=fringe.sum(), delta=100, rise=rise)
     lab = rgb2lab(rgb)
     outer, core = lab[boundary], lab[tuple(idx[:, boundary])]
     delta = deltaE_ciede2000(outer, core)
     direction = rgb2lab(color(key))[1:]
-    shift = (outer-core)[:,1:] @ (direction/np.linalg.norm(direction))
-    rise = ndi.distance_transform_edt(alpha < .9)[alpha > .1].max(initial=0)
+    direction /= np.linalg.norm(direction)
+    # A gold outline fading to neutral has no positive magenta component.
+    shift = np.maximum(outer[:,1:] @ direction, 0) - np.maximum(core[:,1:] @ direction, 0)
     return dict(fringe=fringe.sum(), delta=delta.mean(), shift=shift.mean(), rise=rise)
 
 def highlights(pixels):
@@ -111,26 +115,32 @@ def sharpness(image):
     y[np.asarray(image)[...,3] == 0] = 0
     return ndi.laplace(y)[1:-1,1:-1].var()
 
-def black_plate(rgb, target):
-    value = rgb.max(axis=2)
+def black_plate(rgb, targets):
+    hue, sat, value = rgb2hsv(rgb).transpose(2,0,1)
     background = ndi.distance_transform_edt(value < .05) > .1*rgb.shape[1]
-    hot = value >= np.percentile(value,95)
-    if not background.any() or not value.any():
+    paint = (value >= .05) & ~((value > .9) & (sat < .15))
+    if not background.any() or not paint.any():
         return dict(black=255, hue=180)
-    hue = rgb2hsv(rgb[hot])[:,0]*360
-    expected = rgb2hsv(color(target))[0]*360
+    hot = paint & (value >= np.percentile(value[paint], 95))
+    # Distance to the shorter hue arc between the two painted endpoints.
+    start, end = rgb2hsv(np.array([color(targets[0]), color(targets[-1])]))[:,0]*360
+    span = (end-start+180)%360-180
+    offset = abs((hue[hot]*360-start-span/2+180)%360-180)
     return dict(black=rgb[background].max(initial=0)*255,
-                hue=abs((hue-expected+180)%360-180).max())
+                hue=max(0, np.percentile(offset, 95)-abs(span)/2))
 
 def white_plate(rgb):
     return dict(white=255*min(rgb[[0,-1]].min(),rgb[:,[0,-1]].min(),zone(rgb,.2,.2).min()),
                 tint=np.linalg.norm(rgb2lab(rgb)[...,1:],axis=-1).mean())
 
-def bevels(pixels):
+def run_lighting(strip, name, dpr):
+    return {} if name.endswith(("-bottom", "-right")) else dict(lighting=bevels(strip, dpr))
+
+def bevels(pixels, dpr):
     alpha = pixels[...,3] > .5
     inset = ndi.distance_transform_edt(np.pad(alpha, 1))[1:-1,1:-1]
     dy,dx = np.gradient(inset)
     level = rgb2lab(pixels[...,:3])[...,0]
-    rim = alpha & (inset <= 3)
+    rim = alpha & (inset <= 3*dpr)
     lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
     return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0
