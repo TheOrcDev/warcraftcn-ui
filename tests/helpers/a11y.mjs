@@ -160,7 +160,7 @@ export async function checkReflow320(page) {
 export async function checkKeyboardFocus(
   page,
   scopeSelector = "main",
-  { allowBoxShadow = true } = {}
+  { allowBoxShadow = true, allowBorder = true } = {}
 ) {
   const interactiveCount = await page.evaluate(
     ({ selector, tabbableSelector }) => {
@@ -211,7 +211,7 @@ export async function checkKeyboardFocus(
   await page.keyboard.press("Tab");
 
   const after = await page.evaluate(
-    ({ selector, boxShadowAllowed }) => {
+    ({ selector, boxShadowAllowed, borderAllowed }) => {
       document.getElementById("__a11y_focus_sentinel__")?.remove();
       const root = document.querySelector(selector) ?? document.body;
       const active = document.activeElement;
@@ -267,14 +267,18 @@ export async function checkKeyboardFocus(
         focusedTag: active.tagName.toLowerCase(),
         ok:
           outlineChanged ||
-          borderChanged ||
+          (borderAllowed && borderChanged) ||
           (boxShadowAllowed && boxShadowChanged),
         outlineChanged,
         boxShadowChanged,
         borderChanged,
       };
     },
-    { selector: scopeSelector, boxShadowAllowed: allowBoxShadow }
+    {
+      selector: scopeSelector,
+      boxShadowAllowed: allowBoxShadow,
+      borderAllowed: allowBorder,
+    }
   );
 
   return { interactiveCount, ...after };
@@ -324,6 +328,7 @@ export async function checkForcedColors(page, axe, scopeSelector = "main") {
   });
   const keyboard = await checkKeyboardFocus(page, scopeSelector, {
     allowBoxShadow: false,
+    allowBorder: false,
   });
   await page.emulateMedia({ forcedColors: "none" });
 

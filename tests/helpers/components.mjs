@@ -268,6 +268,12 @@ export function inspectCssRulesWithPostcss(cssText, from = "style.css") {
   });
 
   root.walkRules((rule) => {
+    if (
+      rule.parent?.type === "atrule" &&
+      rule.parent.name.toLowerCase().endsWith("keyframes")
+    ) {
+      return;
+    }
     totalRules += 1;
     const customProps = [];
     const animationTokens = [];

@@ -262,12 +262,60 @@
       "keyboardOk": false
     },
     {
+      "slug": "badge",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "badge",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "button",
+      "theme": "dark",
+      "rebuildPhase": 1,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "button",
+      "theme": "light",
+      "rebuildPhase": 1,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "checkbox",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "checkbox",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "A",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
       "slug": "input",
       "theme": "dark",
       "rebuildPhase": 2,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": true
+      "keyboardOk": false
     },
     {
       "slug": "input",
@@ -275,7 +323,7 @@
       "rebuildPhase": 2,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": true
+      "keyboardOk": false
     },
     {
       "slug": "pagination",
@@ -315,7 +363,7 @@
       "rebuildPhase": 1,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": true
+      "keyboardOk": false
     },
     {
       "slug": "textarea",
@@ -323,7 +371,23 @@
       "rebuildPhase": 1,
       "ownerLane": "B",
       "violationRules": ["label"],
-      "keyboardOk": true
+      "keyboardOk": false
+    },
+    {
+      "slug": "toast",
+      "theme": "dark",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
+    },
+    {
+      "slug": "toast",
+      "theme": "light",
+      "rebuildPhase": 2,
+      "ownerLane": "C",
+      "violationRules": [],
+      "keyboardOk": false
     }
   ]
 }
