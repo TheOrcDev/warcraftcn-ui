@@ -87,6 +87,22 @@ def source(path, key, tolerance, holes, hard):
         return image.convert("RGBA")
     require(key in {"#ff00ff","#ff0080","#00ff00"}, "invalid chroma key")
     image = matte(image, key, tolerance, holes)
+    # JPEG chroma subsampling leaves coloured edge pixels that cannot
+    # satisfy the exact foreground projection in matte(). Unmix residual
+    # screen colour only on the 3 px rim connected to the clear mask.
+    rim = np.asarray(image.getchannel("A").filter(ImageFilter.MinFilter(7))) == 0
+    data = np.array(image)
+    pixels = data[rim].astype(float)
+    r,g,b,a = pixels.T
+    if key == "#00ff00":
+        cast = g-np.maximum(r,b)
+    else:
+        cast = np.minimum(r-g,(b-g)*(2 if key == "#ff0080" else 1))
+    spill = np.clip(cast/255,0,1)
+    screen = np.array(ImageColor.getrgb(key))
+    clean = (pixels[:,:3]-spill[:,None]*screen)/np.maximum(1-spill[:,None],.001)
+    data[rim] = np.rint(np.column_stack((clean,a*(1-spill)))).clip(0,255).astype("uint8")
+    image = Image.fromarray(data)
     if hard:
         alpha = image.getchannel("A")
         image.putalpha(Image.blend(alpha, alpha.filter(ImageFilter.MinFilter(3)), .5))
