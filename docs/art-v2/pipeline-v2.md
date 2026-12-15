@@ -137,7 +137,7 @@ For a rim glow (P06), register the bright ridge on the black plate to the P01 op
 | --- | --- | --- |
 | Alpha parts (runs, caps, ornaments, sprites, plaques) | WebP | Lossy RGB q 88 (q 90 caps, ornaments, rhythm pieces and jewels), lossless alpha, `-sharp_yuv`, `-m 6` |
 | Fills | WebP | q 95 at both densities, 512 × 512 px at 2×, ≤ 48 KiB per tile |
-| Faces | WebP | q 86 at both densities. AVIF q 60 measured in the pilot and adopted if ≥ 25% smaller at equal rubric score |
+| Faces | WebP q86 | `-sharp_yuv -m 6`, perceptual retention as for fills at both 1× and 2× |
 | Glows and shades | WebP | q 80, no alpha |
 | Everything | — | Strip metadata. Record the source hash, crop map, key and tolerance, script and encoder versions, output hash, size, DPR and cap |
 
@@ -288,8 +288,8 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Check | Applies to | Pass | Fail |
 | --- | --- | --- | --- |
 | Source density | M, F, Face | Clean native source ≥ **2× the CSS target** on the part's governing dimension (cap width, band thickness, tile width, plaque height, finial width). 4× preferred. Never upscaled | Below 2× |
-| Encode sharpness | M, Face | Laplacian variance of the encoded 2× file ≥ 0.90 × that of the same 2× image before encoding (Lanczos-3 in linear light from the master, §4.3). Measures encoder loss only | Below |
-| Fill retention | F-dark, F-light | Compare the wrapped 2× tile immediately before WebP encoding with the decoded image at the same size. Mean RGB SSIM ≥ 0.95 across the three sRGB channels (7 × 7 windows, range 0–1). Per-pixel ΔE00 in Lab D65 must have mean ≤ 1.5 and p95 ≤ 3.0 | Any miss |
+| Encode sharpness | M | Laplacian variance of the encoded 2× file ≥ 0.90 × that of the same 2× image before encoding (Lanczos-3 in linear light from the master, §4.3). Measures encoder loss only | Below |
+| Perceptual retention | F-dark and F-light at 2×, Face at 1× and 2× | Compare each `export_part` output immediately before WebP encoding with the decoded image at the same size. Use `fill_retention` for both wrapped tiles and faces. Mean RGB SSIM ≥ 0.95 across the three sRGB channels (7 × 7 windows, range 0–1). Per-pixel ΔE00 in Lab D65 must have mean ≤ 1.5 and p95 ≤ 3.0 | Any miss |
 | Hard-edge acutance | M, hard-edged materials only (stone, metal, timber, bone, gems) | Silhouette 10–90% alpha rise ≤ 2 device px at 2×. Soft-edged pieces (leaves, moss, cloth, chain, fur, vines) are excluded | Wider |
 | Halo: hue ring | M | 0 pixels with alpha ≥ 0.1 within 3 px of the silhouette, hue within ±25° of the part's key and saturation > 0.3 | Any |
 | Halo: fringe colour | M | On straight-alpha RGB, compare each rim pixel (alpha 0.1–0.99, plus opaque pixels within 2 px of the silhouette) with the nearest fully opaque pixel 3–5 px inward. Mean ΔE00 ≤ 10, and the mean a\*b\* shift toward the key's a\*b\* direction ≤ 2 | Above |
