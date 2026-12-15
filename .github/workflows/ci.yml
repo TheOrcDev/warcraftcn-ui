@@ -48,10 +48,36 @@ jobs:
           pnpm assets:check
           pnpm assets:test
           scripts/test-parts
-      - if: matrix.check == 'planes'
+      - name: Read Playwright version
+        if: matrix.check == 'planes'
+        id: playwright
         run: |
-          pnpm exec playwright-core install --with-deps chromium firefox webkit
-          node tests/quality/planes.mjs
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+          node -p '"version=" + require("playwright-core/package.json").version' >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browsers
+        if: matrix.check == 'planes'
+        id: browsers
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: planes-${{ steps.playwright.outputs.image }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright browsers
+        if: matrix.check == 'planes' && steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 6
+        run: pnpm exec playwright-core install chromium firefox webkit
+      # Keep the downloads for retries even if the Ubuntu mirror stalls.
+      - name: Save Playwright browsers
+        if: matrix.check == 'planes' && steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browsers.outputs.cache-primary-key }}
+      - name: Install Playwright system dependencies
+        if: matrix.check == 'planes'
+        timeout-minutes: 6
+        run: pnpm exec playwright-core install-deps chromium firefox webkit
+      - if: matrix.check == 'planes'
+        run: node tests/quality/planes.mjs
       - if: matrix.check == 'registry'
         run: |
           pnpm registry:build
