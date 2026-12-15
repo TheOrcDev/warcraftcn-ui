@@ -70,10 +70,6 @@
         inline-size: 8rem;
       }
     }
-    /* Back the inner edge of the transparent aperture on light hosts. */
-    &[data-recipe="key"] > .wc2-face {
-      inset: 3px;
-    }
     & > .wc2-label {
       display: inline-flex;
       flex-wrap: wrap;
