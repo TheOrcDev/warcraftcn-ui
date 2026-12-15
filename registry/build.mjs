@@ -11,7 +11,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { resolve } from "node:path";
+import { basename, dirname, extname, join, relative } from "node:path/posix";
 import postcss from "postcss";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import ts from "typescript";
@@ -125,16 +126,17 @@ function stylesheet(parent, path) {
   depend(parent, name);
   const entry = item(name);
   // Adapt the legacy shared sheet until the per-component styles land.
-  const source = read(join(root, path))
-    .replaceAll("https://warcraftcn.com/warcraftcn/", "../assets/")
-    .replace(
-      '@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap");',
-      '@import "@fontsource/cinzel/latin-400.css";\n@import "@fontsource/cinzel/latin-700.css";'
-    );
+  const source = read(join(root, path)).replaceAll(
+    "https://warcraftcn.com/warcraftcn/",
+    "../assets/"
+  );
   const css = postcss.parse(source);
   css.walkAtRules("import", (rule) => {
     const id = rule.params.match(cssImport)?.[1];
     assert(id, rule.params);
+    if (id.startsWith("https://fonts.googleapis.com/")) {
+      return;
+    }
     if (id.startsWith(".")) {
       stylesheet(entry, join(dirname(path), id));
     } else {

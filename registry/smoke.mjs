@@ -23,6 +23,8 @@ const root = "components/ui/warcraftcn";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const bin = (name) => resolve("node_modules/.bin", name);
+// Exercise the consumer CLI without upgrading the docs site's shadcn dependencies.
+const cli = ["pnpm", "dlx", "shadcn@4.24.1"];
 const run = promisify(execFile);
 const route = /^\/r\/[a-z0-9-]+\.json$/;
 const server = createServer(({ url }, res) => {
@@ -71,7 +73,7 @@ async function initialize() {
     "allowBuilds: {sharp: false, unrs-resolver: false}\n"
   );
   await command(seed, "pnpm", "install");
-  await command(seed, bin("shadcn"), "init", "-d", "-y");
+  await command(seed, ...cli, "init", "-d", "-y");
   const config = json(join(seed, "components.json"));
   config.registries["@warcraftcn"] = `${origin}/r/{name}.json`;
   writeFileSync(join(seed, "components.json"), JSON.stringify(config));
@@ -113,11 +115,11 @@ async function install(names, all = false) {
   });
   await command(app, "pnpm", "install", "--offline", "--frozen-lockfile");
   const urls = names.map((name) => `${origin}/r/${name}.json`);
-  await command(app, bin("shadcn"), "add", ...urls, "-y");
+  await command(app, ...cli, "add", ...urls, "-y");
   if (!all) {
     const installed = join(app, root, `${names[0]}.tsx`);
     const before = sha(readFileSync(installed));
-    await command(app, bin("shadcn"), "add", `@warcraftcn/${names[0]}`, "-y");
+    await command(app, ...cli, "add", `@warcraftcn/${names[0]}`, "-y");
     assert.equal(sha(readFileSync(installed)), before);
     await command(app, "node_modules/.bin/next", "typegen");
     await command(app, "node_modules/.bin/tsc", "--noEmit");
