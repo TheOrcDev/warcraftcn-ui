@@ -5,21 +5,32 @@ import { cn } from "@/lib/utils";
 import "./styles/card.css";
 
 function Card({
+  art,
   children,
   className,
   tile = "stone",
   ...props
-}: React.ComponentProps<"div"> & { tile?: "stone" | "paper" }) {
+}: React.ComponentProps<"div"> & { tile?: "stone" | "paper"; art?: "v2" }) {
   return (
     <div
       className={cn("wc2 wc2-frame wc2-card group/card", className)}
+      data-art={art}
+      data-class={art ? "surface" : undefined}
+      data-material={art ? tile : undefined}
       data-recipe="keep"
       data-rule="surface"
       data-slot="card"
-      data-tile={tile}
+      data-tile={art ? undefined : tile}
       {...props}
     >
       <span aria-hidden="true" className="wc2-face" />
+      {art && (
+        <>
+          <span aria-hidden="true" className="wc2-rails" />
+          <span aria-hidden="true" className="wc2-orn" />
+          <span aria-hidden="true" className="wc2-straps" />
+        </>
+      )}
       {children}
     </div>
   );

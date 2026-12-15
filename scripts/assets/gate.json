@@ -67,7 +67,7 @@
   },
   "litGem": {
     "human": { "hue": [200, 320], "chroma": 15 },
-    "orc": { "hue": [20, 85], "chroma": 15 },
+    "orc": { "hue": [30, 65], "chroma": 15 },
     "night-elf": { "hue": [275, 345], "chroma": 15 },
     "undead": { "hue": [275, 345], "chroma": 15 }
   },

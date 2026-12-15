@@ -165,10 +165,12 @@ def export_part(image, job, dpr):
     w, h = job["size"]
     size = (w*dpr, h*dpr)
     kind = job["kind"]
-    if kind not in {"frame", "divider", "plaque"} or not job.get("inset"):
+    if kind not in {"frame", "divider", "plaque", "glow"} or not job.get("inset"):
         return scaled(image, size, wrap_axes(job))
 
     x, y = job["inset"]
+    if kind == "glow":
+        y = 0  # Keep the registered vertical profile. Only the centre repeats.
     require(0 < 2*x < w and 0 <= 2*y < h and (y > 0) == (kind == "frame"), "bad inset")
     xs = (0, x, w-x, w)
     ys = (0, y, h-y, h) if y else (0, h)
@@ -281,7 +283,7 @@ def master(job, root):
         image = Image.fromarray(np.rint(rgb * (255 / white)).clip(0, 255).astype("uint8")).convert("RGBA")
     if kind in {"fill", "face"}:
         require(image.getchannel("A").getextrema() == (255, 255), "crop to opaque paint")
-    if kind in {"divider", "plaque"} and job.get("inset"):
+    if kind in {"divider", "plaque", "glow"} and job.get("inset"):
         end = round(job["inset"][0] * image.width / w)
         a, b = job.get("cuts", (end, image.width-end))
         cap = round(job["inset"][0] * size[0] / w)

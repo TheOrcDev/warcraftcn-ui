@@ -1,0 +1,57 @@
+.pilot {
+  min-height: 100vh;
+  padding: clamp(32px, 6vh, 80px) max(20px, (100% - 1120px) / 2);
+  font-family: var(--wc2-prose);
+  color: var(--wc2-body);
+  color-scheme: dark;
+  background: #0b1018;
+}
+.title {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+  font: 700 clamp(26px, 4vw, 42px) / 1.2 var(--wc2-display);
+  color: #efd096;
+  text-align: center;
+  & > div {
+    width: min(17vw, 184px);
+  }
+}
+.cards {
+  & > div {
+    padding: 60px clamp(36px, 4vw, 60px) 48px;
+  }
+  & h2 {
+    position: absolute;
+    top: -10px;
+    right: 0;
+    left: 0;
+    width: min(250px, 74%);
+    margin: auto;
+    font: 1.2rem / 40px var(--wc2-command);
+    color: var(--wc2-label);
+    text-align: center;
+  }
+  & [data-slot="card-title"] {
+    padding-left: 48px;
+    font-size: 1.85rem;
+    line-height: 44px;
+    background: var(--wc2-orn-shield) left center / 32px 40px no-repeat;
+  }
+  & [data-material="paper"] [data-slot="card-title"] {
+    background-image: var(--wc2-orn-clasp);
+    background-size: 39px 40px;
+  }
+}
+.roster {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 500;
+  & strong {
+    font: 1.25rem var(--wc2-command);
+    color: var(--wc2-card-heading);
+  }
+}

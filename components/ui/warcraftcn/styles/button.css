@@ -1,4 +1,5 @@
-@import "./recipes.css";
+@import "./planes.css";
+@import "./v2/button.css";
 @import "./art/key.css";
 @import "./art/crest.css";
 @import "./art/enamel.css";
@@ -27,7 +28,7 @@
 
 @layer components {
   /* Keep the resting tint below the recipe's pressed color. */
-  .wc2-button {
+  .wc2-button:where(:not([data-art="v2"])) {
     color: color-mix(in srgb, white 80%, var(--wc2-accent));
   }
   .wc2-frame.wc2-button[data-recipe] {
@@ -61,7 +62,7 @@
         min-block-size: 44px;
       }
     }
-    &:not([data-tile]) {
+    &:not([data-tile], [data-art="v2"]) {
       --wc2-x: 0px;
       --wc2-y: 0px;
       --wc2-slice: 0;
@@ -111,5 +112,44 @@
   :is([data-wc2-theme="dark"], [data-wc2-theme="light"])
     .wc2-button[data-recipe]:focus-visible {
     outline-color: var(--wc2-button-outline);
+  }
+}
+
+@layer components {
+  .wc2-button[data-art="v2"] {
+    --wc2-bleed: var(--wc2-crest-bleed, 8px);
+    min-inline-size: min(100%, 116px);
+    cursor: pointer;
+
+    &[data-recipe="crest"] {
+      min-height: 44px;
+      padding-inline: 22px;
+      @media (forced-colors: none) {
+        &:is(:focus-visible, [data-feedback="focus"]) {
+          outline: none;
+          & > .wc2-orn {
+            outline: 2px solid var(--wc2-focus);
+            outline-offset: 2px;
+          }
+        }
+      }
+    }
+    &[data-feedback="focus"] {
+      outline: 2px solid var(--wc2-focus);
+      outline-offset: 2px;
+    }
+    & > .wc2-mark {
+      inset: 3px;
+      width: auto;
+      height: auto;
+      margin: 0;
+      background:
+        var(--jewel) left top,
+        var(--jewel) right top,
+        var(--jewel) left bottom,
+        var(--jewel) right bottom;
+      background-repeat: no-repeat;
+      background-size: 12px 10px;
+    }
   }
 }

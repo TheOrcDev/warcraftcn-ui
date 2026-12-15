@@ -35,6 +35,7 @@ type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     faction?: Faction;
+    art?: "v2";
     size?: "sm" | "default" | "lg";
     command?: boolean;
   };
@@ -55,7 +56,16 @@ function commandRecipe(unavailable: boolean, armed: boolean) {
   return armed ? "armed" : "normal";
 }
 
+function buttonPaint(art?: "v2", faction?: Faction, command?: boolean) {
+  const race = faction === "default" ? undefined : faction;
+  if (art && !command) {
+    return { "data-art": "v2", "data-class": "control", "data-wc2-race": race };
+  }
+  return { "data-tile": command ? undefined : "enamel", "data-wc2-race": race };
+}
+
 function Button({
+  art,
   className,
   children,
   variant,
@@ -77,9 +87,19 @@ function Button({
     command && [true, "true"].includes(props["aria-pressed"] ?? false);
   const recipe = variant === "frame" ? "crest" : "key";
 
+  const paint = buttonPaint(art, faction, command);
   const content = (
     <>
       <span aria-hidden="true" className="wc2-face" />
+      {paint["data-art"] && (
+        <>
+          <span aria-hidden="true" className="wc2-glow" />
+          <span aria-hidden="true" className="wc2-mark" />
+          {recipe === "crest" && (
+            <span aria-hidden="true" className="wc2-orn" />
+          )}
+        </>
+      )}
       <span className="wc2-label">
         {child ? child.props.children : children}
         {armed && " · Armed"}
@@ -95,12 +115,11 @@ function Button({
       {...props}
       aria-disabled={unavailable || undefined}
       className={cn("wc2 wc2-frame wc2-button", className)}
+      {...paint}
       data-recipe={command ? commandRecipe(unavailable, !!armed) : recipe}
       data-rule="action"
       data-size={size}
       data-slot="button"
-      data-tile={command ? undefined : "enamel"}
-      data-wc2-race={faction === "default" ? undefined : faction}
       onClick={unavailable ? undefined : props.onClick}
       {...(!asChild && { disabled, type: unavailable ? "button" : type })}
     >

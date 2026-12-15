@@ -72,13 +72,12 @@
     & > .wc2-face {
       inset: calc(var(--band) - 1px);
       z-index: -3;
-      border-image:
-        var(--face) var(--wc2-key-face-rest-slice, 25%) fill / 8px stretch;
+      /* Crop the quiet face uniformly. Only the frame repeats horizontally. */
+      background: var(--face) center / cover no-repeat;
       &::after {
         z-index: auto;
         content: "";
-        background:
-          var(--wc2-key-hover-glow, none) center / 100% 100% no-repeat;
+        background: var(--wc2-key-hover-glow, none) center / cover no-repeat;
         mix-blend-mode: plus-lighter;
         opacity: var(--belly);
         transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -88,7 +87,7 @@
       inset: var(--wc2-glow-inset, 0);
       border-image:
         var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) / var(--cap)
-        stretch;
+        32px round stretch;
       mix-blend-mode: plus-lighter;
       opacity: var(--rim);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -143,7 +142,7 @@
         background-position:
           left center,
           right center;
-        background-size: var(--wc2-shoulder-w, 16px) 44px;
+        background-size: auto 44px;
       }
     }
     &[data-recipe="keep"] {
@@ -164,7 +163,6 @@
       }
       & > .wc2-face {
         background: var(--tile) 0 0 / 256px 256px repeat;
-        border-image: none;
         &::before {
           content: "";
           border-image:

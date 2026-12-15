@@ -62,7 +62,7 @@ def seam(strip, *, decoded=False, origin=0):
 def strips(pixels, job, dpr):
     """Pair each strip with its device-pixel origin on the encoded repeat axis."""
     kind = job["kind"]
-    if kind == "frame":
+    if kind == "frame" or (kind == "glow" and job.get("inset")):
         x, y = (v*dpr for v in job["inset"])
         bands = edges(pixels, job["inset"], dpr)
         if job["class"] == "control":
