@@ -2,7 +2,7 @@
 @import "./orc-panel.css";
 @import "./night-elf-panel.css";
 @import "./undead-panel.css";
-@layer components {
+@layer components.wc2-recipes {
   .wc2-frame[data-recipe="panel"] {
     --wc2-face-inset: var(--wc2-panel-inset);
     --wc2-y: 8px;

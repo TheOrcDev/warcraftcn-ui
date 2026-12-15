@@ -32,6 +32,8 @@ Copy each reviewed four-race set to the library asset paths above. Run `scripts/
 
 Accent / enamel pairs are Human gold / cobalt, Orc ember / crimson, Night Elf teal / violet and Undead cold green / brass. The accent is the brighter detail and enamel is the face material.
 
+Load Tailwind v4 first to establish its layer order. Put component styles directly in `@layer components`. The `components.wc2-recipes` sublayer holds shared defaults and generated art, so component styles can override them in either import order. Interaction and accessibility rules stay in `components`. Tailwind utilities can still override normal component declarations.
+
 Import `./styles/recipes.css` and only the IDs used, e.g. `./styles/art/key.css` and `./styles/art/enamel.css`. Each ID imports its four race payloads. Reserve the complete `styles/art.css` index for previews. Put `.wc2` on the outer root and switch `data-wc2-race` on it or any nested provider (human by default, orc, elf/night-elf, undead). Mirror race and `data-wc2-theme` on portal roots.
 
 ```html

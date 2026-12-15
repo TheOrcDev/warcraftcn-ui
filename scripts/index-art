@@ -39,8 +39,8 @@ with Path("scripts/assets/budgets.csv").open() as table:
                 css.append(f'@import "./{asset}";')
                 inset = f'--wc2-{name}-inset:{faces[name][race]}px;' if name in faces else ""
                 outputs[styles / "art" / asset] = (
-                    f'@layer components {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); {inset} }} }}')
-        css.append("@layer components {")
+                    f'@layer components.wc2-recipes {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); {inset} }} }}')
+        css.append("@layer components.wc2-recipes {")
         if y:
             face = f'--wc2-face-inset:var(--wc2-{name}-inset);' if name in faces else ""
             css.append(f'.wc2-frame[data-recipe="{name}"] {{'
