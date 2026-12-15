@@ -34,7 +34,7 @@ One component skin is a stack of separately generated, separately processed part
 
 | Kind | ID pattern | Slicing and repeat | Alpha | Layer | Examples |
 | --- | --- | --- | --- | --- | --- |
-| **Frame run** | `<recipe>-run-{h,v}` | Edge strip, `border-image` edge, `round`. Translation-invariant: texture but no discrete hardware | Straight alpha | Frame (planes 3–5) | Ashlar course, timber beam, stone plus bark root, bone run |
+| **Frame run** | `<recipe>-run-{h,v}` | Edge strip, `border-image` edge, `round` (`round stretch` on Control frames). Translation-invariant: texture but no discrete hardware | Straight alpha | Frame (planes 3–5) | Ashlar course, timber beam, stone plus bark root, bone run |
 | **Rhythm piece** | `<race>-rhythm-<name>` | Sprite repeated along an edge with `background-repeat: space`, so copies are never clipped | Straight alpha | Plane 6 | Orc iron band, Human rivet plate, Undead bone clamp, Night Elf moss tuft |
 | **Corner cap** | `<recipe>-cap-{ul,ur,bl,br}` | No slice. Fixed size, anchored to the band corner, may overhang | Straight alpha | Ornament (plane 6) | Stepped block, iron L-bracket, leaf guard, skull and claws |
 | **Frame joint** | Generated with the runs | 9-slice corners under the caps. Only needs to be continuous | Straight alpha | Frame | Plain mitre of the run |
@@ -133,9 +133,9 @@ Black and white plates skip the matte. Glows go to an opaque RGB master. Shades 
 
 | Kind | Format | Settings |
 | --- | --- | --- |
-| Alpha parts (runs, caps, ornaments, sprites, plaques) | WebP | Lossy RGB q 88 (q 90 caps and ornaments), lossless alpha, `-sharp_yuv`, `-m 6` |
-| Fills | WebP | q 92, 512 × 512 px at 2×, ≤ 48 KiB per tile |
-| Faces | WebP | q 84. AVIF q 60 measured in the pilot and adopted if ≥ 25% smaller at equal rubric score |
+| Alpha parts (runs, caps, ornaments, sprites, plaques) | WebP | Lossy RGB q 88 (q 90 caps, ornaments, rhythm pieces and jewels), lossless alpha, `-sharp_yuv`, `-m 6` |
+| Fills | WebP | q 95 at both densities, 512 × 512 px at 2×, ≤ 48 KiB per tile |
+| Faces | WebP | q 86 at both densities. AVIF q 60 measured in the pilot and adopted if ≥ 25% smaller at equal rubric score |
 | Glows and shades | WebP | q 80, no alpha |
 | Everything | — | Strip metadata. Record the source hash, crop map, key and tolerance, script and encoder versions, output hash, size, DPR and cap |
 
@@ -215,6 +215,9 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
       border: var(--wc2-band) solid transparent;
       border-image: var(--wc2-run) var(--wc2-slice) / var(--wc2-band) round;
     }
+    &[data-class="control"]::before {
+      border-image-repeat: round stretch;
+    }
     /* Planes 1 and 2: fill or face, then the painted inner shade. */
     & > .wc2-face {
       position: absolute; inset: var(--wc2-face-inset); z-index: -3;
@@ -276,7 +279,7 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 
 ### 7.1 Per part (numeric, automated)
 
-**Measures.** *L\** is CIELAB lightness (D65) computed from sRGB, 0–100, used for calmness and spread. *Y* is WCAG relative luminance (linear), used only for contrast ratios. Percentiles are taken over the zone named in the row. Straight alpha is used everywhere. Nothing is measured composited over a background unless the row says so.
+**Measures.** *L\** is CIELAB lightness (D65) computed from sRGB, 0–100, used for calmness and spread. *Y* is WCAG relative luminance (linear), used only for contrast ratios. Percentiles are taken over the zone named in the row. Use straight alpha except for seams, which use premultiplied RGB. Nothing is measured composited over a background unless the row says so.
 
 **Part kinds** (from §3.4): **M** matted parts (P01, P07, P08, P09, P10, P11, P15, P16, P17). **F-dark** dark fill (P13). **F-light** light fill (P14). **Face** interior-cropped faces (P02, P04, P05). **B** black plates (P03, P06). **W** white plate (P12).
 
@@ -290,17 +293,22 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Halo: fringe colour | M | On straight-alpha RGB, compare each rim pixel (alpha 0.1–0.99, plus opaque pixels within 2 px of the silhouette) with the nearest fully opaque pixel 3–5 px inward. Mean ΔE00 ≤ 10, and the mean a\*b\* shift toward the key's a\*b\* direction ≤ 2 | Above |
 | Plate purity | B | Background pixels (more than 10% of the image width from the light) ≤ 2/255 in every channel. The brightest 5% of pixels within ±15° of the target glow hue | Above, or off-hue |
 | Plate purity | W | Outside the rectangle and in its centre ≥ 253/255. Mean chroma C\*ab ≤ 4. No lines or texture | Below, or tinted |
-| Seams | M runs, 3-slice centres (plaque, divider shaft), F | Mean RGB jump at the wrap ≤ 3/255 above the neighbouring mean, and seam gradient ≤ 1.5 × the mean | Above |
+| Pre-encode seams | Repeating frame edges, runs, 3-slice centres and both fill axes | At each density, check the exact pre-encode export first. Excess jump ≤ 3/255 and gradient ≤ 1.5 | Any miss |
+| Decoded seams | Same strips at least 48 device px long along the repeat axis | Excess jump ≤ 3/255 and gradient ≤ `max(1.5, min(block p90, 2.0))` | Any miss |
 | Repetition | F | 3×3 mosaic autocorrelation secondary peak ≤ 0.35, and no feature > 12% local L\* contrast in the text zone (central 70%) | Above |
 | Text zone, dark fill | F-dark | Text zone mean L\* ≤ 32, p5–p95 L\* spread ≤ 12. `#F3F4F6` and `#FFCC00` ≥ 4.5:1 against the Y of the 95th-percentile **lightest** pixel | Above or below |
 | Text zone, light fill | F-light | Text zone mean L\* ≥ 78, p5–p95 L\* spread ≤ 12. Body ink `#281C12` ≥ 4.5:1 and dark gold `#774100` headings (large text, ≥ 24 px) ≥ 3:1 against the Y of the 5th-percentile **darkest** pixel | Above or below |
 | Label zone | Face | Central 60% × 50% of the face. Rest (P02): `#FFCC00` and `#FFFFFF` ≥ 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L\* spread ≤ 20 (sheen allowed), no feature > 12% local contrast. Pressed (P04): `#FFFFFF` ≥ 4.5:1, mean Y 55–65% of P02. Disabled (P05): `#8B929E` ≥ 3:1, mean chroma C\*ab ≤ 8 | Any miss |
 | Hardware | M runs (P10, P11) | No discrete bumps in the alpha profile along the run | Any |
 | Light direction | P01 (whole frame), the UL piece of P08 and P09, P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Judge the UR, BL and BR caps, fills, faces and plates visually | Under |
-| Run light direction | P10 and P11 pairs | Compare the same outer material across the pair. Average L\* over the outer 3 CSS px at each density, for pixels with alpha > 0.5. Top ÷ bottom for horizontal runs and left ÷ right for vertical runs must each be ≥ 1.20 | Under or missing partner |
+| Run light direction | P10 and P11 pairs | Compare the same outer material across the pair. Trim transparent overhang on each side before averaging L\* over the outer 3 CSS px at each density, for pixels with alpha > 0.5. Top ÷ bottom for horizontal runs and left ÷ right for vertical runs must each be ≥ 1.20 | Under or missing partner |
 | Highlights | M, Face | ≤ 2% of pixels with L\* > 92, and no clipped 2×2 white plateaus (existing check) | Over |
 | Alignment | P04, P05 | Key-mask bounding box within 2 source px of P02 on every side | Off |
 | Bytes | Every shipped file | Within the §5.2 caps | Over |
+
+**Seam measurement.** Multiply each sRGB channel by alpha before taking differences. For each adjacent pair of columns along a repeat, average the absolute channel differences over the strip height and RGB channels. Use rows for vertical repeats. Excess jump is the first-to-last difference minus the mean of the two differences immediately beside the join. Gradient is the first-to-last difference divided by the mean of all internal differences (denominator floor 1e-8).
+
+For the decoded check, divide each difference across an internal 16-device-pixel block boundary by the same mean. Take the 90th percentile of those ratios on that strip and axis. The decoded allowance never exceeds 2.0 and cannot relax the pre-encode check. Strips shorter than 48 device px use only the pre-encode check. Control frames repeat horizontally and stretch the short vertical sides, so only the top and bottom have wrap seams. Surface frames repeat on both axes.
 
 ### 7.2 Visual review (reviewer)
 
