@@ -31,6 +31,12 @@ test("button inherits four distinct frames and the elf alias", async ({
 }) => {
   await page.goto("/preview/button");
   const key = page.getByRole("button", { name: "Campaign" }).first();
+  const host = page.locator("main");
+  await key.press("Enter");
+  await host.evaluate((el) => el.setAttribute("data-wc2-theme", "dark"));
+  await expect(key).toHaveCSS("outline-color", "rgb(135, 222, 255)");
+  await host.evaluate((el) => el.setAttribute("data-wc2-theme", "light"));
+  await expect(key).toHaveCSS("outline-color", "rgb(0, 89, 131)");
   const frames = await key.evaluate((el) => {
     const host = el.closest("main");
     return ["human", "orc", "undead", "elf", "night-elf"].map((race) => {

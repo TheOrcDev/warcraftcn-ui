@@ -107,7 +107,13 @@
       }
     }
   }
-  [data-wc2-theme] .wc2-button:not([data-wc2-theme]) {
-    color-scheme: inherit;
+  [data-wc2-theme="dark"] {
+    --wc2-button-outline: var(--wc2-focus, #87deff);
+  }
+  [data-wc2-theme="light"] {
+    --wc2-button-outline: var(--wc2-focus-light, #005983);
+  }
+  [data-wc2-theme] .wc2-button[data-recipe]:focus-visible {
+    outline-color: var(--wc2-button-outline);
   }
 }
