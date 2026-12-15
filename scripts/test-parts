@@ -15,7 +15,8 @@ import numpy as np
 from PIL import Image
 from assets.frames import resize
 from assets.metrics import seam
-from assets.parts import source, master, period, scaled, tile, balance_edges, linear, straight
+from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
+                          straight, export_part)
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -54,6 +55,25 @@ with TemporaryDirectory() as tmp:
     clean = scaled(patch, (12,8))
     assert clean.getpixel((2,4)) == (*clean.getpixel((3,4))[:3], raw[3])
     assert clean.getpixel((2,4))[1] > clean.getpixel((2,4))[2]
+
+    # Periodise only the centre strip. Verify the wrap filter at every scale.
+    gradient = np.tile(np.arange(256, dtype="uint8"), (64, 1))
+    strip = Image.fromarray(gradient).convert("RGB")
+    strip.paste("#daa520", (0,0,32,64))
+    strip.paste("#333333", (224,0,256,64))
+    strip.save(root / "strip.png")
+    shaft = period(strip.convert("RGBA").crop((32,0,224,64)))
+    expected = scaled(shaft, (64,64), "x")
+    for kind in ("plaque", "divider"):
+        job = dict(kind=kind, size=[32,16], inset=[8,0], cuts=[32,224],
+                   crops=dict(part=dict(file="strip.png", box=[0,0,256,64])))
+        assembled = master(job, root)
+        assert assembled.crop((32,0,96,64)) == expected
+        for d in (1,2):
+            out = export_part(assembled, job, d)
+            assert out.crop((8*d,0,24*d,16*d)) == scaled(expected, (16*d,16*d), "x")
+            assert out.getpixel((8*d-1,0)) == (218,165,32,255)
+            assert out.getpixel((24*d,0)) == (51,51,51,255)
 
     bump = Image.new("RGBA", (256,64))
     bump.paste("black",(0,20,256,50))
@@ -97,6 +117,8 @@ with TemporaryDirectory() as tmp:
         job["class"] = "surface"
         if kind == "rhythm":
             job.update(gap=16, crops=dict(part=dict(part,box=[0,0,48,128])))
+        if kind in {"plaque", "divider"}:
+            job.update(inset=[8,0])
         if kind == "frame":
             job.update(inset=[8, 8], crops=dict.fromkeys("TBLR", part))
         if kind == "face":

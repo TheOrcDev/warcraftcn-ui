@@ -119,6 +119,9 @@ through the old tools. Never use its profile assembler for new parts.
 - Use one record per export. Supply CSS width and height in size, horizontal
   and vertical slice widths in inset (zero vertical for plaque and divider).
   Optional cuts are two horizontal offsets within a three-slice crop.
+  Omit them to derive both end widths from the horizontal inset. Leave
+  enough centre stock for seam selection. The processor periodises the
+  centre and filters it separately from both ends at each density.
   Boxes are source left, top, right and bottom. Paths resolve beside the job.
 - For frame replace part with T, B, L and R, optionally UL, UR, BL and BR.
   Give each run extra length for seam selection. For a separate run set

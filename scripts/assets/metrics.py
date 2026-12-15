@@ -67,7 +67,12 @@ def edges(pixels, inset, dpr):
 def light_ratio(bands, fraction):
     levels = []
     for band in bands:
-        rim = band[:max(1, round(len(band)*fraction))]
+        # Corner overhang adds transparent padding on either side of the paint.
+        rows = np.flatnonzero((band[..., 3] > .5).any(axis=1))
+        if not len(rows):
+            return 0
+        painted = band[rows[0]:rows[-1]+1]
+        rim = painted[:max(1, round(len(painted)*fraction))]
         values = rgb2lab(rim[..., :3])[..., 0][rim[..., 3] > .5]
         levels.append(values.mean() if len(values) else 0)
     return sum(levels[:2]) / max(sum(levels[2:]), 1e-8)

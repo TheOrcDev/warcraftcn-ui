@@ -69,9 +69,10 @@ def measure(row, file):
         if args.stage:
             master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
             require(list(master.size) == native, label)
-            from assets.parts import scaled, wrap_axes
-            axis = wrap_axes(dict(kind=kind, vertical=json.loads(row["vertical"])))
-            preencode = scaled(master, img.size, axis)
+            from assets.parts import export_part
+            job = dict(kind=kind, size=size, inset=json.loads(row["inset"]),
+                       vertical=json.loads(row["vertical"]))
+            preencode = export_part(master, job, dpr)
         if kind == "fill":
             require(file["quality"] == 92, f"wrong fill quality {label}")
             recorded = file["retention"]
