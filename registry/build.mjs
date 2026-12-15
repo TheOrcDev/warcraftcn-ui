@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdirSync,
@@ -12,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { basename, dirname, extname, join, relative } from "node:path/posix";
+import { basename, dirname, join } from "node:path/posix";
 import postcss from "postcss";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import ts from "typescript";
@@ -85,34 +84,10 @@ function external(entry, id) {
     entry.dependencies.push(name);
   }
 }
-const mime = {
-  ".cur": "image/x-icon",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".webp": "image/webp",
-};
-
-function asset(entry, path, imports) {
-  assert(path.startsWith("assets/"), path);
-  const bytes = readFileSync(join(root, path));
-  const name = `asset-v1-${createHash("sha256").update(bytes).digest("hex").slice(0, 20)}`;
-  const file = `assets/${name}.css`;
-  const variable = `--wc-${name}`;
-  if (!items.has(name)) {
-    const type = mime[extname(path)];
-    assert(type, path);
-    const data = bytes.toString("base64");
-    stageFile(
-      item(name),
-      file,
-      `:root { ${variable}: url("data:${type};base64,${data}"); }\n`
-    );
-  }
-  depend(entry, name);
-  imports.add(file);
-  return `var(${variable})`;
-}
-
+// Keep existing public URLs. Publish the legacy sheet's relative images
+// alongside them so shadcn never has to write binary content.
+const hostedAsset = /\.\.\/assets\/([a-z0-9/-]+\.(?:webp|png|cur|svg))/g;
+const publicDir = process.env.REGISTRY_OUTPUT ?? "public";
 const cssImport = /^(?:url\()?["']([^"']+)["']/;
 const styles = new Map();
 function stylesheet(parent, path) {
@@ -125,11 +100,11 @@ function stylesheet(parent, path) {
   styles.set(path, name);
   depend(parent, name);
   const entry = item(name);
-  // Adapt the legacy shared sheet until the per-component styles land.
-  const source = read(join(root, path)).replaceAll(
-    "https://warcraftcn.com/warcraftcn/",
-    "../assets/"
-  );
+  const source = read(join(root, path)).replace(hostedAsset, (_, file) => {
+    const target = join("warcraftcn/assets", file);
+    cpSync(join(root, "assets", file), join(publicDir, target));
+    return `https://warcraftcn.com/${target}`;
+  });
   const css = postcss.parse(source);
   css.walkAtRules("import", (rule) => {
     const id = rule.params.match(cssImport)?.[1];
@@ -143,19 +118,6 @@ function stylesheet(parent, path) {
       external(entry, id);
     }
   });
-  const imports = new Set();
-  css.walkDecls((decl) => {
-    decl.value = decl.value.replace(
-      /url\(\s*["']?([^"')]+)["']?\s*\)/g,
-      (url, id) =>
-        id.startsWith("data:")
-          ? url
-          : asset(entry, join(dirname(path), id), imports)
-    );
-  });
-  for (const file of imports) {
-    css.prepend(`@import "${relative(dirname(path), file)}";`);
-  }
   stageFile(entry, path, css.toString());
 }
 
@@ -236,7 +198,7 @@ try {
       )
     );
   }
-  const output = join(process.env.REGISTRY_OUTPUT ?? "public", "r");
+  const output = join(publicDir, "r");
   mkdirSync(output, { recursive: true });
   for (const file of readdirSync(output)) {
     if (

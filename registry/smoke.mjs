@@ -83,25 +83,22 @@ async function initialize() {
     'import "./globals.css"; export default function Layout({children}: LayoutProps<"/">) {return <html lang="en"><body>{children}</body></html>}'
   );
 }
-const payload = /data:image\/([^;]+);base64,([^"]+)/;
+const hostedImage =
+  /https:\/\/warcraftcn\.com\/warcraftcn\/([a-z0-9/-]+\.(?:webp|png|cur|svg))/g;
 const originals = new Set();
 async function verifyImages() {
-  const assets = join(app, root, "assets");
+  const css = readFileSync(join(app, root, "styles/warcraft.css"), "utf8");
+  assert(Buffer.byteLength(css) < 32_768, "Shared CSS exceeds 32 KiB");
+  assert(!css.includes("../assets/"));
   const seen = new Set();
-  if (!existsSync(assets)) {
-    return seen;
-  }
-  for (const file of readdirSync(assets).filter((name) =>
-    name.endsWith(".css")
-  )) {
-    const [, format, data] = readFileSync(join(assets, file), "utf8").match(
-      payload
-    );
-    const bytes = Buffer.from(data, "base64");
+  for (const [, file] of css.matchAll(hostedImage)) {
+    // Check deployment files locally. The new URLs only go live on release.
+    const dir = file.startsWith("assets/") ? temp : "public";
+    const bytes = readFileSync(join(dir, "warcraftcn", file));
     const hash = sha(bytes);
-    assert(originals.has(hash) && !seen.has(hash), file);
+    assert(originals.has(hash), file);
     seen.add(hash);
-    if (format !== "x-icon") {
+    if (!file.endsWith(".cur")) {
       await sharp(bytes).raw().toBuffer();
     }
   }
