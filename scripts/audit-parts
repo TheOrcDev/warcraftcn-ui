@@ -74,7 +74,13 @@ def measure(row, file):
         if args.stage:
             master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
             require(list(master.size) == native, label)
-            require(np.isclose(reference, m.sharpness(resize(master,img.size))), "stale master")
+            if kind in {"run","fill"}:
+                from assets.parts import scaled, wrap_axes
+                axis = wrap_axes(dict(kind=kind, vertical=json.loads(row["vertical"])))
+                preencode = scaled(master, img.size, axis)
+            else:
+                preencode = resize(master, img.size)
+            require(np.isclose(reference, m.sharpness(preencode)), "stale master")
         values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
     if kind in policy["keyed"]:
         values.update(m.halo(pixels, row["key"], **policy["halo"]))

@@ -3,25 +3,20 @@ import numpy as np
 from scipy import ndimage as ndi
 from skimage.color import deltaE_ciede2000, rgb2hsv, rgb2lab
 
-
 def luminance(rgb):
     linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055)**2.4)
     return linear @ [.2126, .7152, .0722]
 
-
 def contrast(a, b):
     return (np.maximum(a, b) + .05) / (np.minimum(a, b) + .05)
-
 
 def zone(rgb, width, height):
     h, w = rgb.shape[:2]
     dx, dy = round((1-width)*w/2), round((1-height)*h/2)
     return rgb[dy:h-dy, dx:w-dx]
 
-
 def color(hexcode):
     return np.array(list(bytes.fromhex(hexcode.lstrip("#"))))/255
-
 
 def text_metrics(rgb, mode, inks):
     patch = zone(rgb, .7, .7) if mode in {"dark","light"} else zone(rgb,.6,.5)
@@ -40,7 +35,6 @@ def text_metrics(rgb, mode, inks):
         values["chroma"] = np.linalg.norm(lab[...,1:],axis=-1).mean()
     return values, y.mean()
 
-
 def repetition(rgb, radius):
     # Circular correlation of one period equals the central tile of a 3×3 mosaic.
     y = rgb2lab(rgb)[...,0]
@@ -51,7 +45,6 @@ def repetition(rgb, radius):
     far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
     return corr[far].max(initial=0) / max(corr.max(), 1e-10)
 
-
 def seam(strip):
     rgb = strip[..., :3]
     diff = abs(np.diff(rgb, axis=1))
@@ -59,19 +52,16 @@ def seam(strip):
     return dict(jump=(jump-diff[:, [0, -1]].mean())*255,
                 gradient=jump / max(diff.mean(), 1e-8))
 
-
 def silhouette(strip):
     alpha = strip[..., 3] >= .5
     start = alpha.argmax(axis=0)
     end = len(alpha)-alpha[::-1].argmax(axis=0)
     return max(np.ptp(start), np.ptp(end)) if alpha.any(axis=0).all() else len(alpha)
 
-
 def edges(pixels, inset, dpr):
     x, y = (v*dpr for v in inset)
     return (pixels[:y, x:-x], pixels[y:-y, :x].swapaxes(0, 1),
             pixels[-y:, x:-x][::-1], pixels[y:-y, -x:].swapaxes(0, 1)[::-1])
-
 
 def light_ratio(bands, fraction):
     levels = []
@@ -80,7 +70,6 @@ def light_ratio(bands, fraction):
         values = rgb2lab(rim[..., :3])[..., 0][rim[..., 3] > .5]
         levels.append(values.mean() if len(values) else 0)
     return sum(levels[:2]) / max(sum(levels[2:]), 1e-8)
-
 
 def halo(pixels, key, width, opacity, saturation, angle):
     rgb, alpha = pixels[..., :3], pixels[..., 3]
@@ -108,7 +97,6 @@ def halo(pixels, key, width, opacity, saturation, angle):
     rise = ndi.distance_transform_edt(alpha < .9)[alpha > .1].max(initial=0)
     return dict(fringe=fringe.sum(), delta=delta.mean(), shift=shift.mean(), rise=rise)
 
-
 def highlights(pixels):
     rgb = pixels[..., :3]
     visible = pixels[..., 3] > .5
@@ -116,14 +104,12 @@ def highlights(pixels):
     return dict(bright=(rgb2lab(rgb)[..., 0][visible] > 92).sum()/max(1, visible.sum()),
                 clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
 
-
 def sharpness(image):
     y = np.asarray(image.convert("L"), dtype=float)
     # WebP may replace RGB in fully transparent pixels. Zero them exactly
     # as the pre-encode Lanczos output does.
     y[np.asarray(image)[...,3] == 0] = 0
     return ndi.laplace(y)[1:-1,1:-1].var()
-
 
 def black_plate(rgb, target):
     value = rgb.max(axis=2)
@@ -136,11 +122,9 @@ def black_plate(rgb, target):
     return dict(black=rgb[background].max(initial=0)*255,
                 hue=abs((hue-expected+180)%360-180).max())
 
-
 def white_plate(rgb):
     return dict(white=255*min(rgb[[0,-1]].min(),rgb[:,[0,-1]].min(),zone(rgb,.2,.2).min()),
                 tint=np.linalg.norm(rgb2lab(rgb)[...,1:],axis=-1).mean())
-
 
 def bevels(pixels):
     alpha = pixels[...,3] > .5
