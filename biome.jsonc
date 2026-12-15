@@ -4,10 +4,24 @@
   "files": {
     "includes": [
       "!public",
-      "!components/ui",
+      "!components/ui/*.tsx",
       "!hooks/use-mobile.ts",
       "!lib/utils.ts",
       "!.source"
     ]
-  }
+  },
+  "overrides": [
+    {
+      // Preserve legacy PascalCase filename referenced by content/docs/components/toast.mdx
+      // until Phase 2 replaces it with components/ui/warcraftcn/example/toast/.
+      "includes": ["components/ui/warcraftcn/example/ToastExample.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    }
+  ]
 }

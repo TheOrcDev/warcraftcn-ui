@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -23,26 +23,23 @@ function RadioGroup({
 }: RadioGroupProps) {
   return (
     <RadioGroupPrimitive.Root
-      data-slot="radio-group"
       className={cn(
         "fantasy flex gap-3",
         orientation === "horizontal" ? "flex-row flex-wrap" : "flex-col",
         className
       )}
+      data-slot="radio-group"
       orientation={orientation}
       {...props}
     />
   );
 }
 
-function RadioGroupItem({
-  className,
-  ...props
-}: RadioGroupItemProps) {
+function RadioGroupItem({ className, ...props }: RadioGroupItemProps) {
   return (
     <RadioGroupPrimitive.Item
-      data-slot="radio-group-item"
       className={cn("wc-radio-socket", className)}
+      data-slot="radio-group-item"
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="wc-radio-gem" />
@@ -50,5 +47,5 @@ function RadioGroupItem({
   );
 }
 
+export type { RadioGroupItemProps, RadioGroupProps };
 export { RadioGroup, RadioGroupItem };
-export type { RadioGroupProps, RadioGroupItemProps };

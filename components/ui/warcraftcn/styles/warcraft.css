@@ -139,8 +139,8 @@
 .wc-skeleton-shimmer {
   position: absolute;
   inset: 0;
-  animation: wc-shimmer 2.5s ease-in-out infinite;
   pointer-events: none;
+  animation: wc-shimmer 2.5s ease-in-out infinite;
 }
 
 /* Default shimmer - gold */
@@ -231,8 +231,8 @@
 .wc-skeleton-icons {
   position: absolute;
   inset: 0;
-  animation: wc-icon-pulse 3s ease-in-out infinite;
   pointer-events: none;
+  animation: wc-icon-pulse 3s ease-in-out infinite;
 }
 
 /* Default icons - ancient runes */
@@ -358,9 +358,9 @@
 }
 
 .wc-spinner {
-  background: transparent;
-  color: rgb(52 178 108 / 0.95);
   overflow: visible;
+  color: rgb(52 178 108 / 0.95);
+  background: transparent;
 }
 
 .dark .wc-spinner {
@@ -545,17 +545,17 @@
 .wc-checkbox {
   all: unset;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 48px;
   height: 48px;
+  cursor: pointer;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
   border: 2px solid transparent;
   border-radius: 4px;
-  cursor: pointer;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  flex-shrink: 0;
   transition: border-color 0.15s ease;
 }
 
@@ -566,8 +566,8 @@
 }
 
 .wc-checkbox[data-disabled] {
-  opacity: 0.5;
   cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .wc-checkbox-default {
@@ -618,13 +618,12 @@
   all: unset;
   position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
   cursor: pointer;
-  flex-shrink: 0;
 
   /* Dark stone socket */
   background: radial-gradient(
@@ -633,6 +632,7 @@
     hsl(35 6% 10%) 70%,
     hsl(35 4% 6%) 100%
   );
+  border-radius: 50%;
 
   /* Metallic border ring */
   box-shadow:
@@ -659,8 +659,8 @@
 /* Disabled */
 .wc-radio-socket[data-disabled],
 .wc-radio-socket:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
+  opacity: 0.4;
 }
 
 /* Gem indicator (selected state) */
@@ -669,7 +669,6 @@
   display: block;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
 
   /* Gold/amber gem gradient */
   background: radial-gradient(
@@ -679,6 +678,7 @@
     hsl(38 90% 45%) 75%,
     hsl(30 80% 35%) 100%
   );
+  border-radius: 50%;
 
   /* Glow effect */
   box-shadow:
@@ -691,7 +691,8 @@
 
 /* Subtle pulse for living gem feel */
 @keyframes wc-gem-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow:
       0 0 4px hsl(45 100% 55% / 0.8),
       0 0 10px hsl(45 100% 50% / 0.4),
@@ -775,11 +776,11 @@
 
 /* TAB BUTTON */
 .wc-tabs-default .wc-tab-trigger {
-  background-image: url("../assets/tabs/tab-list.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  text-overflow: ellipsis;
   height: 50px;
+  text-overflow: ellipsis;
+  background-image: url("../assets/tabs/tab-list.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 .wc-tab-trigger:focus-visible {
@@ -799,20 +800,20 @@
 
 /* CONTENT PANEL */
 .wc-tabs-default .wc-tab-content {
-  background-image: url("../assets/tabs/tab-content.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   height: 300px;
+  background-image: url("../assets/tabs/tab-content.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* Human Tab Faction */
 
 /* TAB BUTTON */
 .wc-tabs-human .wc-tab-trigger {
-  background-image: url("../assets/tabs/tab-list-human.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   text-overflow: ellipsis;
+  background-image: url("../assets/tabs/tab-list-human.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* ACTIVE TAB */
@@ -822,20 +823,20 @@
 
 /* CONTENT PANEL */
 .wc-tabs-human .wc-tab-content {
-  background-image: url("../assets/tabs/tab-content-human.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   height: 300px;
+  background-image: url("../assets/tabs/tab-content-human.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* Orc Tab Faction */
 
 /* TAB BUTTON */
 .wc-tabs-orc .wc-tab-trigger {
-  background-image: url("../assets/tabs/tab-list-orc.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   text-overflow: ellipsis;
+  background-image: url("../assets/tabs/tab-list-orc.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* ACTIVE TAB */
@@ -845,21 +846,21 @@
 
 /* CONTENT PANEL */
 .wc-tabs-orc .wc-tab-content {
-  background-image: url("../assets/tabs/tab-content-orc.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   height: 300px;
+  background-image: url("../assets/tabs/tab-content-orc.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* Elf Tab Faction */
 
 /* TAB BUTTON */
 .wc-tabs-elf .wc-tab-trigger {
-  background-image: url("../assets/tabs/tab-list-elf.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   text-overflow: ellipsis;
   color: var(--color-black);
+  background-image: url("../assets/tabs/tab-list-elf.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* ACTIVE TAB */
@@ -869,21 +870,21 @@
 
 /* CONTENT PANEL */
 .wc-tabs-elf .wc-tab-content {
-  background-image: url("../assets/tabs/tab-content-elf.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   height: 300px;
+  background-image: url("../assets/tabs/tab-content-elf.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* Undead Tab Faction */
 
 /* TAB BUTTON */
 .wc-tabs-undead .wc-tab-trigger {
-  background-image: url("../assets/tabs/tab-list-undead.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   text-overflow: ellipsis;
   color: var(--color-black);
+  background-image: url("../assets/tabs/tab-list-undead.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* ACTIVE TAB */
@@ -893,10 +894,10 @@
 
 /* CONTENT PANEL */
 .wc-tabs-undead .wc-tab-content {
-  background-image: url("../assets/tabs/tab-content-undead.webp");
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
   height: 300px;
+  background-image: url("../assets/tabs/tab-content-undead.webp");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 .no-scrollbar {
@@ -915,68 +916,68 @@
 .tab-label-base {
   position: relative;
   z-index: 2;
-  white-space: nowrap;
+  display: inline-block;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: inline-block;
+  white-space: nowrap;
 }
 
 .tab-label-vertical {
   justify-content: flex-start;
-  text-align: left;
   width: 100%;
+  text-align: left;
 }
 
- .scroll-handle-default {
-   background-image: url('../assets/toast/scroll-handle.png');
-   background-size: 100% 100%;
- }
+.scroll-handle-default {
+  background-image: url("../assets/toast/scroll-handle.png");
+  background-size: 100% 100%;
+}
 
- .scroll-handle-human {
-   background-image: url('../assets/toast/scroll-handle-human.png');
-   background-size: 100% 100%;
- }
+.scroll-handle-human {
+  background-image: url("../assets/toast/scroll-handle-human.png");
+  background-size: 100% 100%;
+}
 
- .scroll-handle-undead {
-   background-image: url('../assets/toast/scroll-handle-undead.png');
-   background-size: 100% 100%;
- }
+.scroll-handle-undead {
+  background-image: url("../assets/toast/scroll-handle-undead.png");
+  background-size: 100% 100%;
+}
 
- .scroll-handle-orc {
-   background-image: url('../assets/toast/scroll-handle-orc.png');
-   background-size: 100% 100%;
- }
+.scroll-handle-orc {
+  background-image: url("../assets/toast/scroll-handle-orc.png");
+  background-size: 100% 100%;
+}
 
- .scroll-handle-elf {
-   background-image: url('../assets/toast/scroll-handle-elf.png');
-   background-size: 100% 100%;
- }
+.scroll-handle-elf {
+  background-image: url("../assets/toast/scroll-handle-elf.png");
+  background-size: 100% 100%;
+}
 
- .scroll-handle-flip {
-   transform: scaleX(-1);
- }
+.scroll-handle-flip {
+  transform: scaleX(-1);
+}
 
- .scroll-center-default {
-   background-image: url('../assets/toast/scroll-content.webp');
-   background-size: 100% 100%;
- }
+.scroll-center-default {
+  background-image: url("../assets/toast/scroll-content.webp");
+  background-size: 100% 100%;
+}
 
- .scroll-center-human {
-   background-image: url('../assets/toast/scroll-content-human.webp');
-   background-size: 100% 100%;
- }
+.scroll-center-human {
+  background-image: url("../assets/toast/scroll-content-human.webp");
+  background-size: 100% 100%;
+}
 
- .scroll-center-undead {
-   background-image: url('../assets/toast/scroll-content-undead.webp');
-   background-size: 100% 100%;
- }
+.scroll-center-undead {
+  background-image: url("../assets/toast/scroll-content-undead.webp");
+  background-size: 100% 100%;
+}
 
- .scroll-center-orc {
-   background-image: url('../assets/toast/scroll-content-orc.webp');
-   background-size: 100% 100%;
- }
+.scroll-center-orc {
+  background-image: url("../assets/toast/scroll-content-orc.webp");
+  background-size: 100% 100%;
+}
 
- .scroll-center-elf {
-   background-image: url('../assets/toast/scroll-content-elf.webp');
-   background-size: 100% 100%;
- }
+.scroll-center-elf {
+  background-image: url("../assets/toast/scroll-content-elf.webp");
+  background-size: 100% 100%;
+}

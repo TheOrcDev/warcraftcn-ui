@@ -1,5 +1,5 @@
-import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 import "@/components/ui/warcraftcn/styles/warcraft.css";
@@ -14,9 +14,9 @@ const avatarVariants = cva("fantasy relative", {
       undead: "wc-avatar-undead",
     },
     size: {
-      sm: "w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-32 lg:h-32 xl:w-36 xl:h-36",
-      md: "w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 xl:w-56 xl:h-56",
-      lg: "w-40 h-40 sm:w-56 sm:h-56 md:w-72 md:h-72 lg:w-96 lg:h-96 xl:w-[30rem] xl:h-[30rem]",
+      sm: "h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24 lg:h-32 lg:w-32 xl:h-36 xl:w-36",
+      md: "h-24 w-24 sm:h-32 sm:w-32 md:h-40 md:w-40 lg:h-48 lg:w-48 xl:h-56 xl:w-56",
+      lg: "h-40 w-40 sm:h-56 sm:w-56 md:h-72 md:w-72 lg:h-96 lg:w-96 xl:h-[30rem] xl:w-[30rem]",
     },
   },
   defaultVariants: {
@@ -28,11 +28,11 @@ const avatarVariants = cva("fantasy relative", {
 export interface AvatarProps
   extends Omit<React.ComponentProps<"div">, "children">,
     VariantProps<typeof avatarVariants> {
-  src?: string; // Avatar image URL
   alt?: string; // Alt text
-  fallback?: React.ReactNode; // Fallback if no image
   faction?: "default" | "orc" | "elf" | "human" | "undead";
+  fallback?: React.ReactNode; // Fallback if no image
   size?: "sm" | "md" | "lg";
+  src?: string; // Avatar image URL
 }
 
 export const Avatar: React.FC<AvatarProps> = ({
@@ -46,24 +46,33 @@ export const Avatar: React.FC<AvatarProps> = ({
 }) => {
   const frameClasses = avatarVariants({ faction, size });
 
+  let avatarContent: React.ReactNode = null;
+  if (src) {
+    avatarContent = (
+      // biome-ignore lint/performance/noImgElement: distributed UI component accepts arbitrary image URLs without Next.js image config
+      // biome-ignore lint/correctness/useImageSize: fills parent aspect-square container via h-full w-full
+      <img
+        alt={alt}
+        className="mt-0 mb-0 h-full w-full object-cover"
+        draggable={false}
+        src={src}
+      />
+    );
+  } else if (fallback) {
+    avatarContent = (
+      <div className="flex h-full w-full select-none items-center justify-center text-2xl">
+        {fallback}
+      </div>
+    );
+  }
+
   return (
     <div className={cn(frameClasses, className)} {...props}>
       <div className="absolute inset-[20%] overflow-hidden">
-        {src ? (
-          <img
-            src={src}
-            alt={alt}
-            className="w-full h-full object-cover mt-0 mb-0"
-            draggable={false}
-          />
-        ) : fallback ? (
-          <div className="flex items-center justify-center w-full h-full text-2xl select-none">
-            {fallback}
-          </div>
-        ) : null}
+        {avatarContent}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 scale-[1.05] wc-avatar-frame" />
+      <div className="wc-avatar-frame pointer-events-none absolute inset-0 scale-[1.05]" />
     </div>
   );
 };
