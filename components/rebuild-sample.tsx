@@ -1,3 +1,5 @@
+import { samples } from "@/.source/rebuild";
+
 const pilots: Record<string, [string, string]> = {
   button: ["key", "enamel"],
   textarea: ["well", "grain"],
@@ -13,6 +15,16 @@ export function Sample({
   slug: string;
   decorative?: boolean;
 }) {
+  const Fixture = samples[slug]?.default;
+  if (Fixture) {
+    return decorative ? (
+      <div inert>
+        <Fixture />
+      </div>
+    ) : (
+      <Fixture />
+    );
+  }
   const [recipe, tile] = pilots[slug] ?? [];
   return (
     <span
