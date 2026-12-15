@@ -6,7 +6,7 @@
     {
       "name": "accordion",
       "type": "registry:ui",
-      "dependencies": ["radix-ui", "class-variance-authority"],
+      "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/style-warcraft.json"
       ],
@@ -91,7 +91,7 @@
     {
       "name": "checkbox",
       "type": "registry:ui",
-      "dependencies": ["radix-ui", "class-variance-authority"],
+      "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/style-warcraft.json"
       ],
@@ -125,7 +125,7 @@
     {
       "name": "dropdown-menu",
       "type": "registry:ui",
-      "dependencies": ["radix-ui", "lucide-react"],
+      "dependencies": ["lucide-react", "radix-ui"],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/style-warcraft.json"
       ],
@@ -285,10 +285,10 @@
       "name": "toast",
       "type": "registry:ui",
       "dependencies": [
-        "sonner",
-        "motion",
         "class-variance-authority",
-        "lucide-react"
+        "lucide-react",
+        "motion",
+        "sonner"
       ],
       "registryDependencies": [
         "https://www.warcraftcn.com/r/style-warcraft.json"

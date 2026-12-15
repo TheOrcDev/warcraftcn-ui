@@ -203,6 +203,8 @@ try {
     component(name);
   }
   for (const entry of items.values()) {
+    entry.dependencies.sort();
+    entry.registryDependencies.sort();
     visit(entry);
   }
   const registry = {
