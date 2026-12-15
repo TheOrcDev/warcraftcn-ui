@@ -233,4 +233,6 @@ for path in sorted(files):
                     require(side[edge, edge:-edge].min() >= 245, "gap between rim and face")
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
+if Path("scripts/assets/parts-v2.csv").is_file():
+    run(["scripts/audit-parts"], check=True)
 print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")

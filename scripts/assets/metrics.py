@@ -1,0 +1,146 @@
+"""Measurements on decoded straight-alpha sRGB, with RGB and alpha in [0,1]."""
+import numpy as np
+from scipy import ndimage as ndi
+from skimage.color import deltaE_ciede2000, rgb2hsv, rgb2lab
+
+def luminance(rgb):
+    linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055)**2.4)
+    return linear @ [.2126, .7152, .0722]
+
+def contrast(a, b):
+    return (np.maximum(a, b) + .05) / (np.minimum(a, b) + .05)
+
+def zone(rgb, width, height):
+    h, w = rgb.shape[:2]
+    dx, dy = round((1-width)*w/2), round((1-height)*h/2)
+    return rgb[dy:h-dy, dx:w-dx]
+
+def color(hexcode):
+    return np.array(list(bytes.fromhex(hexcode.lstrip("#"))))/255
+
+def text_metrics(rgb, mode, inks):
+    patch = zone(rgb, .7, .7) if mode in {"dark","light"} else zone(rgb,.6,.5)
+    lab = rgb2lab(patch)
+    level = lab[...,0]
+    y = luminance(patch)
+    bg = np.percentile(y, 5 if mode == "light" else 95)
+    values = {key:contrast(bg,luminance(color(ink))) for key,ink in inks.items()}
+    if mode in {"dark","light","rest"}:
+        low, high = np.percentile(level, [5,95])
+        values["labelSpread" if mode == "rest" else "spread"] = high-low
+        values["feature"] = abs(level-ndi.gaussian_filter(level,3)).max()
+    if mode in {"dark","light"}:
+        values[mode] = level.mean()
+    if mode == "disabled":
+        values["chroma"] = np.linalg.norm(lab[...,1:],axis=-1).mean()
+    return values, y.mean()
+
+def repetition(rgb, radius):
+    # Circular correlation of one period equals the central tile of a 3×3 mosaic.
+    y = rgb2lab(rgb)[...,0]
+    power = abs(np.fft.fft2(y-y.mean()))**2
+    corr = np.fft.fftshift(np.fft.ifft2(power).real)
+    h, w = y.shape
+    yy, xx = np.ogrid[:h, :w]
+    far = (yy-h//2)**2 + (xx-w//2)**2 > radius**2
+    return corr[far].max(initial=0) / max(corr.max(), 1e-10)
+
+def seam(strip):
+    rgb = strip[..., :3]
+    diff = abs(np.diff(rgb, axis=1))
+    jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
+    return dict(jump=(jump-diff[:, [0, -1]].mean())*255,
+                gradient=jump / max(diff.mean(), 1e-8))
+
+def silhouette(strip):
+    alpha = strip[..., 3] >= .5
+    start = alpha.argmax(axis=0)
+    end = len(alpha)-alpha[::-1].argmax(axis=0)
+    return max(np.ptp(start), np.ptp(end)) if alpha.any(axis=0).all() else len(alpha)
+
+def edges(pixels, inset, dpr):
+    x, y = (v*dpr for v in inset)
+    return (pixels[:y, x:-x], pixels[y:-y, :x].swapaxes(0, 1),
+            pixels[-y:, x:-x][::-1], pixels[y:-y, -x:].swapaxes(0, 1)[::-1])
+
+def light_ratio(bands, fraction):
+    levels = []
+    for band in bands:
+        rim = band[:max(1, round(len(band)*fraction))]
+        values = rgb2lab(rim[..., :3])[..., 0][rim[..., 3] > .5]
+        levels.append(values.mean() if len(values) else 0)
+    return sum(levels[:2]) / max(sum(levels[2:]), 1e-8)
+
+def halo(pixels, key, width, opacity, saturation, angle, dpr):
+    rgb, alpha = pixels[..., :3], pixels[..., 3]
+    if not (alpha < opacity).any():
+        return dict(fringe=0, delta=0, rise=0)
+    distance = ndi.distance_transform_edt(alpha >= opacity)
+    rim = (distance > 0) & (distance <= width)
+    if not rim.any():
+        return dict(fringe=0, delta=100, rise=max(alpha.shape))
+    h, s, _ = rgb2hsv(rgb[rim]).T
+    hue = rgb2hsv(color(key))[0]*360
+    fringe = (abs((h*360-hue+180) % 360 - 180) <= angle) & (s > saturation)
+    # Match the translucent edge to the closest solid paint, including
+    # one-pixel cores. Going deeper can cross the outline into another material.
+    depth, idx = ndi.distance_transform_edt(alpha < 1, return_indices=True)
+    boundary = (alpha >= opacity) & (alpha < .99)
+    rise = ndi.distance_transform_edt(alpha < .9)[alpha > .1].max(initial=0)
+    if not boundary.any():
+        return dict(fringe=fringe.sum(), delta=0, shift=0, rise=rise)
+    boundary &= depth <= 2*dpr
+    if not boundary.any() or not (alpha == 1).any():
+        return dict(fringe=fringe.sum(), delta=100, rise=rise)
+    lab = rgb2lab(rgb)
+    outer, core = lab[boundary], lab[tuple(idx[:, boundary])]
+    delta = deltaE_ciede2000(outer, core)
+    direction = rgb2lab(color(key))[1:]
+    direction /= np.linalg.norm(direction)
+    # A gold outline fading to neutral has no positive magenta component.
+    shift = np.maximum(outer[:,1:] @ direction, 0) - np.maximum(core[:,1:] @ direction, 0)
+    return dict(fringe=fringe.sum(), delta=delta.mean(), shift=shift.mean(), rise=rise)
+
+def highlights(pixels):
+    rgb = pixels[..., :3]
+    visible = pixels[..., 3] > .5
+    white = visible & (rgb == 1).all(axis=2)
+    return dict(bright=(rgb2lab(rgb)[..., 0][visible] > 92).sum()/max(1, visible.sum()),
+                clipped=ndi.minimum_filter(white, size=2, mode="constant").any())
+
+def sharpness(image):
+    y = np.asarray(image.convert("L"), dtype=float)
+    # WebP may replace RGB in fully transparent pixels. Zero them exactly
+    # as the pre-encode Lanczos output does.
+    y[np.asarray(image)[...,3] == 0] = 0
+    return ndi.laplace(y)[1:-1,1:-1].var()
+
+def black_plate(rgb, targets):
+    hue, sat, value = rgb2hsv(rgb).transpose(2,0,1)
+    background = ndi.distance_transform_edt(value < .05) > .1*rgb.shape[1]
+    paint = (value >= .05) & ~((value > .9) & (sat < .15))
+    if not background.any() or not paint.any():
+        return dict(black=255, hue=180)
+    hot = paint & (value >= np.percentile(value[paint], 95))
+    # Distance to the shorter hue arc between the two painted endpoints.
+    start, end = rgb2hsv(np.array([color(targets[0]), color(targets[-1])]))[:,0]*360
+    span = (end-start+180)%360-180
+    offset = abs((hue[hot]*360-start-span/2+180)%360-180)
+    return dict(black=rgb[background].max(initial=0)*255,
+                hue=max(0, np.percentile(offset, 95)-abs(span)/2))
+
+def white_plate(rgb):
+    return dict(white=255*min(rgb[[0,-1]].min(),rgb[:,[0,-1]].min(),zone(rgb,.2,.2).min()),
+                tint=np.linalg.norm(rgb2lab(rgb)[...,1:],axis=-1).mean())
+
+def run_lighting(strip, name, dpr):
+    return {} if name.endswith(("-bottom", "-right")) else dict(lighting=bevels(strip, dpr))
+
+def bevels(pixels, dpr):
+    alpha = pixels[...,3] > .5
+    inset = ndi.distance_transform_edt(np.pad(alpha, 1))[1:-1,1:-1]
+    dy,dx = np.gradient(inset)
+    level = rgb2lab(pixels[...,:3])[...,0]
+    rim = alpha & (inset <= 3*dpr)
+    lit, dark = level[rim & (dx+dy > 0)], level[rim & (dx+dy < 0)]
+    return lit.mean()/max(dark.mean(),1e-8) if lit.size and dark.size else 0
