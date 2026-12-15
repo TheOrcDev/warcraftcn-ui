@@ -69,6 +69,7 @@ args = parser.parse_args()
 require(not args.work.resolve().is_relative_to(Path.cwd()), "keep private files outside repo")
 roles = {
     "key": ("Action", ["button", "toggle", "select"]),
+    "crest": ("Action", ["button"]),
     "well": ("Field", ["textarea", "input", "skeleton", "native-select"]),
     "panel": ("Surface", ["tabs", "accordion", "dropdown-menu", "toggle-group", "button-group",
                          "alert", "popover", "collapsible", "select", "table", "sheet"]),
