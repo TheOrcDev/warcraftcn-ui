@@ -43,10 +43,11 @@ with Path("scripts/assets/budgets.csv").open() as table:
                        f'--wc2-y:{y//4}px; --wc2-x:{x//4}px; --wc2-slice:{y} {x};'
                        f'--wc2-image:var(--wc2-art-{name},none);'
                        f'--wc2-pending:{"none" if all(present) else "initial"}; }}')
-            # Keep shoulders occupy 12px, but the painted rails cross at 6px.
-            # Tuck the opaque tile under the rails without moving the content.
-            if name == "keep" and all(present):
-                css.append('.wc2-frame[data-recipe="keep"] > .wc2-face { inset:6px; }')
+            # Tuck the tile under the painted rail without moving the shoulders
+            # or content. Measurements are in CSS px, independent of slice size.
+            face = {"keep": 6, "crest": 4}.get(name)
+            if face and all(present):
+                css.append(f'.wc2-frame[data-recipe="{name}"] > .wc2-face {{ inset:{face}px; }}')
         else:
             width, height = int(row["width"])//4, int(row["height"])//4
             css.append(f'.wc2-frame[data-tile="{name}"] > .wc2-face {{'
