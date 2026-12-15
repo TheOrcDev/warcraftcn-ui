@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ghostex-page" content="v2">
+<meta name="generator" content="ghostex visual build">
+<title>Warcraftcn rebuild plan</title>
+<style>
+  /* Built by `ghostex visual build`: an option's numbers sit at the bottom of its card. */
+  .gx-options > section { display: flex; flex-direction: column; gap: 10px; }
+  .gx-options > section > .gx-stats { margin-top: auto; }
+  .gx-options > section > ul:not(.gx-pc) { margin: 0; padding-left: 18px; font-size: 13.5px; }
+
+:root{color-scheme:light dark;--paper:#f8f6f0;--pane:#fffefa;--ink:#29251d;--gold:#805017;--rule:#d8d1c2;--link:#196263;--wash:#eee9de}
+@media(prefers-color-scheme:dark){:root{--paper:#15191b;--pane:#1d2325;--ink:#ece8dd;--gold:#efc380;--rule:#414a4b;--link:#85d4cc;--wash:#293031}}
+@supports (color: color-mix(in srgb, red, blue)){gx-page{--gx-plan-background:var(--gx-surface,var(--paper))}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.63 system-ui,sans-serif}
+gx-page{display:block;background:var(--gx-plan-background,var(--paper));color:var(--gx-text,var(--ink));padding-inline:3%;width:min(1080px,94%);margin:0 auto;padding:32px 3% 80px;overflow-wrap:anywhere}
+header{border-top:5px solid var(--gx-warn,var(--gold));background:var(--gx-raised,var(--pane));padding:clamp(18px,4vw,46px)}
+.gx-eyebrow,th{font:700 .78rem/1.45 system-ui;text-transform:uppercase;letter-spacing:.07em;color:color-mix(in srgb,var(--gx-warn,var(--gold)) 35%,var(--gx-fg,var(--ink)))}
+h1,h2{font-family:Georgia,serif;line-height:1.13;text-wrap:balance}
+h1{font-size:clamp(2rem,5vw,4rem);margin:.35em 0}
+h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 .7em}
+h3{margin:1.8rem 0 .5rem;line-height:1.4;color:color-mix(in srgb,var(--gx-warn,var(--gold)) 35%,var(--gx-fg,var(--ink)))}
+p,li{max-width:85ch}li+li{margin-top:.65em}
+.gx-lede{font-size:1.15rem;max-width:70ch}
+.gx-chips,nav,.filters{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
+.gx-chip,nav a{border:1px solid var(--gx-line-strong,var(--rule));padding:.3rem .7rem;border-radius:4px;font-size:.88rem;font-weight:600}
+nav{margin:1.2rem 0 2rem}nav a{text-transform:capitalize;text-decoration:none}
+a{color:var(--gx-accent,var(--link));text-underline-offset:3px}a:hover{text-decoration:underline}
+section{margin-top:3rem;padding-top:2rem;border-top:1px solid var(--gx-line-strong,var(--rule))}
+article{border-left:2px solid var(--gx-line-strong,var(--rule));margin-left:.5rem;padding:0 0 1.15rem 1.55rem;position:relative}
+article.design{background:var(--gx-surface,var(--wash));padding-block:1rem;padding-right:1rem;margin-bottom:1rem}article.design:before{top:1.55rem}#components td:nth-child(5){min-width:250px}article h3{margin:0}article p{margin:.5rem 0}
+article:before{content:"";position:absolute;left:-8px;top:6px;width:14px;height:14px;background:var(--gx-warn,var(--gold));transform:rotate(45deg)}
+.scroll{overflow:auto;border:1px solid var(--gx-line-strong,var(--rule));margin:1.2rem 0;max-height:76vh}
+table{width:100%;min-width:730px;border-collapse:separate;border-spacing:0;font-size:.92rem;text-align:left;background:var(--gx-raised,var(--pane));line-height:1.45}
+th,td{padding:12px;border-bottom:1px solid var(--gx-line-strong,var(--rule));vertical-align:top}
+th{position:sticky;top:0;background:var(--gx-raised,var(--wash));z-index:1}
+td:first-child{font-weight:650;color:color-mix(in srgb,var(--gx-warn,var(--gold)) 35%,var(--gx-fg,var(--ink)));min-width:110px}
+tr:hover td{background:var(--gx-raised,var(--wash))}
+code,pre{background:var(--gx-raised,var(--wash));font-size:.92em;padding:.1em .3em;border-radius:3px}
+pre{overflow:auto;padding:1rem}
+blockquote,#decision{border-left:4px solid var(--gx-warn,var(--gold));margin-inline:0;padding:1rem 1.5rem;background:var(--gx-raised,var(--pane))}
+blockquote p{margin:0}
+input,select{background:var(--gx-raised,var(--pane));color:var(--gx-text,var(--ink));border:1px solid var(--gx-line-strong,var(--rule));padding:.6rem;font:inherit;max-width:100%}
+output{color:var(--gx-accent,var(--link));font-weight:bold}
+:focus-visible{outline:3px solid var(--gx-accent,var(--link));outline-offset:2px}
+@media(max-width:600px){body{font-size:15px}ul,ol{padding-left:1.3rem}td,th{padding:9px}nav a{font-size:.8rem}section{margin-top:2rem}}
+@media print{.filters,nav{display:none}.scroll{overflow:visible;max-height:none}table{min-width:0;font-size:9pt}tr,article{break-inside:avoid}th{position:static}}
+</style>
+</head>
+<body>
+<gx-page>
+  <header>
+    <span class="gx-eyebrow">Warcraftcn UI · Approved plan</span>
+    <h1>Warcraftcn rebuild plan</h1>
+    <p class="gx-lede">One release for all 36 components. Prove the install flow on Vercel previews, approve four distinct race kits, then build each skin from original Nano Banana 3 paintings.</p>
+    <div class="gx-chips"><span class="gx-chip">6 phases</span><span class="gx-chip">36 components × 4</span><span class="gx-chip">148 image files</span></div>
+  </header>
+
+  <nav aria-label="Plan sections"><a href="#timeline">timeline</a><a href="#findings">findings</a><a href="#components">components</a><a href="#materials">materials</a><a href="#motion">motion</a><a href="#registry">registry</a><a href="#docs">docs</a><a href="#review">review</a><a href="#workers">workers</a><a href="#risks">risks</a><a href="#decision">decision</a></nav><p><strong>Approved plan · 15 December 2026 · <a href="https://github.com/TheOrcDev/warcraftcn-ui/tree/67dfa8e">baseline 67dfa8e</a></strong>
+This revision incorporates <code>docs/rebuild-plan-review.md</code> and <code>docs/research/wc3-ui-research.md</code>. OrcDev approved Phase 0 implementation on the integration branch. No new art or component redesign belongs in Phase 0. The separate install-only hotfix to main remains undecided. No merge or release is authorized.</p>
+<section id="timeline"><h2>Timeline</h2><p>Six implementation phases with a mandatory design review between 0 and 1. Estimates include component tests, examples and MDX. Four Astra lanes share the work. Art production and owner approvals have their own schedule below.</p>
+<article class="phase"><h3>0 · Make installs measurable · 9–13 worker-days</h3><p>A creates CI, locks tooling, declares all planned dependencies including the Radix umbrella, and builds the generator and install harness. D captures public APIs and the broken v1 fixture, formats the legacy tree once with Ultracite and enables Biome across the whole library. B then owns one isolated mechanical PR splitting the 981-line stylesheet, updating all 18 TSX imports, consolidating legacy images and replacing remote URLs. This PR and D’s format-only pass are explicit size exceptions. Finish them before parallel component work. C owns preview isolation, visual runner and browser config. Exit with check-assets, visual-check, registry and consumer jobs running, 18 working individual legacy installs on the integration preview, and visual defects recorded. A separate legacy hotfix remains an owner decision.</p></article>
+<article class="design"><h3>Design gate · Research and approved concepts · prerequisite to phase 1</h3><p><strong>Concept status.</strong> OrcDev approved Human (<code>human-ui-kit-1</code>) and Orc (<code>orc-ui-kit-1</code>). The Image Gen Coordinator is revising Night Elf and Undead. Phase 0 needs no concept images. The design gate remains open until both remaining kits receive approval.</p></article>
+<p>Use the research sections 1–9 and the 38 local studies in <code>docs/research/wc3-refs/</code> for human comparison. Compare RoC/TFT menu hierarchy, options density, the two HUDs, normal/pushed buttons, edit box, dialog, four slot materials and four icon states at real size. Opus records what each approved concept preserves or changes. Neon checks coverage against the component map and originality constraints. OrcDev approves one original NB3 kit sheet per race or returns specific changes. Freeze each approved sheet’s ID, hash, crop notes, palette, lighting and silhouette vocabulary. The image coordinator translates these into versioned written style references prefixed to every asset prompt. Never feed game references to a model or export pixels from a concept sheet. Block production painting and phase 1 until all four directions pass. The chosen Classic anchor and four skins are settled.</p>
+<article class="phase"><h3>1 · Prove four kits · 11–16 worker-days</h3><p>B first lands the shared recipe layer, typography, motion and token contract with Opus and Neon review. Then A Button, B Textarea, C Card and D Tabs prove the command face, resizing, heavy panel and selected state in all four races. Include a command-state strip, portrait and cursor scale samples. Test compressed bytes, 1×/2× seams, light/dark hosts, reduced motion and keyboard use. OrcDev signs off the 16 combinations and motion sheet before the remaining production batches. Freeze measured budgets or revise the estimates explicitly.</p></article>
+<article class="phase"><h3>2 · Finish the existing library · 18–26 worker-days</h3><p>First Input, Label, Badge, Avatar, Checkbox, Radio Group, Skeleton and Spinner. Then Accordion, Dropdown Menu, Tooltip, Pagination, Cursor and Toast. Exit with 18 components × four skins, passing old examples, migration fixtures and matching pages, sources and endpoints on preview.</p></article>
+<article class="phase"><h3>3 · Complete requested features · 10–15 worker-days</h3><p>Build Dialog, Progress, Slider, Toggle and Switch, then Toggle Group. Use the 24-component milestone solely for internal review. Verify all issue requirements and 96 race combinations on preview. No production switch.</p></article>
+<article class="phase"><h3>4 · Complete common compositions · 14–21 worker-days</h3><p>Add Field, Native Select, Button Group, Separator, Alert, Popover and Collapsible, then Select, Table, Breadcrumb, Alert Dialog and Sheet. Exercise a settings panel, confirmation, 4-column × 3-row command card, resource bar and sortable roster from installed files. Require all 36 components × four skins.</p></article>
+<article class="phase"><h3>5 · Certify one release · 6–9 worker-days</h3><p>A checks the frozen preview graph and rollback. B certifies the art manifest and budgets. C checks docs, search and navigation. D coordinates full browser and assistive-technology evidence. Attach the exact SHA, clean install logs, migration report, grouped diffs, notices, issue mapping and release notes to one switch-over PR. Re-run affected checks after changes and repeat full certification on the final candidate. Only OrcDev approves merging and releasing.</p></article>
+<p><strong>Calendar planning.</strong> Total 68–100 engineering worker-days. The ideal four-way floor is 17–25 working days before serial gates. Four art queues share one image coordinator. Budget 12–20 accepted master batches per race (multiple matching pieces per batch), plus two site masters. At an assumed two accepted batches per working day, 50–82 batches take 25–41 working days. Measure throughput in the pilot and recalibrate for rejected JPEGs and additional crops. Reserve 8–12 further operator-days for post-processing and inspection alongside generation. Critical path runs from phase 0 and concept approval through pilot approval, slowest race queue, component integration and certification. Allow roughly 7–12 working weeks with overlap, plus approval waits. Revisit the forecast after the first measured batches.</p>
+</section><section id="findings"><h2>What breaks today</h2><p>Tested locally on the branch base with Node 26.14.0, pnpm 11.0.9 and shadcn 4.24.1. The September art audit is the input to the design, separate from these install observations.</p>
+<div class="scroll" role="region" aria-label="What breaks today table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Result</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pnpm i</code> then <code>pnpm build</code></td>
+<td>Fumadocs generated files, then pnpm rejected ignored builds for esbuild, msw and sharp. The build wrapper repeated install and stopped.</td>
+<td>Pin Node and pnpm. Review and explicitly allow or deny each lifecycle script in workspace policy. Test a clean frozen install without prompts.</td>
+</tr>
+<tr>
+<td><code>node_modules/.bin/next build</code> then <code>next start</code> via the same bin directory</td>
+<td>Next 16.2.0 built with a broad file-tracing warning through <code>lib/package.ts</code>. Production index returned 16 items. Tabs and Toast both returned 404 despite 18 MDX pages.</td>
+<td>Generate static payloads ahead of Next. Require page, metadata, source and endpoint parity.</td>
+</tr>
+<tr>
+<td>Fresh Next 16.5.1 App Router, Tailwind 4, <code>shadcn init -d -y</code> (base-nova), <code>pnpm dlx shadcn@latest add http://127.0.0.1:38475/r/button.json -y</code></td>
+<td>CLI wrote six files. After Next typegen, tsc reported missing <code>@radix-ui/react-slot</code>. Rendering Button produced <strong>45 build errors</strong> including 44 unrelated asset lookups in shared CSS. Tabs add failed as missing.</td>
+<td>Test compilation and rendering after add. Declare direct dependencies and split CSS by use.</td>
+</tr>
+<tr>
+<td>Inspect installed Button</td>
+<td><code>button-bg.webp</code> grew from 28,578 to 51,881 bytes. All four WebP payloads contain replacement characters. <code>lib/package.ts</code> reads every file as UTF-8.</td>
+<td>Binary bytes need a text-safe transport and a decoded hash check. Remote backgrounds can mask corrupt local files.</td>
+</tr>
+</tbody></table></div>
+<p>Static findings also matter. Pagination declares bare <code>button</code> while importing the Warcraft path. <code>components.json</code> points at <code>app/globals.css</code>, but this repo imports <code>app/global.css</code>. Biome excludes <code>components/ui</code>. The current global stylesheet loads Google Cinzel and eight remote backgrounds. The home card fixes its height to 750px. The test MDX route reaches the generated docs and LLM feeds. Only Button and Tabs were exercised through add here. The full matrix below is future work.</p>
+<p>Tabs and Toast were omitted from the 16-entry registry even though their TSX and MDX exist. Button and Badge import Slot and class-variance-authority without declaring them. Tabs imports a separate Radix package. The CLI writes file content as text, so both registry reading and CLI writing make raw binary transport unsafe. The shared stylesheet imports unrelated assets and hard-coded component aliases fail custom layouts. Each failure maps to the generation or smoke checks below.</p>
+</section><section id="components"><h2>Component map</h2><p>Order within each phase follows the waves above. A–D are worker assignments. Recipes refer to exact assets below. A plus joins layers or subparts. A slash separates alternatives. Every recipe is mandatory in all four races. Keep means accept the listed issue requirements. Deviations and their reasons appear inline. Test all interactive parts against the shared state rules.</p>
+<div class="filters"><label>Find a component <input type="search" placeholder="Name, issue, material"></label><label>Phase <select><option value="">All phases</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><output aria-live="polite">36 of 36</output></div><div class="scroll" role="region" aria-label="Component map table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Phase · lane</th>
+<th>Scope</th>
+<th>Recipe</th>
+<th>Acceptance criteria</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Button</td>
+<td>1 A</td>
+<td>Rebuild</td>
+<td>Key / Crest + Enamel, Normal / Passive / Disabled / Armed + Spark</td>
+<td>Native submit, Slot link, framed small and long labels</td>
+</tr>
+<tr>
+<td>Textarea</td>
+<td>1 B</td>
+<td>Rebuild #58</td>
+<td>Well + Grain</td>
+<td>Vertical resize, auto-grow and controlled value</td>
+</tr>
+<tr>
+<td>Card</td>
+<td>1 C</td>
+<td>Rebuild</td>
+<td>Keep + Stone / Paper</td>
+<td>Header, content and footer at intrinsic height</td>
+</tr>
+<tr>
+<td>Tabs</td>
+<td>1 D</td>
+<td>Rebuild</td>
+<td>Tab + Enamel, Panel + Stone</td>
+<td>Arrow keys, selected lip, overflow and RTL</td>
+</tr>
+<tr>
+<td>Input</td>
+<td>2 B</td>
+<td>Rebuild</td>
+<td>Well + Grain</td>
+<td>Autofill, invalid, read-only and password</td>
+</tr>
+<tr>
+<td>Label</td>
+<td>2 B</td>
+<td>Rebuild</td>
+<td>Marks (stud)</td>
+<td>Click moves focus to named control</td>
+</tr>
+<tr>
+<td>Badge</td>
+<td>2 A</td>
+<td>Rebuild</td>
+<td>Tag + Stone / Passive</td>
+<td>Text and icon status without relying on color</td>
+</tr>
+<tr>
+<td>Avatar</td>
+<td>2 C</td>
+<td>Rebuild</td>
+<td>Portrait / Mini</td>
+<td>Crop user image, initials on error</td>
+</tr>
+<tr>
+<td>Checkbox</td>
+<td>2 A</td>
+<td>Rebuild</td>
+<td>Socket + Marks (tick, mixed)</td>
+<td>Mixed, form reset and disabled</td>
+</tr>
+<tr>
+<td>Radio Group</td>
+<td>2 D</td>
+<td>Rebuild #37</td>
+<td>Socket + Orb</td>
+<td>Keep RadioGroup + Item, controlled/uncontrolled, arrows, both orientations, disabled items/group, required/optional and gem selection.</td>
+</tr>
+<tr>
+<td>Skeleton</td>
+<td>2 C</td>
+<td>Rebuild</td>
+<td>Well + Stone</td>
+<td>Stable box, hidden decoration</td>
+</tr>
+<tr>
+<td>Spinner</td>
+<td>2 D</td>
+<td>Rebuild</td>
+<td>Dial + Spark</td>
+<td>One loading announcement and static fallback</td>
+</tr>
+<tr>
+<td>Accordion</td>
+<td>2 C</td>
+<td>Rebuild #6</td>
+<td>Plaque + Marks, Panel + Paper</td>
+<td>Keep Root, Item, Trigger and Content, single/multiple, arrows, Home/End, height motion, custom trigger icon and disabled items.</td>
+</tr>
+<tr>
+<td>Dropdown Menu</td>
+<td>2 D</td>
+<td>Rebuild #2</td>
+<td>Panel + Stone, Marks + Divider</td>
+<td>Keep Root, Trigger, Content, Item, Separator, Label, Group, Sub, SubTrigger, SubContent, CheckboxItem, RadioGroup and RadioItem. Test keys, typeahead, Escape and entry/exit.</td>
+</tr>
+<tr>
+<td>Tooltip</td>
+<td>2 B</td>
+<td>Rebuild</td>
+<td>Tip + Stone</td>
+<td>White title, gold shortcut, costs, body and warning. Hover, focus, Escape and collision.</td>
+</tr>
+<tr>
+<td>Pagination</td>
+<td>2 A</td>
+<td>Rebuild</td>
+<td>Button + Marks</td>
+<td>Current page, disabled ends and valid links</td>
+</tr>
+<tr>
+<td>Cursor</td>
+<td>2 B</td>
+<td>Rebuild</td>
+<td>Pointer set</td>
+<td>Opt in locally, preserve text and touch behavior</td>
+</tr>
+<tr>
+<td>Toast</td>
+<td>2 C</td>
+<td>Rebuild</td>
+<td>Scroll + Paper + Marks</td>
+<td>Sonner host, wrap, dismiss, pause and live region</td>
+</tr>
+<tr>
+<td>Dialog</td>
+<td>3 C</td>
+<td>New #7</td>
+<td>Keep + Stone, Plaque + Marks</td>
+<td>Keep Dialog, Trigger, Content, Header, Title, Description, Footer and Close. Responsive plaque title, painted X, dark overlay click, Escape, focus trap/restore, scroll lock, scale and fade. Decline optional backdrop particles to keep the form readable.</td>
+</tr>
+<tr>
+<td>Progress</td>
+<td>3 B</td>
+<td>New #8</td>
+<td>Rail + Resources + Spark + Marks</td>
+<td>Keep 0–100 value, indeterminate loop, sm/default/lg, optional percentage, ARIA, painted end caps, shimmer and leading glint. Gold default, green→red health, blue mana, purple XP with segment marks, cast countdown example.</td>
+</tr>
+<tr>
+<td>Slider</td>
+<td>3 D</td>
+<td>New #33</td>
+<td>Rail + Resources + Orb, Tip + Stone + Marks</td>
+<td>Keep min/max/step/value/onValueChange, single/range, both axes, arrows, Page Up/Down, Home/End, disabled, custom colors, painted ticks and value tooltip on hover/focus. Green HP, blue mana, red rage. Map gold to training, purple to XP for consistency with #8 and Classic. Offer gold XP via override.</td>
+</tr>
+<tr>
+<td>Toggle</td>
+<td>3 A</td>
+<td>New #35</td>
+<td>Key + Stone, Normal / Disabled / Armed + Spark</td>
+<td>Keep pressed/onPressedChange, default/outline, sm/default/lg, disabled, Space/Enter, text/icon/both, warm hover and persistent gold selection.</td>
+</tr>
+<tr>
+<td>Toggle Group</td>
+<td>3 A</td>
+<td>New #36</td>
+<td>Toggle + Panel</td>
+<td>Keep ToggleGroup and ToggleGroupItem, single/multiple, default/outline, sm/default/lg, disabled group/item, arrow navigation and animated selection on a framed bar.</td>
+</tr>
+<tr>
+<td>Switch</td>
+<td>3 B</td>
+<td>New #38</td>
+<td>Rail + Orb + Spark</td>
+<td>Keep checked/onCheckedChange, clickable label, disabled, sm/default/lg, Space, form reset, recessed channel and sliding gem with gold glint. Mirror travel in RTL.</td>
+</tr>
+<tr>
+<td>Field</td>
+<td>4 B</td>
+<td>New</td>
+<td>Label + Divider</td>
+<td>Description and error IDs link to control</td>
+</tr>
+<tr>
+<td>Native Select</td>
+<td>4 B</td>
+<td>New</td>
+<td>Well + Grain + Marks</td>
+<td>Platform picker, option groups and reset</td>
+</tr>
+<tr>
+<td>Button Group</td>
+<td>4 A</td>
+<td>New</td>
+<td>Button + Panel</td>
+<td>Named 4×3 command card example, stable empty wells, cooldown and visible rings.</td>
+</tr>
+<tr>
+<td>Separator</td>
+<td>4 A</td>
+<td>New</td>
+<td>Divider</td>
+<td>Decorative and semantic orientations</td>
+</tr>
+<tr>
+<td>Alert</td>
+<td>4 C</td>
+<td>New</td>
+<td>Panel + Stone + Marks</td>
+<td>Static information versus live urgency</td>
+</tr>
+<tr>
+<td>Popover</td>
+<td>4 D</td>
+<td>New</td>
+<td>Panel + Stone</td>
+<td>Anchor flip, outside click, return focus</td>
+</tr>
+<tr>
+<td>Collapsible</td>
+<td>4 C</td>
+<td>New</td>
+<td>Marks + Panel + Stone</td>
+<td>Controlled expansion and inert hidden content</td>
+</tr>
+<tr>
+<td>Select</td>
+<td>4 B</td>
+<td>New</td>
+<td>Key + Enamel, Panel + Stone + Marks</td>
+<td>Typeahead, scroll and placeholder</td>
+</tr>
+<tr>
+<td>Table</td>
+<td>4 A</td>
+<td>New</td>
+<td>Panel + Stone + Divider</td>
+<td>Caption, headers and horizontal overflow</td>
+</tr>
+<tr>
+<td>Breadcrumb</td>
+<td>4 D</td>
+<td>New</td>
+<td>Marks + Tag</td>
+<td>Named navigation and current location</td>
+</tr>
+<tr>
+<td>Alert Dialog</td>
+<td>4 C</td>
+<td>New</td>
+<td>Keep + Stone, Plaque + Button</td>
+<td>Cancel receives initial focus, explicit action</td>
+</tr>
+<tr>
+<td>Sheet</td>
+<td>4 D</td>
+<td>New</td>
+<td>Keep + Stone, Plaque + Marks</td>
+<td>Dialog semantics, edge placement and safe areas</td>
+</tr>
+</tbody></table></div>
+<h3>Coverage against shadcn/ui</h3>
+<p>The <a href="https://ui.shadcn.com/docs/components">current component index</a> lists 66 entries in Components, excluding the separate AI Elements, Forms and Utilities lists. Include 35 of those plus the existing Cursor. Count Toast once, with Sonner as its engine. Keep the 31 others out of the committed scope for these reasons.</p>
+<ul>
+<li><strong>Show as recipes when useful</strong> — Aspect Ratio, Direction, Empty, Input Group, Item, Kbd and Typography. Layout and text need examples and tokens more than another installer.</li>
+<li><strong>Next candidates after demand</strong> — Combobox, Command, Context Menu, Drawer, Hover Card, Input OTP, Menubar, Navigation Menu, Scroll Area and Sidebar. Validate complex focus, touch and portal behavior before expanding the primitive set.</li>
+<li><strong>Defer specialized integrations</strong> — Calendar, Carousel, Chart, Data Table, Date Picker and Resizable need separate decisions on dependencies, localization or gestures.</li>
+<li><strong>Outside the current application examples</strong> — Attachment, Bubble, Code Block, Marker, Message, Message Scroller, Questionnaire and Trace. Revisit for an actual chat or developer-tool use case.</li>
+</ul>
+<h3>Existing requests and contributor care</h3>
+<ul>
+<li><strong>Supersede <a href="https://github.com/TheOrcDev/warcraftcn-ui/pull/57">PR #57</a></strong> with the phase 3 Dialog. The open March PR has no checks and edits the old registry and hand-maintained docs indexes. Merging first would expose a short-lived contract. Review its Radix portal, trigger, close and MDX API as input. With permission, thank <a href="https://github.com/abdirahmanmahamoud">@abdirahmanmahamoud</a>, invite review, cross-link the successor and credit the original proposal in its PR and changelog. Preserve authorship if adapting commits. Close as superseded only when the replacement lands. Verify #7 against the released example.</li>
+<li><strong>Close #2, #6 and #37 after production verification.</strong> They already exist. Check the original issue criteria against a working individual install, keyboard run and docs URL, then propose closure with that evidence. Keep any unmet criterion open. Avoid duplicate implementations.</li>
+<li><strong>Keep #58 open through resize verification.</strong> Today <code>resize-none</code> can hide the bug while <code>field-sizing-content</code> still changes height. Enable vertical resize, test auto-grow separately and override to both axes in the fixture. Compare 160×96, 320×192 and 640×480 CSS px plus a continuous drag. All four 6px corners must match, edge scale must stay fixed and the center must reveal more grain with no stretched pixels.</li>
+<li><strong>Track the six new issues</strong> against their phase 3 rows. Require a live example and a released install before proposing closure. No automatic closure from planning branches.</li>
+</ul>
+</section><section id="materials"><h2>Art direction and asset contracts</h2><h3>Style bible · Classic RoC and TFT at HD crispness</h3>
+<p>Anchor the site in the high-contrast composition of the original menus. A right-hand command slab sits above a separate secondary action plate on wide screens. Stack both at narrow widths. In the console example preserve stable square command wells and tabular counters. Use Reforged selectively for responsive horizontal tabs, hotkey badges and the sapphire sliding orb. Avoid a fixed 4:3 canvas, muddy launcher panels and photoreal rendering.</p>
+<p>Every surface has a bright upper-left bevel and deep lower-right crevice. Group detail into large readable planes, one or two distinctive corner shapes and a thin painted inner gold fillet. Use broad luminous cobalt enamel, antique gold labels, white hotkeys and values, dark recessed fields and quiet texture behind text. Identify a race in grayscale by outline, joinery, wear and the shape of the hand. Shared slot sizes preserve layout. Each race gets its own original paintings for every recipe, down to small marks and the pointer.</p>
+<ul>
+<li><strong>Human</strong> — Symmetric stepped ashlar, hammered plate, polished brass fillets, square shoulder caps and articulated steel fingers. Frame #464A52, highlight #7E848F, navy slate #121721, gold #D4A338 and cobalt #2563EB.</li>
+<li><strong>Orc</strong> — Asymmetric hewn beams, blunt iron straps, tusk-like hooks and leather lashings. Broad mitten with heavy knuckles. Timber #4A3524, light #78583D, charred hide #18120E, crimson #C53030 and ember #D97706.</li>
+<li><strong>Night Elf</strong> — Sweeping bark forks, draped vines, moss-set stone, curved silver leaf guards and long slender fingers. Bark #3A2D1F, moss #4F7A28, pine #0F1716, moon teal #14B8A6 and violet #8B5CF6.</li>
+<li><strong>Undead</strong> — Broken angular obsidian, pale rib braces, pitted iron, pyramid brass studs and a segmented claw. Obsidian #2A2C33, highlight #525663, crypt #0D0F14, cold green #4ADE80 and brass #A68A4B.</li>
+</ul>
+<p>Use only real <strong>Nano Banana 3</strong> art. No CSS/SVG drawing of frames, bevels, rims, marks, dividers, icons or ornaments. CSS places, slices, clips and animates the paintings. Semantic text, system focus outlines and accessibility fallbacks remain native. No Blizzard files, traces, marks, insignia, proprietary fonts, recognizable characters, maps or audio. The archive stays local and excluded from version control, builds, model input and distribution. Credit the fan project clearly.</p>
+<h3>Production manifest</h3>
+<p><strong>148 shipped image files</strong> = 4 races × (12 assembled frames + 4 tiles + 12 sprites or atlases + 8 cursor PNGs) + 4 site files. This is 144 library exports and 4 shared site exports. Reuse an ID across components only within the same race. A sprite atlas counts once. Corners, strip crops, lossless working masters, approved concepts, fonts and effects do not add shipped files. Name exports <code>assets/&lt;race&gt;/&lt;id&gt;.&lt;ext&gt;</code> under <code>components/ui/warcraftcn/</code>, using human, orc, night-elf and undead. Keep site files in <code>public/site/</code>. No duplicate public library tree.</p>
+<p>Each row before Emblem applies independently to each race. Dimensions are encoded pixels. For frames, a single inset applies to all sides. Pairs mean vertical then horizontal. The arrow gives CSS border width. F means transparent aperture and outside tips with repeating straight edges and fixed painted corners. T means opaque XY tile at the specified CSS size. S means alpha sprite, no slice or repeat, contain at stated CSS size. File caps are KiB each, subject to phase 1 measurement.</p>
+<div class="scroll" role="region" aria-label="Art direction and asset contracts table" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Pixels</th>
+<th>Insets → CSS px</th>
+<th>Alpha, repeat and display</th>
+<th>State</th>
+<th>Format · cap</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Key</td>
+<td>320×144</td>
+<td>24 → 6</td>
+<td>F · cobalt command housing</td>
+<td>Action</td>
+<td>WebP · 14</td>
+</tr>
+<tr>
+<td>Crest</td>
+<td>384×176</td>
+<td>32 → 8</td>
+<td>F · projecting corner shoulders</td>
+<td>Action</td>
+<td>WebP · 20</td>
+</tr>
+<tr>
+<td>Well</td>
+<td>288×144</td>
+<td>24 → 6</td>
+<td>F · narrow inner gold edge</td>
+<td>Field</td>
+<td>WebP · 12</td>
+</tr>
+<tr>
+<td>Panel</td>
+<td>352×256</td>
+<td>32 → 8</td>
+<td>F · menu plate</td>
+<td>Surface</td>
+<td>WebP · 20</td>
+</tr>
+<tr>
+<td>Keep</td>
+<td>448×352</td>
+<td>48 → 12</td>
+<td>F · outer masonry or race equivalent</td>
+<td>Surface</td>
+<td>WebP · 34</td>
+</tr>
+<tr>
+<td>Scroll</td>
+<td>320×224</td>
+<td>40,24 → 10,6</td>
+<td>F · rolled caps</td>
+<td>Surface</td>
+<td>WebP · 22</td>
+</tr>
+<tr>
+<td>Rail</td>
+<td>192×48</td>
+<td>12 → 3</td>
+<td>F · recessed track</td>
+<td>Field</td>
+<td>WebP · 6</td>
+</tr>
+<tr>
+<td>Tip</td>
+<td>256×144</td>
+<td>12 → 3</td>
+<td>F · fine pewter and gold tooltip</td>
+<td>Surface</td>
+<td>WebP · 9</td>
+</tr>
+<tr>
+<td>Tag</td>
+<td>192×96</td>
+<td>8 → 2</td>
+<td>F · chamfered badge</td>
+<td>Surface</td>
+<td>WebP · 5</td>
+</tr>
+<tr>
+<td>Plaque</td>
+<td>352×144</td>
+<td>24 → 6</td>
+<td>F · banner title</td>
+<td>Surface</td>
+<td>WebP · 16</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>256×128</td>
+<td>16 → 4</td>
+<td>F · raised lip</td>
+<td>Action</td>
+<td>WebP · 10</td>
+</tr>
+<tr>
+<td>Divider</td>
+<td>192×32</td>
+<td>8 → 2</td>
+<td>F · fixed beam tips, repeat shaft, rotate for vertical</td>
+<td>Base</td>
+<td>WebP · 4</td>
+</tr>
+<tr>
+<td>Enamel</td>
+<td>256×128</td>
+<td>—</td>
+<td>T · 64×32 cobalt face</td>
+<td>Base</td>
+<td>WebP · 8</td>
+</tr>
+<tr>
+<td>Grain</td>
+<td>256×256</td>
+<td>—</td>
+<td>T · 64×64 recessed texture</td>
+<td>Base</td>
+<td>WebP · 10</td>
+</tr>
+<tr>
+<td>Stone</td>
+<td>320×320</td>
+<td>—</td>
+<td>T · 80×80 race console material</td>
+<td>Base</td>
+<td>WebP · 14</td>
+</tr>
+<tr>
+<td>Paper</td>
+<td>256×256</td>
+<td>—</td>
+<td>T · 64×64 aged fiber or hide</td>
+<td>Base</td>
+<td>WebP · 10</td>
+</tr>
+<tr>
+<td>Portrait</td>
+<td>192×192</td>
+<td>—</td>
+<td>S · 48–80, square clear 144px window</td>
+<td>Base</td>
+<td>WebP · 12</td>
+</tr>
+<tr>
+<td>Mini</td>
+<td>96×96</td>
+<td>—</td>
+<td>S · 32, simplified clear 72px window</td>
+<td>Base</td>
+<td>WebP · 5</td>
+</tr>
+<tr>
+<td>Socket</td>
+<td>96×96</td>
+<td>—</td>
+<td>S · 24, dark center</td>
+<td>Choice</td>
+<td>WebP · 5</td>
+</tr>
+<tr>
+<td>Orb</td>
+<td>80×80</td>
+<td>—</td>
+<td>S · 12–20, opaque jewel</td>
+<td>Choice</td>
+<td>WebP · 4</td>
+</tr>
+<tr>
+<td>Dial</td>
+<td>128×128</td>
+<td>—</td>
+<td>S · 24–48 engraved open ring</td>
+<td>Base</td>
+<td>WebP · 8</td>
+</tr>
+<tr>
+<td>Marks</td>
+<td>256×128</td>
+<td>—</td>
+<td>S · 4×2 slots, 16–24 each, tick, mixed, X, chevron, stud, notch, alert, gem</td>
+<td>Host</td>
+<td>WebP · 12</td>
+</tr>
+<tr>
+<td>Normal</td>
+<td>128×128</td>
+<td>—</td>
+<td>S · 32–64, raised command aperture</td>
+<td>Action</td>
+<td>WebP · 8</td>
+</tr>
+<tr>
+<td>Passive</td>
+<td>128×128</td>
+<td>—</td>
+<td>S · 32–64, feathered black aperture</td>
+<td>Base</td>
+<td>WebP · 6</td>
+</tr>
+<tr>
+<td>Disabled</td>
+<td>128×128</td>
+<td>—</td>
+<td>S · 32–64, charcoal aperture</td>
+<td>Disabled</td>
+<td>WebP · 6</td>
+</tr>
+<tr>
+<td>Armed</td>
+<td>128×128</td>
+<td>—</td>
+<td>S · 32–64, four gold brackets</td>
+<td>Choice</td>
+<td>WebP · 8</td>
+</tr>
+<tr>
+<td>Spark</td>
+<td>64×64</td>
+<td>—</td>
+<td>S · 8–16, isolated glint</td>
+<td>Host</td>
+<td>WebP · 3</td>
+</tr>
+<tr>
+<td>Resources</td>
+<td>256×192</td>
+<td>—</td>
+<td>Six opaque 256×32 bands, repeat X at 64×8 each, no slice</td>
+<td>Host</td>
+<td>WebP · 14</td>
+</tr>
+<tr>
+<td>Pointer set ×8</td>
+<td>32×32 and 64×64</td>
+<td>—</td>
+<td>S · 32, four poses at both densities</td>
+<td>Pointer</td>
+<td>PNG · 4 / 10</td>
+</tr>
+<tr>
+<td>Emblem</td>
+<td>512×512</td>
+<td>—</td>
+<td>S · ≤256, original site seal</td>
+<td>Base</td>
+<td>WebP · 50</td>
+</tr>
+<tr>
+<td>Vista</td>
+<td>1280×720</td>
+<td>—</td>
+<td>Opaque, no repeat, landscape crop, ≤640 CSS for 2×</td>
+<td>Base</td>
+<td>AVIF · 135</td>
+</tr>
+<tr>
+<td>Social</td>
+<td>1200×630</td>
+<td>—</td>
+<td>Opaque fixed Vista crop, Emblem and typeset name, no repeat</td>
+<td>Base</td>
+<td>PNG · 350</td>
+</tr>
+<tr>
+<td>Favicon</td>
+<td>32×32</td>
+<td>—</td>
+<td>S · 32, reduced Emblem</td>
+<td>Base</td>
+<td>PNG · 3</td>
+</tr>
+</tbody></table></div>
+<p>Resources bands are gold, green, yellow, red, blue and purple. Reveal the painted fill by clipping to value. Assemble atlas slots from individual isolated NB3 crops with edge gutters inside each cell. Use Marks for selected menu indicators, disclosure, close, separator details and Label stud. A native option popup keeps platform rendering while the closed control carries the full skin. Replace the old 3.1 MB logo and 5.6 MB OG image. Reuse Emblem on 404 and retire unused hero art after reference checks.</p>
+<h3>States and affordances</h3>
+<ul>
+<li><strong>Action</strong> brightens the painted face on fine-pointer hover. Press sinks the face and label while the surround stays fixed. Selected tabs keep a bright painted lip and white text. <strong>Field</strong> brightens the inner rim, darkens on activation and retains stationary editable text. Pair errors with explicit messages. <strong>Choice</strong> adds a glint on hover and a brief depression on press, then reveals a painted check, mixed mark, jewel, armature or moved thumb.</li>
+<li><strong>Surface</strong> stays still unless selectable, when its interactive row follows Action. <strong>Base</strong> is unchanged across states. <strong>Host</strong> follows the controlling part. Disabled overrides hover and press, suppresses loops and dims decoration while keeping text legible. Focus-visible on every interactive host gives an immediate 2px contrast outline with 2px offset above all imagery. Keep it on focusable aria-disabled items.</li>
+<li><strong>Normal / BTN</strong> has a raised bright rim. <strong>Passive / PASBTN</strong> feathers into black with no interactive bevel or click semantics. <strong>Disabled / DISBTN</strong> replaces the rim, reduces image brightness about 50%, strongly desaturates and blocks activation. <strong>Autocast / ATC</strong> has four painted #FFE600 brackets. The armed state uses a moving Spark and persistent pressed semantics plus a text cue. These are original surround paintings around user content or a Marks gem.</li>
+<li><strong>Pointer</strong> swaps instantly among point, interactive, clenched and unavailable poses. Each replaces the old race CUR with PNG image-set 1×/2× and a 1× fallback. Register tip at 2,2 and 4,4 source pixels respectively, CSS hotspot 2,2. Check alignment on both densities. Opt in locally, preserve native text selection and use platform pointers on coarse input, forced colors and keyboard focus.</li>
+</ul>
+<h3>From JPEG to exact parts</h3>
+<ol>
+<li><strong>Queue by race.</strong> The Image Gen Coordinator owns four parallel backlogs, Human, Orc, Night Elf and Undead. Each has a separate brief, concept ID, source folder and acceptance sheet. Rotate through the same recipe in all four before advancing. Start with Key, Crest, Well, Keep, Panel, Tab, Enamel, Grain, Stone, Paper and the pilot state/scale samples. Next deliver the phase 2 controls and remaining marks, then phase 3 tracks and overlays. Phase 4 reuses the kit. B owns deterministic processing, packaging and shared manifest changes across queues. No component worker generates substitutes.</li>
+<li><strong>Capture original paint.</strong> The available NB3 route produces native 1K JPEGs, typically 1344×756 landscape, with comparable other aspect ratios. No upscale, synthetic detail pass or assumed alpha. Record actual dimensions. Frame a few large isolated elbows, directional straight stock, one oversized stud or one uninterrupted material swatch per request. Use a uniform saturated magenta key absent from the subject, switching to a contrasting unused hue for violet work. Keep padding around the silhouette. Full-bleed Vista uses its native scene. The key surrounds isolated tiles, never the usable interior crop.</li>
+<li><strong>Check source density before cutting.</strong> Reserve at least twice the final encoded corner width and height in clean source paint (Keep needs ≥96×96 per corner), and twice the strip thickness with at least one full encoded repeat length. Prefer ≥256px subjects for 128px icon exports and ≥128px hands for 64px pointers. Select a closer composition when short. For the 320px Stone tile take ≥640px clean square stock. Native 1344×756 allows a 1280×720 Vista crop. Maintain the native upper bound at every step.</li>
+<li><strong>Matte.</strong> Archive untouched JPEGs privately. Sample the key around each island, remove connected key regions and marked internal holes with a tolerance for JPEG blocks, refine soft edges, decontaminate color spill and inspect over black, white and midgray. Protect bright in-art highlights from keying. Save full-resolution straight-alpha sRGB working PNGs. Re-shoot if halos or ringing remain.</li>
+<li><strong>Assemble.</strong> A versioned script reads crop coordinates and anchors. Cut UL, UR, BL, BR, T, L, B and R separately. Preserve lighting orientation. Place corners at exact inset sizes in a clear nine-slice canvas. Sample even longitudinal strips of painted stock, without rivets or unique marks. Match cross-sections at corner joins and make strip profiles invariant along travel so arbitrary repeat clipping remains invisible. Reserve motifs for corners. For fills, half-offset on both axes, heal the central cross from the same NB3 swatch, wrap back and check a 3×3 mosaic. Never draw replacement geometry. Inset the independent fixed-size tile just under the inner fillet.</li>
+<li><strong>Downsample once from clean masters for each target.</strong> Filter premultiplied alpha in linear light, recover straight alpha, snap anchors to integer pixels and check a restrained sharpening pass for ringing. Use 4× source insets, unitless border-image slices, repeat without fill, minimum size two caps plus content. A 24px corner occupies 6 CSS px, exactly 6/12 device pixels at DPR 1/2. Keep painted hairlines ≥4 encoded pixels for a full CSS pixel. Never scale the surrounding frame on hover. Review actual-size 1×/2× crops at odd widths and fractional zoom. Simplify the painting if details vanish.</li>
+<li><strong>Encode and audit.</strong> Default WebP uses lossy RGB quality 78–85 and lossless alpha. Allow lossless RGB only if it fits. Optimize precise PNGs, AVIF for opaque Vista, quantize Social after type review. Strip metadata. Record race, ID, approved concept, model, prompt, source hash, crop map, key tolerances, script and encoder versions, output hash, dimensions, insets, state, cap and consumers. Repeat the build and compare bytes.</li>
+<li><strong>Block defects.</strong> <code>check-assets</code> decodes all files, checks MIME, bytes, painted band width and CSS tile sizes, rejects duplicate hashes, missing race variants, remote assets and references to the archive. For frames require ≥50% painted corner coverage at alpha ≥128, interior alpha ≤1/255 beyond 1px tolerance, no clipped highlights and no fringe. Flag tile or strip seam RGB jumps more than 5/255 above neighboring mean. Compare protected corner, inner fillet and seam crops during resizing. Review grayscale silhouettes side by side to catch tint-only variants. Group evidence by source ID and race.</li>
+</ol>
+<h3>Written NB3 briefs · look only</h3>
+<p>Prepend the approved concept’s written material and shape vocabulary. Use one subject per brief or a few separated parts. Set capture ratio, crop density, mask, slice widths and export dimensions in the job manifest. The model supplies paint. The script supplies precision.</p>
+<blockquote>
+<p>Shared direction — Original hand-painted early fantasy strategy interface, straight-on and orthographic. Strong upper-left light catches broad facets. Deep cool shadows collect below and to the right. Restrained wear, readable large shapes, clean isolation against flat solid magenta. No words, logos, insignia, familiar characters, watermarks or cast shadows on the key.</p>
+</blockquote>
+<blockquote>
+<p>Human command housing — A substantial stepped corner in hammered steel with a polished brass shoulder and a small recessed cobalt enamel jewel. Broad square silhouette. A fine warm inner molding meets a shadowed edge. Give the piece room to breathe.</p>
+</blockquote>
+<blockquote>
+<p>Orc straight stock — A long quiet unbroken length of split timber with a dark iron lip, leather binding grain and ember-warm reflected light. Keep the profile steady, without individual fasteners, knots or end decorations.</p>
+</blockquote>
+<blockquote>
+<p>Night Elf tooltip and field family — A delicate curved silver elbow nestles in dark living bark. A thin teal vein and one moss-green leaf distinguish the outside tip. Keep the inner luminous line calm and easy to read.</p>
+</blockquote>
+<blockquote>
+<p>Undead material swatch — A broad face of blue-black fractured stone with low-contrast mineral flecks and cold green reflected light. Even illumination, quiet center, no vignette or featured crack.</p>
+</blockquote>
+<blockquote>
+<p>Micro part and hand template — Isolate a single [polished check / sapphire thumb / gold corner bracket / pointing gauntlet] in [approved race materials]. Chunky readable profile, strong separation between light and dark facets. For a hand, angle the leading finger toward the upper left.</p>
+</blockquote>
+</section><section id="motion"><h2>Theme, motion and sound</h2><h3>Shared contract before component PRs</h3>
+<p>B owns the versioned <code>.wc2-frame[data-recipe]</code> layer, imported recipe CSS, per-race art selectors, core tokens and hooks for hover, active, selected, checked, disabled, focus-visible and forced colors. Use a fixed surround and a separate decorative face plane. Replaced elements such as inputs use a wrapper. Scope all component and recipe rules to <code>@layer components</code> in Tailwind 4. Prove a supplied <code>className=&quot;px-2&quot;</code> wins in the installed app. Per-component variables stay in that slug’s stylesheet. A component composes these recipes without reimplementing slicing.</p>
+<p>Keep existing named exports, refs, variant helpers, Slot/asChild behavior, class overrides, <code>triggerScrollToast</code> and faction prop values. Map human, orc, elf and undead to full kits, with elf aliasing night-elf. Resolve default from the nearest race provider, falling back to Human to avoid inventing a fifth kit. Pass race and theme explicitly into portals and the Sonner host. Check nested overrides, SSR hydration and live switching without stale race artwork.</p>
+<ul>
+<li><strong>Surfaces</strong> — Scope <code>--wc2-*</code> tokens to library roots. Void #06080B, obsidian #11161C, slate #1D232B, tooltip rgba(8,10,14,.92), iron #2E3136 and shadow #121417. Cobalt highlight/mid/deep #224BE0 / #0E238A / #060F47. Gold highlight/trim/shadow #F4CF1F / #B88A36 / #5C3B0E.</li>
+<li><strong>Type and value</strong> — Gold #FFCC00 labels, white #FFFFFF active tab and hotkey, #F3F4F6 body, #8B929E muted. Health #22C55E / #FACC15 / #EF4444, mana #3B82F6, XP #9333EA, training #EAB308. Reinforce with labels and values. Verify text contrast independently of the paint targets. Measure over actual crops.</li>
+<li><strong>Theme</strong> — Follow host preference, system fallback and explicit theme override. Preserve dark insets on light pages. Use parchment #F6EAD1, ink #281C12 and dark gold #774100 for exposed light surfaces. Focus #87DEFF on dark and #005983 on light. In forced colors set <code>border-image: none</code>, <code>background-image: none</code>, hide decorative planes and use system borders, Highlight focus and native state indicators.</li>
+<li><strong>Typography</strong> — Use SIL OFL Marcellus 400 for mixed-case commands and headings, Alegreya Sans 400/500/700 for prose, inputs and tooltips, with Georgia and system sans fallbacks. Use tabular numbers and system monospace for timers and keycaps. No Friz Quadrata. Editable text ≥16px. Space in 4px units. Heights sm/default/lg ≥36/44/52px with horizontal padding 12/16/20px, 44px touch targets, wrapping and zoom.</li>
+</ul>
+<h3>Signature motion</h3>
+<p>CSS transitions and Radix state hooks handle ordinary feedback. Sonner handles toast queuing and dismissal. Remove the Motion dependency from the installed Toast. Use mechanical deceleration cubic-bezier(.22,1,.36,1), zero bounce. Apply effects to painted NB3 layers. Keep the actual focus indication instantaneous.</p>
+<div class="scroll" role="region" aria-label="Theme, motion and sound table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component and trigger</th>
+<th>Treatment</th>
+<th>Reduced motion</th>
+<th>Cost check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Button or Tab, hover and press</td>
+<td>Additive face highlight to .28 over 120ms, depress 1.5px in 50ms, release in 100ms</td>
+<td>Static highlight</td>
+<td>Composite face only, no reflow</td>
+</tr>
+<tr>
+<td>Dialog, Sheet, menu and Toast, open/close</td>
+<td>Heavy plate settles 6px in 220ms, 130ms exit. Dialog inner content scales .98→1 and fades. Stationary border</td>
+<td>Instant placement</td>
+<td>No backdrop filter or full-page repaint</td>
+</tr>
+<tr>
+<td>Tooltip on hover/focus</td>
+<td>80ms fade and 2px lift, avoid the trigger</td>
+<td>Instant</td>
+<td>One layer, no positioning loop</td>
+</tr>
+<tr>
+<td>Accordion, selection, Switch</td>
+<td>Measured height 160ms, thumb travel 120ms and single Spark</td>
+<td>Jump to end</td>
+<td>Limit layout to disclosure, thumb transform only</td>
+</tr>
+<tr>
+<td>Command cooldown or cast start</td>
+<td>Linear clockwise mask wipe over duration, 180ms gold finish</td>
+<td>Numeric countdown and ready label</td>
+<td>Profile a 64px mask, fall back to clipped linear reveal if expensive</td>
+</tr>
+<tr>
+<td>Armed command enabled</td>
+<td>Spark follows painted brackets every 2.2s</td>
+<td>Static brackets and pressed label</td>
+<td>One small transformed sprite per active slot</td>
+</tr>
+<tr>
+<td>Progress changes or level up</td>
+<td>Clip resource band, sweep a glint along leading edge, 180ms completion flash</td>
+<td>Static fill and text</td>
+<td>One moving sprite, no width layout loop</td>
+</tr>
+<tr>
+<td>Spinner, Skeleton or unknown progress</td>
+<td>Rotate Dial 1.4s, quiet 2.4s opacity pulse or sliding painted strip</td>
+<td>Static mark and live status</td>
+<td>Pause offscreen loops</td>
+</tr>
+<tr>
+<td>Cursor interaction</td>
+<td>Immediate pose swap on pointer down/up, hover or denial</td>
+<td>Fixed pointer</td>
+<td>Predecode, no JS pointer tracking</td>
+</tr>
+</tbody></table></div>
+<p>Measure 20 live controls including an active command grid at 60Hz on a recorded device. Require p95 frames ≤16.7ms, no interaction tasks over 50ms or layout shifts on focus. Pause hidden loops, offer pause for extended decoration and honor reduced motion globally. No per-frame JS or permanent will-change. Wrapper JS gzip targets 3 KiB simple / 8 KiB composite. Report primitive cost separately and investigate any example exceeding 50 KiB added JS gzip.</p>
+<p><strong>Optional sound stays muted by default.</strong> An opt-in helper may synthesize original short ticks for controls, a heavier iron clunk for confirmation, a low error thud, paper tap for lists and brass hint chime for notifications. Activate only after explicit user gesture. Provide mute and volume, throttle repeats, silence hover and never rely on audio alone. Test muted startup, opt-in and teardown. No game samples.</p>
+</section><section id="registry"><h2>Registry and installation</h2><h3>Branching and deployment</h3>
+<p>The Opus review identifies <code>main</code> as production for both warcraftcn.com and its registry. Create long-lived <code>rebuild/next</code> from the approved production SHA. Every rebuild PR targets it. Only a narrowly approved production hotfix and <strong>one switch-over PR per release</strong> may target <code>main</code>. Never merge a partial catalog to production. If a repair ships, reconcile it back into integration and rerun checks. No autonomous merge or release.</p>
+<ul>
+<li><strong>Owner prerequisite.</strong> Before the first rebuild PR, OrcDev enables protection on both branches, restricts direct pushes and bypasses, requires PR review and configures required checks. A supplies stable job names and bootstraps the missing workflows on integration. Register newly visible checks after their first run and before the first merge. Block promotion if protection or preview access is missing.</li>
+<li><strong>Test origin.</strong> Build a graph per deployment. Local runs use the actual localhost port. PRs test their immutable Vercel preview URL. After every approved integration merge, run against the exact Vercel deployment for the branch SHA and its preview alias. Check the alias resolves to that build. Use authenticated CI access for protected previews without embedding credentials in JSON. Crawlers, namespace config and direct URL commands must stay on the selected origin, including transitive dependencies.</li>
+<li><strong>Production.</strong> Generate canonical URLs on <code>https://www.warcraftcn.com</code>. Test the apex redirect and both install forms. Before switch-over build the production graph offline and compare it with preview after normalizing only origins. Validate schemas, hashes and paths without accidentally fetching live v1 dependencies. Freeze the reviewed SHA. Obtain OrcDev’s explicit release approval before merging the switch-over because that merge publishes. Smoke the canonical host immediately afterward. On failure stop promotion and propose restoring the prior matched docs and registry deployment to OrcDev. No self-revert.</li>
+<li><strong>Infrastructure.</strong> Use Vercel and same-origin assets. No Cloudflare anywhere, including DNS proxy, hosting, workers, CDN or images.</li>
+</ul>
+<h3>Registry generation and byte budgets</h3>
+<ol>
+<li><strong>Source.</strong> Maintain <code>registry/items/&lt;slug&gt;.json</code>, relative sibling and stylesheet imports, <code>components/ui/warcraftcn/&lt;slug&gt;.tsx</code>, <code>styles/&lt;slug&gt;.css</code>, <code>styles/core.css</code> and relative asset URLs. Fix the singular <code>app/global.css</code> path. Assemble <code>registry.json</code> deterministically, validate <a href="https://ui.shadcn.com/docs/registry/registry-item-json">item schema</a>, stage text files, run pinned <code>shadcn build</code> and validate emitted <code>public/r/</code> before Next. Retire both conflicting <code>app/r</code> routes and <code>lib/package.ts</code> together after parity. Preserve <code>/r/registry.json</code>, <code>/r/&lt;slug&gt;.json</code>, existing imports and <a href="https://ui.shadcn.com/docs/registry/namespace">namespace</a> <code>@warcraftcn</code>.</li>
+<li><strong>Targeting.</strong> Prefer <code>registry:ui</code> for component sources with explicit nested UI alias targets and <code>registry:file</code> for adjacent text CSS. Prove the pinned CLI preserves <code>@ui/warcraftcn/</code> nesting in phase 0. If it flattens a path use an explicit alias-targeted file entry and rerun the matrix. Derive npm dependencies from parsed TS/TSX imports, re-exports, dynamic literals and CSS package imports. Normalize subpaths, distinguish peers and consumer aliases, reject missing, unused and unresolved dependencies. Standardize on <code>radix-ui</code> including Slot and Tabs. Derive CVA, Sonner and Fontsource where used. Verify the consumer’s <code>cn</code> alias.</li>
+<li><strong>Transport.</strong> The stock CLI writes text. Encode bytes as MIME-correct base64 data URLs in one versioned CSS resource per asset, referenced via relative imports from its recipes. Keep binary originals out of JSON text readers. Core supplies tokens and font setup once. Emit explicit absolute, origin-specific registry dependencies for core, assets and siblings. Test Pagination → Warcraftcn Button and Toggle Group → Toggle. Reject cycles and collisions. A full install must contain each of the 144 image payloads exactly once by decoded SHA-256. Resolve every installed CSS import and URL inside the graph, including Fontsource packages. Reject network CSS, external fonts and remote images.</li>
+<li><strong>Consumer cost.</strong> Count all four races even when a page displays one. The table caps total 361 KiB per race, 1,444 KiB library-wide before ~34% base64 expansion. Replace the old 160 KiB graph limit with provisional uncompressed ceilings of 1 MiB JSON and 850 KiB installed CSS per individual dependency closure, 2.25 MiB CSS for all components. Measure incremental transferred CSS gzip as well, ≤620 KiB per isolated route and ≤1.6 MiB in the all-items stress fixture. Gate home and fresh consumer on cold mobile-profile LCP ≤2.5s and CLS ≤0.1. Measure the actual emitted bundle, including duplicate imports and blocking time. Phase 1 must validate these provisional limits.</li>
+<li><strong>Overages.</strong> Deduplicate, trim atlas waste, simplify paint and re-encode before freezing. If the budget still fails, move oversized recipe subsets to separately imported per-race CSS chunks with the initial race selected before render and the other assets installed locally for switching. Test SSR, no flash and no lost variants. If raw JSON still fails, split optional example-only dependencies and remeasure. Block the candidate if unresolved. Never drop a race or rely on a remote image. For CSP prohibiting data images, document and test local build extraction to hashed files. Rewrite direct <code>border-image-source</code>, <code>background-image</code> and <code>cursor</code> properties with relative URLs in their owning stylesheets. Do not leave relative URLs inside custom properties.</li>
+<li><strong>Fonts.</strong> Import local Latin WOFF2 CSS via shared TSX from <code>@fontsource/marcellus</code> and <code>@fontsource/alegreya-sans</code>. Include OFL notices and swap fallbacks. Check root and src layouts after Tailwind 4 import processing, same-origin fonts ≤100 KiB total and offline fallback. Replace Inter and Cinzel network calls. No docs-only imports or required provider for basic use.</li>
+</ol>
+<h3>CI and upgrade fixtures</h3>
+<ul>
+<li><strong>Greenfield workflows.</strong> A creates <code>.github/workflows/</code> with stable required checks for lint/types, registry/assets, build, install, accessibility and visual diff. Pin Node, pnpm and a verified CLI version. Review each ignored build script and record explicit allow/deny decisions, then test a clean frozen install. Generate twice and compare hashes. Compare public TSX ↔ descriptor ↔ MDX ↔ index ↔ endpoint sets, excluding explicitly marked internal helpers. Require JSON responses for all items and 404 for unknown slugs.</li>
+<li><strong>Per PR.</strong> Use the pinned CLI on changed items and transitive reverse dependencies plus one all-items fixture. Determine impact from both old and new graphs. Core changes can affect every item. Create a pristine Next App Router, Tailwind 4, initialized shadcn fixture outside the repository. Copy it per smoke test without any previous Warcraftcn files. Run <code>pnpm dlx shadcn@${PINNED} add &quot;$ORIGIN/r/button.json&quot; -y</code> with the actual slug, then test <code>@warcraftcn/button</code> against the same origin. Repeat without overwrite, add siblings in both orders and verify unchanged user files. Check alias resolution, dependency ownership and asset hashes.</li>
+<li><strong>Nightly and release.</strong> Shard all 36 individual installs across root/src, radix-nova/base-nova, default/custom aliases and URL/namespace, using both the pinned CLI and latest. Record resolved versions. Require both lanes green for release. Exercise strict CSP and offline rendering, portal race switches, and the complete upgrade path. Keep the latest lane off routine PRs.</li>
+<li><strong>Run the installed app.</strong> Mount the exact published example, typegen, tsc, build, start and exercise with Playwright. Block external runtime requests. Assert fonts, decoded assets, computed style, focus, keyboard, race selection and preview parity. Fail on prompts, hydration errors, console failures or missing resources. Preserve logs, transfer sizes and failure screenshots.</li>
+<li><strong>Migration.</strong> Reconstruct v1 from 67dfa8e, preserving an untouched failure fixture. The original CLI graph cannot build alone. For coexistence use a second fixture containing the complete old source assets and explicitly recorded dependency repairs. Snapshot both. Upgrade one Button in place with a reviewed diff, retain an old Checkbox and Tabs using the monolith, then upgrade all. Version selectors, keyframes and variables under wc2, assert no duplicate or conflicting rules in either import order, compare unchanged legacy computed styles and preserve edited files. Remove old CSS and duplicate assets only once the final legacy import is gone. Check no external requests in fully migrated mode. Record these results and exact manual steps in the migration guide.</li>
+</ul>
+</section><section id="docs"><h2>Documentation and home</h2><p>Keep Next App Router, Fumadocs and the processed Markdown option in <code>source.config.ts</code>. Preserve existing slugs and redirects. Generate <code>content/docs/components/meta.json</code>, the component index and search links from descriptors. Remove the test article from published routes. Verify docs, search API, OG, contributors, not-found, sitemap, <code>llms.txt</code>, full corpus and per-page MDX all reflect exactly the available catalog.</p>
+<ul>
+<li><strong>Home.</strong> Replace the fixed card with a responsive campaign panel. Use a compact emblem and headline, working install copy action, Browse components link and a live settings example assembled from the library. Follow with category navigation, accessible theme controls, contribution links, license and independent fan-project note. Add a four-race switcher and a live resource strip with painted health, mana, XP and training bands. Keep the hero quiet on mobile and defer below-fold media.</li>
+<li><strong>Guides.</strong> Rewrite introduction, prerequisites, URL and namespace setup, local fonts and CSP, theme overrides, reduced motion, upgrades from copied files, troubleshooting and contribution/art standards. Preserve user edits through a diff-first migration guide. Include the missing-dependency and 404 symptoms above.</li>
+<li><strong>Every page.</strong> Start with a working default and code toggle. Show direct URL and namespace install commands, prerequisites and client or host setup, minimal import and usage, then sizes, variants, states, composition, controlled/uncontrolled behavior, API tables for every part (type, default, events, ref and data attributes), keyboard and screen-reader notes, accessible names, theme tokens, migration and related links.</li>
+<li><strong>One example source.</strong> Render and display the same typed fixture from <code>components/ui/warcraftcn/example/&lt;slug&gt;/</code>. Isolate it from Fumadocs CSS in a dedicated preview route with a titled frame, scoped portal root, reset, race, theme, width, mute and motion controls. Test code copy, deep links, search, mobile navigation, escape from previews and host Toaster setup. Compile snippets in the fresh consumer. Take screenshots of both standalone fixtures and embedded MDX, including overlays near viewport edges.</li>
+</ul>
+</section><section id="review"><h2>Review and verification</h2><ul>
+<li>Use native semantics first, Radix for composite behavior and Sonner for Toast. Avoid mixing a second primitive implementation in one widget. Check name, role, value, disabled states, invalid descriptions, keyboard-only operation, RTL, focus restoration, modal inertness, live announcements and touch. Run axe with zero untriaged violations, manual NVDA/Firefox and VoiceOver/Safari checks before release. Require WCAG 2.2 AA, including text contrast 4.5:1 for normal text, 3:1 for large text and meaningful control boundaries, plus forced colors, 200% zoom and 320px reflow.</li>
+<li><strong>Assistive technology.</strong> D runs Orca/Firefox on Warchief as the per-PR proxy for affected interactions. The Mac coordinator owns VoiceOver/Safari. D arranges a Windows tester for NVDA/Firefox and records operator, OS and browser before phase 5. If unavailable, flag a human release task for OrcDev to assign. Linux proxy results cannot clear either manual gate.</li>
+<li><strong>PR screenshots.</strong> C pins browsers, OS, fonts, clock, data and motion. Run Chromium at DPR 1, 360 and 1440 widths, light and dark hosts, changed states and affected races. Shared changes cover all four races. Always compare protected corner, seam, hotspot and focus crops. Test the actual MDX embed and isolated preview.</li>
+<li><strong>Nightly and release screenshots.</strong> Add 768px, DPR 2, Firefox and WebKit. Cross all races, themes and applicable rest, hover, pressed, disabled, keyboard focus, checked, error, expanded, loading and reduced-motion states. Wait for decode, pause loops and capture start/mid/end of transitions. Fail above 0.1% differing pixels or any protected crop change. Group expected, actual and diff by asset hash, race and affected components for one human review of each shared change. Never auto-accept.</li>
+<li>Run <code>pnpm check</code> (Ultracite/Biome), <code>pnpm types:check</code>, unit and interaction tests, registry checks, install smoke and <code>pnpm build</code>. Narrow the current Biome exclusion so the rebuilt tree is linted. Verify with a deliberate failing fixture in a disposable checkout. Follow <code>.claude/CLAUDE.md</code> and <code>contributing.md</code>. Use <code>category(scope): message</code>, e.g. <code>fix(textarea): preserve the frame on resize (#58)</code>, <code>feat(dialog): add accessible dialog</code>, <code>docs(button): document compact states</code>. Other allowed categories include refactor, build, test and ci.</li>
+<li>Astra authors implementation. Claude Hub Opus 5.5 reviews UI fidelity, motion, accessibility and API changes. Gemini 4 Neon High reviews registry, CI, dependency graphs, coverage and docs. Require both for shared styles, art contracts, primitives, installs and release candidates. Small Opus-authored tasks go to Neon and vice versa. A new author requires a different-model review of their changes. Recheck the exact head after fixes. Passing CI and review only make a PR eligible for OrcDev&#39;s decision.</li>
+</ul>
+</section><section id="workers"><h2>Running the workers</h2><p>The Mac coordinator starts tracked Warchief threads only after implementation is authorized. OrcDev explicitly approved the Astra exception to Codex retirement for this project. Use Ghostex to launch the equivalent of <code>codex -m gpt-6.3-astra</code> in an isolated worktree. Give each thread its own branch from the latest approved integration SHA, port, acceptance rows and allowed paths. Example for the implementation stage only.</p>
+<pre><code class="language-bash">ghostex coordinator start-thread --computer Warchief --agent codex --account hub \
+  --model gpt-6.3-astra --effort high --path /home/orcdev/projects/warcraftcn-ui \
+  --worktree --base-branch rebuild/next --title &quot;Astra — rebuild Button&quot; \
+  --task &quot;Own Button files and tests only. Open a PR targeting rebuild/next. Do not merge.&quot;
+</code></pre>
+<p>Verify the worktree base and remote PR target separately. Use the same tracked launcher for Claude Hub reviews with <code>--agent claude --account hub --model &#39;opus[1m]&#39; --effort high</code> and signed-in Gemini with <code>--agent antigravity --model gemini-4-neon --effort high</code>. Include Opus or Neon in titles. No native Claude. On limits move review to the other eligible model while preserving independent review.</p>
+<div class="scroll" role="region" aria-label="Running the workers table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>Shared paths owned exclusively</th>
+<th>Boundary</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A · Registry</td>
+<td><code>registry.json</code>, registry generator, <code>app/r/</code>, <code>lib/package.ts</code>, <code>components.json</code>, package and lock files, workspace policy, CI and install harness</td>
+<td>Install every planned dependency in phase 0. Generate shared outputs centrally.</td>
+</tr>
+<tr>
+<td>B · Materials</td>
+<td>Library <code>assets/</code>, <code>styles/core.css</code>, shared motion, manifest, <code>public/site/</code>, asset scripts</td>
+<td>Import approved image deliveries. Freeze hashes before dependent work.</td>
+</tr>
+<tr>
+<td>C · Docs</td>
+<td><code>app/</code> except registry, docs shell, <code>source.config.ts</code>, shared MDX, indexes, homepage, preview harness, visual runner and browser config</td>
+<td>Generate nav from fragments. No edits to another worker&#39;s component page.</td>
+</tr>
+<tr>
+<td>D · Quality</td>
+<td>Biome config, shared test helpers, accessibility fixtures, migration contract</td>
+<td>Own shared assertions and test infrastructure. A wires commands into CI.</td>
+</tr>
+</tbody></table></div>
+<p>In every component phase the assigned lane alone edits its slug&#39;s TSX, CSS, example folder, <code>content/docs/components/&lt;slug&gt;.mdx</code>, <code>registry/items/&lt;slug&gt;.json</code>, tests and snapshot subtree. These explicit exceptions take precedence over shared ownership. Use batches only for two closely related small items. Keep each PR to ≤400 hand-written changed lines and ≤12 hand-edited files excluding generated indexes, approved binaries and baselines. Split composites into two ordered PRs, code and tests first, then docs. Keep the new item internal until both land. Stage its descriptor and an executable usage fixture with code, then generate the public page and index together with MDX. For the first PR, test the internal fixture separately from catalog parity. Avoid shared barrel edits.</p>
+<p>Workers open PRs against rebuild/next when implementation is authorized. Include issue references, scope, head SHA, dependency graph, install transcript, screenshots, motion clip, accessibility evidence, size deltas, known limitations and rollback instructions. Reviewers return reproducible findings by severity against that SHA. Fix blockers, rerun jobs and obtain independent signoff. Route decisions through Ghostex and Grok Bot. OrcDev alone approves each merge and each release. A failed canary stops promotion. Present the previous matched docs and registry deployment for rollback approval.</p>
+</section><section id="risks"><h2>Risks and review decisions</h2><h3>Where this plan differs from the review or research</h3>
+<ul>
+<li><strong>B1–B3 accepted.</strong> Integration previews isolate production. All four races start together. Background removal, cutting and assembly own precision. The design gate and measured pilot precede broad asset generation.</li>
+<li><strong>S1–S5 accepted with a revised delivery budget.</strong> Import analysis, graph checks, consumer measurements, lossy RGB, the owned legacy split and shared cascade layer are required. The 160 KiB proposal cannot cover four full sets. Keep the stock CLI text transport and test actual consumer cost before freezing new ceilings.</li>
+<li><strong>S6–S7 and S13.</strong> Keep issue requirements with the explicit visual exceptions in the table. Use Classic purple XP by default, allow gold via the slider override and omit optional ambient particles for readability. The research’s CSS/SVG micro-rims, vector spinner and pixel-exact prompt examples conflict with the approved NB3-only process. Real painted stock plus deterministic assembly protects both detail and geometry. Keep 4× inset masters for frame downsampling and ship the separately sized cursor PNGs.</li>
+<li><strong>S8–S12 accepted.</strong> Tier install and screenshot work, assign manual readers, prove mixed-version upgrades and separate file ownership before scaling. Phase 0 changes stay isolated while the team resolves any CI or cascade failures.</li>
+<li><strong>N7 and N9.</strong> Keep Astra as pilot implementer under the project-specific assignment, with Opus directing visual review and Neon checking delivery. OrcDev chose all 36 together, so 24 stays internal. A legacy repair would contain no rebuilt UI.</li>
+<li><strong>N10.</strong> Retain Native Select and Breadcrumb. Keep Scroll Area deferred to avoid changing the approved 36. Test native overflow, keyboard scrolling and long lists in Dialog, Sheet, Dropdown Menu and Select. Use Panel and Rail art around those viewports without hiding platform scrollbars.</li>
+</ul>
+<h3>Release risks</h3>
+<ul>
+<li>A slow art queue can idle implementation. Work ahead on semantics, fixtures and MDX against approved contracts. Never substitute CSS artwork for missing imagery.</li>
+<li>Preview drift or an upstream CLI change can silently install stale dependencies. Require exact-host graph checks and a matching tested SHA. Hold promotion and propose rollback to OrcDev if production differs.</li>
+<li>Mixed legacy and rebuilt releases can break consumer overrides. Keep versioned scopes and publish the verified diff-first migration path. Never force overwrite.</li>
+</ul>
+</section><section id="decision"><h2>One open question for OrcDev</h2><p><strong>Should the existing library get a separate install-only hotfix after phase 0?</strong></p>
+<ul>
+<li><strong>Recommended · Plan the hotfix.</strong> Restore missing endpoints, dependency declarations, local fonts, split styles and intact asset delivery on existing skins. Port only verified repairs to a separate PR based on production, omit rebuild features and test the Vercel preview. This shortens the current outage but requires an extra production review and approval.</li>
+<li><strong>Wait for the full release.</strong> Keep production unchanged until the 36-component switch-over. This avoids an extra deployment while leaving the confirmed install failures live longer.</li>
+</ul>
+<p>The four race kits, Classic direction, NB3-only artwork and single rebuild release are settled. The hotfix decision alone sets scope. Protection settings, concept approval, pilot signoff, each merge and production release remain separate owner actions.</p>
+</section></gx-page><script>
+(()=>{const root=document.querySelector('#components'),rows=[...root.querySelectorAll('tbody tr')],q=root.querySelector('input'),phase=root.querySelector('select');
+function filter(){let n=0;for(const row of rows){row.hidden=!(row.textContent.toLowerCase().includes(q.value.toLowerCase().trim())&&row.cells[1].textContent.startsWith(phase.value));if(!row.hidden)n++}root.querySelector('output').textContent=n+' of '+rows.length}
+q.addEventListener('input',filter);phase.addEventListener('change',filter)})()
+</script>
+</body>
+</html>
