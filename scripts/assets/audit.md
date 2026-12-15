@@ -63,3 +63,14 @@ sheets and cwebp 1.6.0. At q95 the accepted Orc P13 and P14 measure
 0.156/0.133 and 0.136/0.104 at 1×/2×. The two 900 px Orc grid crops
 and rejected Human checkerboard must still fail at 1× (0.361, 0.435,
 0.354). Synthetic grid and soft-spot controls run in CI.
+
+For every race include the matching P02 in a state batch. Before resizing,
+scale linear RGB uniformly by the target times the ratio of rest to state
+mean Y in the middle 60% × 50% of each source crop. The receipt includes
+the gain and reference hash. Check the complete Button by eye at both
+densities after the numeric audit. Glow receipts record the scalar p99
+black floor removed from the outer 4% border, capped at four levels.
+
+Only hot-rose mattes get a second colour pass. Inside seven source pixels
+of transparency, replace visible key-hued RGB with the nearest clean
+opaque RGB. Keep alpha and recheck the original silhouette threshold.

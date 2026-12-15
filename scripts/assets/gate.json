@@ -16,6 +16,11 @@
   "perceptualDpr": { "face": [1, 2], "fill": [2] },
   "decodedGradientCap": 2.0,
   "flatFillBelow": 0.6,
+  "blackFloorCap": 4,
+  "stateTone": {
+    "gain": [0.4, 1.25],
+    "targets": { "pressed": 0.6, "disabled": 0.5 }
+  },
   "radius": 8,
   "rim": 0.25,
   "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },
@@ -69,7 +74,7 @@
   },
   "litGem": {
     "human": { "hue": [200, 320], "chroma": 15 },
-    "orc": { "hue": [20, 85], "chroma": 15 },
+    "orc": { "hue": [30, 65], "chroma": 15 },
     "night-elf": { "hue": [275, 345], "chroma": 15 },
     "undead": { "hue": [275, 345], "chroma": 15 }
   },

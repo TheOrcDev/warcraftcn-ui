@@ -51,7 +51,9 @@ def proof(image, directory, label):
 
 
 rows, seen = [], set()
-for job in json.loads(args.jobs.read_text()):
+jobs = json.loads(args.jobs.read_text())
+faces = {(j["race"], j["id"]): j for j in jobs if j["kind"] == "face"}
+for job in jobs:
     race, name, kind = job["race"], job["id"], job["kind"]
     require(race in {"human", "orc", "night-elf", "undead"}, race)
     require(re.fullmatch("[a-z0-9-]+", name) and (race, name) not in seen, name)
@@ -61,7 +63,8 @@ for job in json.loads(args.jobs.read_text()):
     private.mkdir(parents=True, exist_ok=True)
     public.mkdir(parents=True, exist_ok=True)
     original = deepcopy(job)
-    image = master(job, root)
+    rest = re.sub("-(pressed|disabled)$", "-rest", name)
+    image = master(job, root, reference=faces.get((race, rest)))
     image.save(private / "master.png")
     proof(image, private, "master")
     fields = "race component class kind id size inset anchor bleed key vertical hard outline".split()
@@ -106,6 +109,9 @@ for job in json.loads(args.jobs.read_text()):
     scripts["gate.json"] = digest(scripts_dir / "assets/gate.json")
     receipt = dict(job=original, sources=sources, scripts=scripts, encoder=encoder,
                    quality=quality[kind], output=row)
+    receipt.update({k: job[k] for k in ("gain", "floor") if k in job})
+    if "gain" in job:
+        receipt["reference"] = digest(root / faces[race, rest]["crops"]["part"]["file"])
     (private / "receipt.json").write_text(json.dumps(receipt, indent=2))
     rows.append(row)
 require(rows, "empty batch")

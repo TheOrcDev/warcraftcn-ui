@@ -16,7 +16,7 @@ from PIL import Image
 from assets.frames import resize
 from assets.metrics import seam
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
-                          straight, export_part, glow_box)
+                          straight, export_part, glow_box, rematte_rose, black_floor, state_tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
                     frame=[51,52,1293,705])
@@ -97,12 +97,45 @@ with TemporaryDirectory() as tmp:
         raise AssertionError("strap left in run")
     rose.putpixel((4,9), (240,10,210))
     rose.save(root / "halo.png")
+    repaired = source(root/"halo.png","#ff0080",96,(),False)
+    assert repaired.getpixel((4,9)) == (106,74,46,255)
+    crown = Image.new("RGBA", (40,40))
+    crown.paste("#6a4a2e", (4,4,36,36))
+    crown.putpixel((4,10), (130,77,220,255))  # violet crystal
+    crown.putpixel((4,20), (165,32,91,150))   # compressed edge
+    crown.putpixel((11,20), (165,32,91,255))  # real rose at depth eight
+    cleaned = rematte_rose(crown)
+    assert cleaned.getpixel((4,20)) == (106,74,46,150)
+    for xy in [(4,10),(11,20)]:
+        assert cleaned.getpixel(xy) == crown.getpixel(xy)
     try:
-        source(root/"halo.png","#ff0080",96,(),False)
+        rematte_rose(Image.new("RGBA", (12,12), "#ff0080"))
     except ValueError as exc:
-        assert "key hue" in str(exc)
+        assert "donor" in str(exc)
     else:
-        raise AssertionError("hue fringe accepted")
+        raise AssertionError("unrepairable rose plate accepted")
+    for level in (3,10):
+        plate = Image.new("RGBA", (100,100), (level,0,0,255))
+        plate.paste("white", (4,4,96,96))
+        plate.putpixel((0,0),(255,255,255,255))
+        corrected, floor = black_floor(plate)
+        assert floor == min(level,4)
+        assert corrected.getpixel((1,1))[0] == max(0,level-4)
+        assert corrected.getpixel((50,50)) == (255,255,255,255)
+    rest = Image.new("RGBA", (40,40), "#777777")
+    for mode, target in [("pressed",.6), ("disabled",.5)]:
+        state = rest.copy()
+        state.paste("black",(0,0,40,9))
+        result, gain = state_tone(state, rest, mode)
+        assert np.isclose(gain, target)
+        assert abs(linear(result)[20,20,0]/linear(rest)[20,20,0] - target) < .01
+        for color in ("#111111", "white"):
+            try:
+                state_tone(Image.new("RGBA",rest.size,color),rest,mode)
+            except ValueError as exc:
+                assert "gain" in str(exc)
+            else:
+                raise AssertionError("state gain outside bounds")
     paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
     # The colour offset alone must leave a broken edge detectable. Only
     # heal_axis has continuous stock extending beyond both sides of the cut.
@@ -159,10 +192,16 @@ with TemporaryDirectory() as tmp:
             Image.new("RGB", (256, 256), "white").save(root / "white.png")
             job["crops"] = dict(part=dict(part, file="white.png"))
         jobs.append(job)
+    face = next(j for j in jobs if j["kind"] == "face")
+    jobs.insert(0, dict(face, id="key-face-pressed"))
+    face["id"] = "key-face-rest"
     recipe = root / "jobs.json"
     recipe.write_text(json.dumps(jobs))
     cmd = [Path("scripts/ingest-frames").resolve(), "--v2", recipe, root]
     run(cmd, check=True, cwd=root)
+    receipt = json.loads((root/"private/orc/key-face-pressed/receipt.json").read_text())
+    assert np.isclose(receipt["gain"], .6) and receipt["reference"] == receipt["sources"]["face.png"]
+    jobs.pop(0)
     for row in csv.DictReader((root / "parts-v2.csv").read_text().splitlines()):
         for file in json.loads(row["files"]):
             dpr = file["dpr"]
