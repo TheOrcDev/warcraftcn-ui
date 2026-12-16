@@ -271,7 +271,7 @@
     &:has(> :focus-visible) {
       z-index: 1;
       outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
-      outline-offset: 2px;
+      outline-offset: var(--wc2-focus-offset, 2px);
     }
     @media (hover: hover) and (pointer: fine) {
       &:where([data-rule="action"], [data-rule="choice"]):hover,

@@ -144,11 +144,9 @@
         )
     ) {
     --wc2-bleed: var(--wc2-crest-bleed, 8px);
+    --wc2-focus-offset: calc(2px + var(--wc2-key-outset, 0px));
     min-inline-size: min(100%, 116px);
     cursor: pointer;
-    &:is(:focus-visible, [data-feedback="focus"]) {
-      outline-offset: calc(2px + var(--wc2-key-outset, 0px));
-    }
 
     &[data-recipe="crest"] {
       min-height: 44px;
@@ -158,14 +156,14 @@
           outline: none;
           & > .wc2-orn {
             outline: 2px solid var(--wc2-focus);
-            outline-offset: 2px;
+            outline-offset: var(--wc2-focus-offset);
           }
         }
       }
     }
     &[data-feedback="focus"] {
       outline: 2px solid var(--wc2-focus);
-      outline-offset: 2px;
+      outline-offset: var(--wc2-focus-offset);
     }
     & > .wc2-mark {
       inset: 3px;

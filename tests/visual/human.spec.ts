@@ -130,3 +130,21 @@ test("Night Elf tier one uses its own paint and the shared shade", async ({
     )
   ).toBe(true);
 });
+
+test("Night Elf focus clears the leaves on Key and Crest", async ({ page }) => {
+  await page.goto("/preview/human");
+  const states = page.locator('section[aria-label="Button states"]');
+  await states.evaluate((el) => {
+    el.setAttribute("data-wc2-race", "night-elf");
+    el.removeAttribute("inert");
+  });
+  for (const recipe of ["key", "crest"]) {
+    await page.keyboard.press("Tab");
+    for (const state of [":focus-visible", '[data-feedback="focus"]']) {
+      const host = states.locator(`[data-recipe="${recipe}"]${state}`);
+      const ring = recipe === "crest" ? host.locator(".wc2-orn") : host;
+      await expect(ring).toHaveCSS("outline-style", "solid");
+      await expect(ring).toHaveCSS("outline-offset", "6px");
+    }
+  }
+});
