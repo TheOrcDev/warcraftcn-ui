@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
+const pendingBadge = /Art pending/;
+
 test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -27,7 +29,9 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
   await page.goto("/docs/components/card");
   await page.evaluate(() => document.fonts.ready);
   for (const tile of ["stone", "paper"]) {
-    const card = page.locator(`article .wc2-card[data-tile="${tile}"]`);
+    const card = page.locator(
+      `article .wc2-card:not([data-art])[data-tile="${tile}"]`
+    );
     await expect(card).toHaveAttribute("data-recipe", "keep");
     await expect(card).toHaveAttribute("data-rule", "surface");
     const control = card.getByRole("checkbox", { name: "Track quest" });
@@ -66,7 +70,7 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
 
 test("card race inheritance and forced colors", async ({ page }) => {
   await page.goto("/docs/components/card");
-  const card = page.locator("article .wc2-card").first();
+  const card = page.locator("article .wc2-card:not([data-art])").first();
   const face = card.locator(".wc2-face");
   for (const [race, color] of [
     ["human", "rgb(18, 23, 33)"],
@@ -148,6 +152,94 @@ test("card contrast across every decoded tile pixel", async ({ page }) => {
       expect(contrast.body, label).toBeGreaterThanOrEqual(4.5);
       expect(contrast.title, label).toBeGreaterThanOrEqual(3);
       expect(contrast.focus, label).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test("painted kits on the home page and in the docs", async ({ page }) => {
+  const missing: string[] = [];
+  const loaded: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/art/v2/")) {
+      (response.ok() ? loaded : missing).push(response.url());
+    }
+  });
+  await page.goto("/");
+  await expect(page.locator('.wc2-card[data-art="v2"]')).toBeVisible();
+  await expect(
+    page
+      .getByRole("link", { name: "Get Started", exact: true })
+      .filter({ visible: true })
+      .last()
+  ).toHaveAttribute("href", "/docs");
+  for (const slug of ["button", "card"]) {
+    await page.goto(`/docs/components/${slug}`);
+    const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
+    const part = slug === "card" ? "keep-caps" : "key-frame";
+    await expect(page.getByRole("option", { name: "Orc" })).toHaveCount(0);
+    for (const kit of ["human", "night-elf", "undead"]) {
+      await page.getByRole("combobox", { name: "Race" }).selectOption(kit);
+      const path = `/art/v2/${kit}/${part}@`;
+      await expect(host).toHaveCSS(`--wc2-${part}`, new RegExp(path));
+      await expect
+        .poll(() => loaded.some((url) => url.includes(path)), { message: path })
+        .toBe(true);
+    }
+    for (const button of await page.locator("article .wc2-button").all()) {
+      await expect(button).not.toHaveCSS("content", pendingBadge, {
+        pseudo: "after",
+      });
+    }
+  }
+  expect(
+    loaded.filter(
+      (url) => url.includes("/orc/") && !url.includes("/keep-shade@")
+    )
+  ).toEqual([]);
+  expect(missing).toEqual([]);
+});
+
+test("site navigation links to public docs on mobile", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768);
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Site navigation" });
+  await expect(menu.getByRole("link")).toHaveText(["Docs", "Components"]);
+  await menu.getByRole("link", { name: "Components" }).click();
+  await expect(page).toHaveURL("/docs/components");
+});
+
+test("wide snippets scroll inside the docs column", async ({ page }) => {
+  await page.goto("/docs/components/button");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [360, 768, 820, 900, 1024, 1180, 1440]) {
+    await page.setViewportSize({ width, height: 962 });
+    const result = await page.evaluate(() => {
+      const main = document.querySelector("main");
+      const blocks = [
+        ...document.querySelectorAll<HTMLElement>(
+          "article .fd-scroll-container:has(pre)"
+        ),
+      ].filter((el) => el.scrollWidth > el.clientWidth + 1);
+      const scroll = blocks.every((el) => {
+        el.scrollLeft = el.scrollWidth;
+        const moved = el.scrollLeft > 0;
+        el.scrollLeft = 0;
+        return (
+          moved && ["auto", "scroll"].includes(getComputedStyle(el).overflowX)
+        );
+      });
+      return {
+        right: main?.getBoundingClientRect().right,
+        scroll,
+        count: blocks.length,
+      };
+    });
+    expect(result.right).toBeLessThanOrEqual(width + 1);
+    expect(result.scroll).toBe(true);
+    if (width === 1024) {
+      expect(result.count).toBeGreaterThan(0);
     }
   }
 });

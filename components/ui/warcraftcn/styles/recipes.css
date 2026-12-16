@@ -24,7 +24,6 @@
           [data-wc2-race="human"],
           [data-wc2-race="night-elf"],
           [data-wc2-race="elf"],
-          [data-wc2-race="orc"],
           [data-wc2-race="undead"]
         )
         :not([data-wc2-race])
@@ -103,7 +102,6 @@
           [data-wc2-race="human"],
           [data-wc2-race="night-elf"],
           [data-wc2-race="elf"],
-          [data-wc2-race="orc"],
           [data-wc2-race="undead"]
         )
         :not([data-wc2-race])

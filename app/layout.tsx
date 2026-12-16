@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Analytics } from "@vercel/analytics/next";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import localFont from "next/font/local";
@@ -6,8 +7,27 @@ import SearchDialog from "@/components/search";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 
+import { artURL, rewriteUrls } from "@/registry/art.mjs";
 import "./global.css";
 import type { Metadata } from "next";
+
+// Preview and local builds must serve their own hashes before the live site has them.
+const localArt =
+  process.env.VERCEL_ENV !== "production" &&
+  rewriteUrls(
+    ["button", "card"]
+      .map((part) =>
+        readFileSync(`components/ui/warcraftcn/styles/v2/${part}.css`, "utf8")
+      )
+      .join("\n"),
+    (_token: string, url: string) => {
+      const match = artURL.exec(url);
+      if (!match) {
+        throw new Error("Unexpected art URL in kit styles");
+      }
+      return `url(${match[1]})`;
+    }
+  );
 
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -28,6 +48,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <html className={inter.className} lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col overflow-x-hidden">
+        {localArt && <style>{localArt}</style>}
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -53,7 +74,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
               }}
               visibleToasts={5}
             />
-            <Analytics />
+            {process.env.VERCEL && <Analytics />}
           </RootProvider>
         </ThemeProvider>
       </body>
