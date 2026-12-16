@@ -48,6 +48,22 @@ LAYOUT = {
 SHEET = {part: name for name, (_, names) in LAYOUT.items() for part in names}
 
 
+def record_source(seen, row, sources):
+    """Only independent P17 sprites may come from different candidate sheets."""
+    check(isinstance(sources, list) and len(sources) == 1 and isinstance(sources[0], str)
+          and re.fullmatch("[0-9a-f]{64}", sources[0]), "expected one source SHA-256 per piece")
+    name = row["id"]
+    family = SHEET.get(name, name)
+    if row.get("kind") == "run":
+        family = name.rpartition("-")[0]
+    elif row.get("kind") == "jewel":
+        family = "jewels"
+    elif name in ("crest-shoulder-left", "crest-shoulder-right"):
+        family = "crest-shoulders"
+    key = row["race"], family
+    check(seen.setdefault(key, sources[0]) == sources[0], f"different plates for {family}")
+
+
 def geometry(part, size, dpr):
     name = SHEET[part]
     columns, members = LAYOUT[name]

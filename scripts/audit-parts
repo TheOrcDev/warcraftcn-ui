@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 from assets import metrics as m
 from assets.delivery import SHEET, geometry as sheet_geometry
-from assets.delivery import validate_centre, location
+from assets.delivery import validate_centre, location, record_source
 from assets.frames import require
 from assets.parts import tone_policy, validate_run, rail_settings
 
@@ -26,6 +26,7 @@ bad = []
 states = {}
 runs = {}
 orientations = {}
+plates = {}
 caps = {}
 
 def score(label, metrics, *, waiver=None, light=None):
@@ -68,12 +69,7 @@ def measure(row, file):
     require(flip is None or flip is False or (flip is True and kind == "run"), "only runs may flip")
     if kind == "run":
         group = (race, name.rpartition("-")[0])
-        source = None
-        if flip:
-            sources = json.loads(row["sources"])
-            require(len(sources) == 1, "expected one flipped run plate")
-            source = sources[0]
-        require(orientations.setdefault(group, source) == source, "partial run flip or different plates")
+        require(orientations.setdefault(group, bool(flip)) == bool(flip), "partial run flip")
     dpr = file["dpr"]
     sha = file["sha256"]
     require(race in policy["glow"] and re.fullmatch("[a-z0-9-]+", name), "bad name")
@@ -105,7 +101,11 @@ def measure(row, file):
         require(row["plate"] == plate and pixels[...,3].min() == 1, f"wrong plate {label}")
         require(row["key"] == (key if plate == "interior" else "null"), f"wrong key {label}")
     request = dict(row, toneGain=json.loads(row.get("toneGain", "null")))
-    waiver = tone_policy(request, json.loads(row.get("sources", "[]")), policy)
+    sources = json.loads(row.get("sources") or "[]")
+    if dpr == 1:
+        record_source(plates, row, sources)
+        print(f"{race}/{name} source {sources[0]}")
+    waiver = tone_policy(request, sources, policy)
     if waiver:
         require("q95Bytes2x" in file and sha == waiver[f"export{dpr}x"],
                 "waiver only covers the gated Undead paper export")
@@ -132,6 +132,7 @@ def measure(row, file):
     if args.stage and dpr == 1:
         receipt = root / "private" / race / name / "receipt.json"
         record = json.loads(receipt.read_text())
+        require(sorted(set(record["sources"].values())) == sources, f"stale source {label}")
         output = record["output"]
         require(job["motif"] == output.get("motif"), f"stale motif cut {label}")
         # Earlier receipts only recorded cuts on the input job.
@@ -224,7 +225,7 @@ def measure(row, file):
         if name != "key-frame":
             for i, strip in enumerate(bands):
                 score(f"{label} edge {i}", dict(bump=m.silhouette(strip)/dpr))
-    light = m.plaque_light(job, json.loads(row.get("sources","[]")), file, policy)
+    light = m.piece_light(job, sources, file, policy)
     score(label, values, waiver=waiver if dpr == 2 else None, light=light)
 
 with manifest.open() as stream:

@@ -67,6 +67,7 @@ with TemporaryDirectory() as tmp:
     public.mkdir(parents=True)
     (root / "scripts/assets").mkdir(parents=True)
 
+    source_hash = "b"*64
     def part(name, kind, color, vertical=False):
         fill = kind == "fill"
         size = ((32,128) if vertical else (128,32)) if kind == "run" else (32,32)
@@ -80,7 +81,7 @@ with TemporaryDirectory() as tmp:
         master = root / "private/human" / name
         master.mkdir(parents=True)
         img.save(master / "master.png")
-        (master / "receipt.json").write_text(json.dumps(dict(job={}, output={})))
+        (master / "receipt.json").write_text(json.dumps(dict(job={}, output={}, sources={"fixture":source_hash})))
         files = []
         job = {"kind":kind, "class":"surface" if kind == "frame" else "control",
                "vertical":vertical, "inset":[8,8]}
@@ -95,7 +96,7 @@ with TemporaryDirectory() as tmp:
                               preSeams=pre_seams(sample, job, d)))
         if fill:
             files[1].update(retention=dict(ssim=1, meanDelta=0, p95Delta=0))
-        return dict(race="human", id=name, kind=kind, size=json.dumps(size), master=json.dumps(img.size),
+        return dict(race="human", id=name, kind=kind, sources=json.dumps([source_hash]), size=json.dumps(size), master=json.dumps(img.size),
                     inset="[8,8]", key="#ff00ff", plate="interior" if fill else "#ff00ff",
                     vertical=json.dumps(vertical), hard="false", variance=sharpness(img),
                     files=json.dumps(files), **{"class":job["class"]})
@@ -125,6 +126,10 @@ with TemporaryDirectory() as tmp:
         log = audit([frame, fill, *pairs], public_only=mode)
         for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
             assert f'{tag} {{"lighting":' in log
+    audit([dict(frame, sources=json.dumps(["a"*64]))], "stale source")
+    audit([dict(frame, sources="[]")], "source SHA-256", public_only=True)
+    audit([pairs[0], dict(pairs[1], sources=json.dumps(["c"*64]))],
+          "different plates", public_only=True)
     # Manifest-only checks remain enforceable without the private source.
     motif = dict(threshold=150, pitchRange=[150,600], start=61, pitch=306, count=4, period=1222)
     def tagged(row, record):
@@ -157,7 +162,7 @@ with TemporaryDirectory() as tmp:
     start, end = json.loads(plaque["cuts"])
     for record in (dict(output=dict(motif=rail, cuts=[start,end])),
                    dict(output=dict(motif=rail), job=dict(cuts=[start,end]))):
-        (folder / "receipt.json").write_text(json.dumps(record))
+        (folder / "receipt.json").write_text(json.dumps(dict(record, sources={"plaque":json.loads(plaque["sources"])[0]})))
         audit([dict(plaque, cuts=json.dumps([start+1,end]))], "stale cuts")
 
     # The same fine grain pushes both 2x exports over budget at q95.
@@ -201,10 +206,10 @@ with TemporaryDirectory() as tmp:
     files = json.loads(fill["files"])
     files[1]["preSeams"]["x"]["gradient"] = 1.51
     audit([dict(fill, files=json.dumps(files))], "gradient", public_only=True)
-    flipped = [dict(p, flipX="true", sources='["sheet"]') for p in pairs[2:]]
+    flipped = [dict(p, flipX="true") for p in pairs[2:]]
     audit(flipped)
     audit([flipped[0], dict(flipped[1], flipX="false")], "partial run flip")
-    audit([flipped[0], dict(flipped[1], sources='["other"]')], "different plates")
+    audit([flipped[0], dict(flipped[1], sources=json.dumps(["c"*64]))], "different plates")
     audit([dict(frame, flipX="true")], "only runs may flip")
     audit(pairs[1:], "incomplete run pair")
     audit(pairs + pairs[:1], "duplicate run")
@@ -276,7 +281,7 @@ with TemporaryDirectory() as tmp:
     recorded = [tagged(row,motif) for row in pairs[:2]]
     for row in recorded:
         receipt = root / "private/human" / row["id"] / "receipt.json"
-        receipt.write_text(json.dumps(dict(job={}, output=dict(motif=motif))))
+        receipt.write_text(json.dumps(dict(job={}, output=dict(motif=motif), sources={"fixture":source_hash})))
     audit(recorded)
     audit([tagged(pairs[0],dict(motif,start=62))], "stale motif cut")
     print("Private and public audit regressions passed")

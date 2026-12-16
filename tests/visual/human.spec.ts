@@ -71,7 +71,7 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
   ["orc", 24, 6, 38, 59, 168],
   ["undead", 20, 2, 36, 53, 143],
 ] as const) {
-  test(`${race} tier one uses its own paint and the shared shade`, async ({
+  test(`${race} uses its own paint and the shared shade`, async ({
     page,
     deviceScaleFactor,
   }) => {
@@ -85,6 +85,9 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
     await page.evaluate(() => document.fonts.ready);
     const buttons = page.locator(".wc2-button");
     await expect(buttons).toHaveCount(12);
+    await expect(buttons.locator(".wc2-mark:visible")).toHaveCount(
+      race === "undead" ? 0 : 12
+    );
     await expect(buttons.first()).toHaveCSS("width", "166px");
     // One explicit faction and one inherited from the page.
     for (const index of [0, 1]) {
@@ -119,16 +122,24 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         "background-image",
         new RegExp(`/art/v2/${race}/keep-caps@`)
       );
+      const ornament = await card
+        .locator(".wc2-orn")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
+      expect(ornament).toBe("auto");
       const side = card.locator(".wc2-rails > span").last();
       await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
       await expect(side).toHaveCSS("background-repeat", "repeat-y");
     }
+    await page.waitForLoadState("networkidle");
     expect(
       images.every((path) => path.includes(`@${deviceScaleFactor}x.`))
     ).toBe(true);
     expect(
       images.some((path) => path.startsWith("/art/v2/orc/keep-shade@"))
     ).toBe(true);
+    expect(images.some((path) => path.includes("/jewels@"))).toBe(
+      race !== "undead"
+    );
     for (const part of [
       "key-frame",
       "key-face-disabled",
@@ -136,17 +147,14 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       "keep-v",
       "keep-h",
       "keep-caps",
-      ...(race === "night-elf" ? [] : ["jewels", "plaque", "divider"]),
-      ...(race === "orc"
-        ? [
-            "crest-shoulder-left",
-            "crest-shoulder-right",
-            "rhythm",
-            "orn-left",
-            "orn-chain",
-            "orn-right",
-          ]
-        : []),
+      "plaque",
+      "divider",
+      "rhythm",
+      "orn-left",
+      "orn-right",
+      race === "orc" ? "orn-chain" : "orn-badge",
+      "crest-shoulder-left",
+      "crest-shoulder-right",
       "paper-fill",
       "stone-fill",
     ]) {
@@ -204,6 +212,10 @@ for (const races of [order, [...order].reverse()]) {
         (el) => getComputedStyle(el, "::before").borderImageSource
       );
       expect(source).toContain(`/art/v2/${race}/key-frame@`);
+      await expect(button.locator(".wc2-mark")).toHaveCSS(
+        "display",
+        race === "undead" ? "none" : "grid"
+      );
       await expect(stone).toHaveCSS(
         "background-image",
         new RegExp(`/art/v2/${race}/stone-fill@`)

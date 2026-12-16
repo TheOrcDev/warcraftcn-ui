@@ -14,7 +14,7 @@ from io import BytesIO
 from pathlib import Path
 from subprocess import check_output
 
-from assets.delivery import validate_centre
+from assets.delivery import validate_centre, record_source
 from assets.frames import require
 from assets.metrics import fill_retention, pre_seams
 from assets.parts import encode, master, export_part, tone_policy
@@ -44,7 +44,7 @@ def proof(image, directory, label):
         bg.save(directory / f"{label}-{grey}.png")
 
 
-rows, seen = [], set()
+rows, seen, plates = [], set(), {}
 jobs = json.loads(args.jobs.read_text())
 faces = {(j["race"], j["id"]): j for j in jobs if j["kind"] == "face"}
 for job in jobs:
@@ -60,7 +60,9 @@ for job in jobs:
         job.setdefault("centre", "repeat")
     validate_centre(job, policy)
     sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
-    waiver = tone_policy(job, sorted(set(sources.values())), policy)
+    hashes = sorted(set(sources.values()))
+    record_source(plates, job, hashes)
+    waiver = tone_policy(job, hashes, policy)
     original = deepcopy(job)
     rest = re.sub("-(pressed|disabled)$", "-rest", name)
     image = master(job, root, reference=faces.get((race, rest)))
@@ -114,7 +116,7 @@ for job in jobs:
         if dpr in policy["perceptualDpr"].get(kind, []):
             with Image.open(path) as decoded:
                 row["files"][-1]["retention"] = fill_retention(result, decoded)
-    row["sources"] = sorted(set(sources.values()))
+    row["sources"] = hashes
     row["stock"] = {name:[r-l, b-t] for name, spec in job["crops"].items()
                     for l,t,r,b in [spec["box"]]}
     scripts = {p.name: digest(p) for p in (Path(__file__), *sorted((scripts_dir / "assets").glob("*.py")))}
