@@ -253,12 +253,19 @@ def centre_feature(strip, kind):
     """Look for a repeating mark in the central 40% of the panel between the bevels."""
     h = len(strip)
     margin = round(h * .3)
-    level = rgb2lab(strip[margin:h-margin, :, :3])[..., 0]
+    panel = strip[margin:h-margin]
+    level = np.ma.array(rgb2lab(panel[..., :3])[..., 0], mask=panel[..., 3] <= .5)
     if kind == "divider":
         # A divider has no text panel. Check the shaft along its length so
         # its continuous light and shadow stripes aren't counted as marks.
-        level = np.median(level, axis=0, keepdims=True)
-    return abs(level-ndi.gaussian_filter(level, 3, mode=("reflect", "wrap"))).max()
+        level = np.ma.median(level, axis=0, keepdims=True)
+    # Normalize the blur over painted neighbours only. Transparent RGB
+    # must not contribute even indirectly to the score of a nearby pixel.
+    def blur(values):
+        return ndi.gaussian_filter(values, 3, mode=("reflect", "wrap"))
+    valid = ~np.ma.getmaskarray(level)
+    baseline = blur(level.filled(0)) / np.maximum(blur(valid.astype(float)), 1e-12)
+    return np.abs(level.data - baseline)[valid].max(initial=0.)
 
 
 def plaque_light(job, sources, file, policy):

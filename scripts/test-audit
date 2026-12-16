@@ -71,6 +71,8 @@ with TemporaryDirectory() as tmp:
         fill = kind == "fill"
         size = ((32,128) if vertical else (128,32)) if kind == "run" else (32,32)
         img = Image.new("RGBA", tuple(2*v for v in size), color)
+        if kind == "divider":
+            img.paste("#bbbbbb", (30,0,34,64))
         if kind == "frame":
             img.paste("#444444", (16,48,48,64))
             img.paste("#444444", (48,16,64,48))
@@ -78,6 +80,7 @@ with TemporaryDirectory() as tmp:
         master = root / "private/human" / name
         master.mkdir(parents=True)
         img.save(master / "master.png")
+        (master / "receipt.json").write_text(json.dumps(dict(job={}, output={})))
         files = []
         job = {"kind":kind, "class":"surface" if kind == "frame" else "control",
                "vertical":vertical, "inset":[8,8]}
@@ -130,6 +133,33 @@ with TemporaryDirectory() as tmp:
     for change in (dict(period=1216), dict(count=3), dict(start=120), dict(phase=40)):
         audit([tagged(pairs[0],dict(motif, **change))], "motif", public_only=True)
     audit([dict(tagged(pairs[0],motif), stock='{"part":[1344,310]}')], "128 CSS", public_only=True)
+    divider = part("divider", "divider", "#444444")
+    audit([divider], "short centre", public_only=True)
+    shoulder = part("crest-shoulder-right", "cap", "#444444")
+    audit([shoulder], "lighting", public_only=True)
+
+    # Reuse the approved plaque so each negative alters only one field.
+    with Path("scripts/assets/parts-v2.csv").open() as stream:
+        plaque = next(r for r in csv.DictReader(stream)
+                      if (r["race"],r["id"]) == ("undead","plaque"))
+    for file in json.loads(plaque["files"]):
+        source = ROOT / location(plaque, file)
+        (root / source).parent.mkdir(parents=True, exist_ok=True)
+        (root / source).write_bytes(source.read_bytes())
+    audit([plaque], public_only=True)
+    audit([dict(plaque, motif="null")], "missing Undead plaque motif", public_only=True)
+    rail = json.loads(plaque["motif"])
+    audit([dict(plaque, motif=json.dumps(dict(rail, fromPitch=390)))],
+          "pitch change over 5%", public_only=True)
+    audit([dict(plaque, cuts="null")], "missing rail cuts", public_only=True)
+    folder = root / "private/undead/plaque"
+    folder.mkdir(parents=True)
+    start, end = json.loads(plaque["cuts"])
+    for record in (dict(output=dict(motif=rail, cuts=[start,end])),
+                   dict(output=dict(motif=rail), job=dict(cuts=[start,end]))):
+        (folder / "receipt.json").write_text(json.dumps(record))
+        audit([dict(plaque, cuts=json.dumps([start+1,end]))], "stale cuts")
+
     # The same fine grain pushes both 2x exports over budget at q95.
     # q92 fits, but the lighter tile still fails the decoded dark-field limit.
     grain = np.random.default_rng(42).standard_normal((900,900))
@@ -242,4 +272,11 @@ with TemporaryDirectory() as tmp:
             files[1]["preSeams"]["run"]["gradient"] = 1.51
             trial = dict(pairs[0], files=json.dumps(files))
             audit([trial, pairs[1]], "bottom@2x run pre", public_only=True)
+    # A different valid cut must still match the private receipt.
+    recorded = [tagged(row,motif) for row in pairs[:2]]
+    for row in recorded:
+        receipt = root / "private/human" / row["id"] / "receipt.json"
+        receipt.write_text(json.dumps(dict(job={}, output=dict(motif=motif))))
+    audit(recorded)
+    audit([tagged(pairs[0],dict(motif,start=62))], "stale motif cut")
     print("Private and public audit regressions passed")

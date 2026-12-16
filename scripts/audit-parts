@@ -121,14 +121,22 @@ def measure(row, file):
     job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
     validate_centre(job, policy)
     job["motif"] = json.loads(row.get("motif") or "null")
+    job["cuts"] = json.loads(row.get("cuts") or "null")
     stock = json.loads(row.get("stock", "{}")).get("part")
     if kind == "run":
         validate_run(job, stock)
     elif job["motif"] is not None:
-        job["cuts"] = json.loads(row.get("cuts", "null"))
         rail_settings(job, stock)
     if (race, name) == ("undead", "plaque"):
         require(job["motif"] is not None, "missing Undead plaque motif")
+    if args.stage and dpr == 1:
+        receipt = root / "private" / race / name / "receipt.json"
+        record = json.loads(receipt.read_text())
+        output = record["output"]
+        require(job["motif"] == output.get("motif"), f"stale motif cut {label}")
+        # Earlier receipts only recorded cuts on the input job.
+        cuts = output["cuts"] if "cuts" in output else record["job"].get("cuts")
+        require(job["cuts"] == cuts, f"stale cuts {label}")
     bands = m.strips(pixels, job, dpr)
     if "centre" in bands:
         strip, _ = bands["centre"]

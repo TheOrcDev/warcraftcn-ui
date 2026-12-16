@@ -124,10 +124,21 @@ with TemporaryDirectory() as tmp:
             master(dict(short, kind=kind), root)
     for kind in ("plaque", "divider", "face"):
         panel = np.full((40,60,4), .2)
+        panel[..., 3] = 1
         panel[:6] = 1
         assert centre_feature(panel, kind) < 1
         panel[12:28,20] = 1
         assert centre_feature(panel, kind) > 12
+    # A thin shaft with a gap and a bright hidden stripe. Only painted
+    # highlights should register, even at the edge of a transparent gap.
+    shaft = np.zeros((40,60,4))
+    shaft[20] = [.2, .2, .2, 1]
+    shaft[:,20] = [1,1,1,.5]
+    for kind in ("plaque", "divider"):
+        assert centre_feature(shaft, kind) < 1
+        marked = shaft.copy()
+        marked[20,21] = 1
+        assert centre_feature(marked, kind) > 12
     policy = json.loads(Path("scripts/assets/gate.json").read_text())
     rule = policy["undeadP15"]
     target = dict(race="undead",kind="plaque",id="plaque")
