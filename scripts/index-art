@@ -80,9 +80,23 @@ for name in ("planes", "recipes", "button", "card"):
     outputs[path] = re.sub(r'\[data-wc2-race\]:not\([^)]+\)\s+:not\(\[data-wc2-race\]\)',
                            unsupported, path.read_text())
 races["human"] = ':where(.wc2:not([data-wc2-race], [data-wc2-race] *), [data-wc2-race="human"])'
-for slug, source in render(parts, races):
+
+
+def kit_css(local=False):
+    for slug, source in render(parts, races, local=local):
+        # Keep the bright stone outside the label zone at intermediate widths.
+        if slug == "button":
+            source += ('@layer components{[data-wc2-race]{--wc2-crypt-crop:none;--wc2-selected-light:.28}'
+                       '[data-wc2-race=undead]{--wc2-crypt-crop:"";--wc2-selected-light:.24}'
+                       '@container wc2-plank (154px <= width < 220px){'
+                       '.wc2-button[data-art=v2]>.wc2-face::before{content:var(--wc2-crypt-crop,none);'
+                       'background:var(--face) center/auto 32px repeat-y}}}')
+        yield slug, source
+
+
+for slug, source in kit_css():
     outputs[v2 / f"{slug}.css"] = source
-for slug, source in render(parts, races, local=True):
+for slug, source in kit_css(local=True):
     if len(source.encode()) > 1.6 * 1024**2:
         raise SystemExit(f"Local budget: {slug}")
     if "--local" in sys.argv:

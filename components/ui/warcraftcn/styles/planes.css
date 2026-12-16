@@ -1,4 +1,5 @@
 @import "./recipes.css";
+@import "./v2/motion.css";
 
 /* Pilot hosts opt in with data-art="v2". Use data-class independently of sm/lg.
    All decorative children are empty, aria-hidden siblings before the label. */
@@ -330,7 +331,7 @@
       --rim-time: var(--wc2-expand, var(--wc2-hover));
       --centre-time: var(--rim-time);
       --rim: 1;
-      --belly: 0.28;
+      --belly: var(--wc2-selected-light, 0.28);
       --jewel-x: 100%;
       color: var(--wc2-active);
       transition-delay: 0s;
@@ -373,7 +374,8 @@
       }
       &::before,
       & > .wc2-orn {
-        opacity: 0.6;
+        /* Keep light pages from showing through the disabled trim. */
+        filter: brightness(0.65);
       }
       & > :is(.wc2-face, .wc2-label) {
         translate: none;
@@ -401,14 +403,6 @@
 }
 
 @layer components {
-  /* The Undead frame already has brass studs. Reset at each nested race. */
-  [data-wc2-race] {
-    --wc2-control-mark: grid;
-  }
-  [data-wc2-race="undead"] {
-    --wc2-control-mark: none;
-  }
-
   /* A zero-height item contributes to the Button's intrinsic width. Flex rows
      can still shrink it to the shared 116px minimum in button.css. */
   .wc2-frame.wc2-button[data-recipe][data-art="v2"]:where(
@@ -425,9 +419,6 @@
     ) {
     --inline-padding: 32px;
     max-inline-size: min(100%, var(--wc2-key-face-limit, 100%));
-    &[data-class="control"] > .wc2-mark {
-      display: var(--wc2-control-mark, grid);
-    }
 
     &[data-size="sm"] {
       --inline-padding: 24px;

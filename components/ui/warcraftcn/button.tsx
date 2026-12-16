@@ -9,6 +9,8 @@ import {
 
 import { cn } from "@/lib/utils";
 
+import { TouchAction } from "./button-touch";
+
 import "./styles/button.css";
 
 // Keep standalone v1 class consumers (including Pagination) on their original styles.
@@ -52,6 +54,15 @@ function disabledProps(child: SlotChild) {
     : inert;
 }
 
+function isUnavailable(props: ButtonProps, child: SlotChild | null) {
+  return (
+    props.disabled ||
+    [true, "true"].includes(
+      props["aria-disabled"] ?? child?.props["aria-disabled"] ?? false
+    )
+  );
+}
+
 function commandRecipe(unavailable: boolean, armed: boolean) {
   if (unavailable) {
     return "disabled";
@@ -85,11 +96,7 @@ function Button({
   ...props
 }: ButtonProps) {
   const child = asChild ? (Children.only(children) as SlotChild) : null;
-  const unavailable =
-    disabled ||
-    [true, "true"].includes(
-      props["aria-disabled"] ?? child?.props["aria-disabled"] ?? false
-    );
+  const unavailable = isUnavailable({ disabled, ...props }, child);
   const armed =
     command && [true, "true"].includes(props["aria-pressed"] ?? false);
   const recipe = variant === "frame" ? "crest" : "key";
@@ -122,7 +129,7 @@ function Button({
     </>
   );
   const Comp = asChild ? Slot.Root : "button";
-  return (
+  const button = (
     <Comp
       {...props}
       aria-disabled={unavailable || undefined}
@@ -139,6 +146,11 @@ function Button({
         ? cloneElement(child, unavailable ? disabledProps(child) : {}, content)
         : content}
     </Comp>
+  );
+  return paint["data-art"] ? (
+    <TouchAction disabled={!!unavailable}>{button}</TouchAction>
+  ) : (
+    button
   );
 }
 

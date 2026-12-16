@@ -22,9 +22,6 @@ export default function Motion({ paint }: { paint: string }) {
   const [disabled, setDisabled] = useState(false);
   const [selected, setSelected] = useState("");
   const [replay, setReplay] = useState(false);
-  // Some touch browsers dispatch a tap without ever matching :active.
-  const [held, setHeld] = useState("");
-  const release = () => setHeld("");
   const replayState = replay ? "hover" : undefined;
   useEffect(() => {
     if (!replay) {
@@ -55,7 +52,6 @@ export default function Motion({ paint }: { paint: string }) {
               className="min-h-11 cursor-pointer px-1 underline-offset-8 aria-pressed:font-bold aria-pressed:underline"
               key={id}
               onClick={() => {
-                release();
                 setRace(id);
                 setReplay(false);
                 setSelected("");
@@ -83,16 +79,12 @@ export default function Motion({ paint }: { paint: string }) {
                   aria-pressed={selected === action}
                   art="v2"
                   className="select-none"
-                  data-feedback={held === action ? "press" : replayState}
+                  data-feedback={replayState}
                   disabled={disabled}
                   onClick={() => {
                     setReplay(false);
                     setSelected(selected === action ? "" : action);
                   }}
-                  onPointerCancel={release}
-                  onTouchCancel={release}
-                  onTouchEnd={release}
-                  onTouchStart={() => setHeld(action)}
                   type="button"
                   variant={i ? "frame" : "default"}
                 >
@@ -121,7 +113,6 @@ export default function Motion({ paint }: { paint: string }) {
               checked={disabled}
               onChange={() => {
                 setReplay(false);
-                release();
                 setDisabled(!disabled);
               }}
               type="checkbox"
@@ -136,6 +127,14 @@ export default function Motion({ paint }: { paint: string }) {
             />
             Light page
           </label>
+        </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-8">
+          <Button art="v2" disabled>
+            Disabled Key
+          </Button>
+          <Button art="v2" disabled variant="frame">
+            Disabled Crest
+          </Button>
         </div>
       </div>
     </main>
