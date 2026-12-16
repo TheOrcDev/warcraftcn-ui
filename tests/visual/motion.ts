@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import sharp from "sharp";
+import { hang } from "../../scripts/assets/gate.json";
 
 const linear = Array.from({ length: 256 }, (_, i) =>
   i <= 10 ? i / 3294.6 : ((i / 255 + 0.055) / 1.055) ** 2.4
@@ -199,6 +200,7 @@ function cardFrames(els: Element[], t: number) {
       );
       const caps = orn.getBoundingClientRect();
       return {
+        top: caps.top - card.top + Number.parseFloat(css.top),
         bleed:
           pseudo === "::before"
             ? card.left - caps.left - Number.parseFloat(css.marginLeft)
@@ -222,13 +224,6 @@ function cardFrames(els: Element[], t: number) {
   });
 }
 
-const hang: Record<string, number> = {
-  human: 3,
-  orc: 11,
-  "night-elf": 9,
-  undead: 5,
-};
-
 function checkSprite(
   { race, trim, shade, sprays }: ReturnType<typeof cardFrames>[number],
   step: number
@@ -246,7 +241,8 @@ function checkSprite(
     expect(Math.abs(spray.angle)).toBeLessThanOrEqual(
       Math.abs(peak[i]) + 0.001
     );
-    expect(spray.bleed).toBeCloseTo(hang[String(race)]);
+    expect(spray.bleed).toBeCloseTo(hang[race as keyof typeof hang]);
+    expect(spray.top).toBeCloseTo(48);
     // Even a full 40px lever at this angle stays inside the Surface bleed.
     expect(
       spray.bleed + (40 * Math.abs(spray.angle) * Math.PI) / 180

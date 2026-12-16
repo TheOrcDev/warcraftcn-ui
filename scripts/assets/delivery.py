@@ -248,14 +248,19 @@ def render(rows, races, local=False):
             base.append(f'--wc2-key-glow-end:{row["inset"][0]}px;')
         if name == "keep-caps":
             cuts = json.loads(row.get("cuts") or "null")
-            legacy = {"human":3, "night-elf":7, "undead":5, "orc":11}
-            anchor = cuts["anchor"] if cuts else legacy[race]
+            hang = policy["hang"][race]
+            anchor = cuts["anchor"] if cuts else hang
             base.append(f'--wc2-keep-anchor:{anchor}px;--wc2-keep-cap:{row["cell"][0]}px;')
             # P17 sprites attach to the band independently of P18 cap padding.
-            hang = {"human":3, "night-elf":9, "undead":5, "orc":11}
-            base.append(f'--wc2-hang:{hang[race]}px;')
+            base.append(f'--wc2-hang:{hang}px;--wc2-rails:wc2-{race};')
+            if race == "orc":
+                base.append('--wc2-card-min:calc(2 * var(--wc2-keep-cap) + 48px);')
+            else:
+                base.append('--wc2-card-min:159px;')
             for side in ("top","bottom","left","right"):
-                lengths = cuts["sides"][side] if cuts else [row["cell"][0]-anchor]
+                lengths = cuts["sides"][side] if cuts else [40]
+                if len(set(lengths)) == 1:
+                    lengths = lengths[:1]
                 base.append(f'--wc2-j{side[0]}:'+" ".join(f"{n}px" for n in lengths)+";")
         if name in ("keep-h","keep-v"):
             base.append(f'--wc2-{name}-period:{max(row["cell"])}px;')

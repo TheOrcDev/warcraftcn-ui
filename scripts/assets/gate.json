@@ -1,4 +1,5 @@
 {
+  "hang": { "human": 3, "night-elf": 9, "undead": 5, "orc": 11 },
   "joins": {
     "outer": 0.5,
     "inner": 0.5,

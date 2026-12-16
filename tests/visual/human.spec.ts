@@ -126,11 +126,32 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         .evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
       expect(ornament).toBe("auto");
       const side = card.locator(".wc2-rails > span").last();
-      await expect(side).toHaveCSS(
-        "background-size",
-        `${deviceScaleFactor === 2 ? 48 : 58}px ${rail}px`
-      );
-      await expect(side).toHaveCSS("background-repeat", "no-repeat round");
+      const splitBone =
+        race === "undead" &&
+        (await card.evaluate((el) => el.getBoundingClientRect().height)) < 217;
+      const style = await side.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return [
+          css.backgroundSize,
+          css.backgroundRepeat,
+          css.getPropertyValue("--span"),
+        ];
+      });
+      const cropped = Number(style[2]);
+      if (race === "orc") {
+        expect(style.slice(0, 2)).toEqual([`auto ${rail}px`, "repeat-y"]);
+      } else {
+        expect(style[0].split(" ")[0]).toBe(
+          deviceScaleFactor === 2 ? "48px" : "58px"
+        );
+        const repeat = splitBone ? "no-repeat" : "no-repeat round";
+        const pitch = splitBone ? 86 : rail;
+        expect(style[1]).toBe(cropped ? "repeat-y" : repeat);
+        expect(Number.parseFloat(style[0].split(" ")[1])).toBeCloseTo(
+          cropped ? (100 * rail) / cropped : pitch,
+          2
+        );
+      }
     }
     if (race === "undead") {
       const badge = page.locator('[data-slot="card-title"] > span');
@@ -278,7 +299,7 @@ for (const [race, oldCap] of Object.entries({
       "Audited in the three-engine planes matrix with uv"
     );
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 2000, height: 1500 });
+    await page.setViewportSize({ width: 2960, height: 2000 });
     await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });
     await page.addStyleTag({
       content: `
@@ -298,18 +319,31 @@ for (const [race, oldCap] of Object.entries({
         if (!original) {
           throw new Error(tile);
         }
-        for (const [i, width] of [320, 360, 480, 640, 960].entries()) {
-          const card = original.cloneNode(true) as HTMLElement;
-          for (const el of card.querySelectorAll(
-            ":scope > :not([aria-hidden=true])"
-          )) {
-            el.remove();
+        let x = 20;
+        for (const width of [320, 360, 480, 640, 960]) {
+          for (const [height, offset] of [
+            [159, 0],
+            [178, 200],
+            [206, 420],
+            [260, 680],
+          ]) {
+            const card = original.cloneNode(true) as HTMLElement;
+            for (const el of card.querySelectorAll(
+              ":scope > :not([aria-hidden=true])"
+            )) {
+              el.remove();
+            }
+            card.style.cssText = `position:absolute;left:${x}px;top:${j * 1000 + offset + 20}px;width:${width}px;max-width:none;height:${height}px;`;
+            // The legacy Orc minimum is 166px. Force only this negative control.
+            if (faction === "orc" && height === 159) {
+              card.style.minBlockSize = "159px";
+            }
+            grid.append(card);
+            if (card.offsetWidth !== width || card.offsetHeight !== height) {
+              throw new Error("wrong Card geometry");
+            }
           }
-          card.style.cssText = `position:absolute;left:${j * 1000 + 20}px;top:${i * 300 + 20}px;width:${width}px;max-width:none;height:260px;`;
-          grid.append(card);
-          if (card.offsetWidth !== width || card.offsetHeight !== 260) {
-            throw new Error("wrong Card geometry");
-          }
+          x += width + 40;
         }
       }
       const card = grid.firstElementChild as HTMLElement;
@@ -322,7 +356,54 @@ for (const [race, oldCap] of Object.entries({
           );
         }
       );
+      const spans = Array.from(grid.children)
+        .slice(0, 4)
+        .map((el) => {
+          const rail = el.querySelectorAll(".wc2-rails > span:last-child")[0];
+          const css = getComputedStyle(rail);
+          const span = Number(css.getPropertyValue("--span"));
+          const size = Number.parseFloat(css.backgroundSize.split(" ")[1]);
+          const period = Number.parseFloat(
+            css.getPropertyValue("--wc2-keep-v-period")
+          );
+          if (
+            span &&
+            (Math.abs((size * span) / 100 - period) > 0.01 ||
+              css.backgroundRepeat !== "repeat-y")
+          ) {
+            throw new Error("incorrect side crop");
+          }
+          return [span, css.backgroundRepeat === "no-repeat" ? size : 0];
+        });
+      // Exercise both sides of each pitch change, including the gap before two repeats fit.
+      const probe = card.cloneNode(true) as HTMLElement;
+      grid.append(probe);
+      const rail = probe.querySelectorAll(".wc2-rails > span:last-child")[0];
+      for (const height of [
+        159, 165, 166, 167, 168, 168.25, 169, 192, 193, 216, 217, 223, 224, 225,
+        239, 240, 296, 297, 314, 315,
+      ]) {
+        probe.style.height = `${height}px`;
+        const css = getComputedStyle(rail);
+        const size = css.backgroundSize.split(" ")[1];
+        const length = rail.getBoundingClientRect().height;
+        const period = Number.parseFloat(
+          css.getPropertyValue("--wc2-keep-v-period")
+        );
+        let scale = Number.parseFloat(size) / period;
+        if (size.endsWith("%")) {
+          scale *= length / 100;
+        }
+        if (css.backgroundRepeat === "no-repeat round") {
+          scale = length / (period * Math.max(1, Math.round(length / period)));
+        }
+        if (!(scale >= 0.749_99 && scale <= 1.350_01)) {
+          throw new Error(`${height}px rail scaled to ${scale}`);
+        }
+      }
+      probe.remove();
       return {
+        spans,
         cuts,
         caps: getComputedStyle(card).getPropertyValue("--wc2-keep-caps"),
       };
@@ -340,7 +421,12 @@ for (const [race, oldCap] of Object.entries({
     });
     writeFileSync(
       info.outputPath("joins.json"),
-      JSON.stringify({ race, dpr: deviceScaleFactor, cuts: data.cuts })
+      JSON.stringify({
+        race,
+        dpr: deviceScaleFactor,
+        cuts: data.cuts,
+        spans: data.spans,
+      })
     );
     const audit = spawnSync(
       "scripts/audit-parts",

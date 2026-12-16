@@ -132,7 +132,7 @@
     flex-direction: column;
     gap: 16px;
     min-width: 0;
-    min-block-size: calc(2 * (var(--wc2-cap-h) - var(--wc2-bleed)) + 1px);
+    min-block-size: var(--wc2-card-min);
     padding: 36px;
     font: 1.125rem / 1.4 var(--wc2-prose);
     overflow-wrap: anywhere;
@@ -145,6 +145,7 @@
     }
     & > .wc2-orn::before,
     & > .wc2-orn::after {
+      top: calc(48px + var(--wc2-bleed));
       margin-inline: calc(var(--wc2-bleed) - var(--wc2-hang, var(--wc2-bleed)));
     }
     /* Round from the cut. Pin the cross axis to the packed sheet including its gutter. */
@@ -155,6 +156,7 @@
       position: absolute;
       inset: 0;
       z-index: -2;
+      container: var(--wc2-rails) / size;
       pointer-events: none;
       & > span {
         position: absolute;
@@ -175,12 +177,63 @@
         background-position: left bottom;
       }
       & > :nth-child(n + 3) {
+        --span: 0;
+        --cross: 58px;
         width: 20px;
         background:
-          var(--wc2-keep-v) left top / 58px var(--wc2-keep-v-period) no-repeat
-          round;
+          var(--wc2-keep-v) left top / var(--cross) var(--wc2-keep-v-period)
+          no-repeat round;
         @media (min-resolution: 1.5dppx) {
-          background-size: 48px var(--wc2-keep-v-period);
+          --cross: 48px;
+        }
+        /* Short runs use a window of the same sheet, ending at a mortar joint.
+           Bridge the 1.35–1.5 period gap with one more whole block. */
+        @container wc2-human (height < 167px) or (224px < height < 240px) {
+          --span: 82;
+          background-repeat: repeat-y;
+          background-size: var(--cross) calc(9700% / var(--span));
+          @container wc2-human (height > 200px) {
+            --span: 112;
+          }
+        }
+        @container wc2-night-elf (height < 224px) or (296px < height < 315px) {
+          --span: 146;
+          background-repeat: repeat-y;
+          background-size: var(--cross) calc(12100% / var(--span));
+          @container wc2-night-elf (height < 224px) {
+            --span: 73;
+          }
+          @container wc2-night-elf (height < 193px) {
+            --span: 48;
+            background-position-y: bottom;
+          }
+          @container wc2-night-elf (height < 169px) {
+            --span: 47;
+          }
+          @container wc2-night-elf (height < 168.25px) {
+            --span: 26.125;
+            background-position-y: top;
+          }
+          @container wc2-night-elf (height < 166px) {
+            --span: 24.5;
+            /* The matching half-block is at the other end of the right rail. */
+            &:last-child {
+              background-position-y: bottom;
+            }
+          }
+        }
+        /* A single bone has no shorter joint. Anchor both ends at the
+           same pitch and extend only its straight shaft at the centre. */
+        @container wc2-undead (height < 217px) {
+          background-repeat: no-repeat;
+          background-size: var(--cross) 86px;
+          &::after {
+            position: absolute;
+            inset: 50% 0 0;
+            content: "";
+            background: inherit;
+            background-position-y: bottom;
+          }
         }
       }
       & > :nth-child(3) {
@@ -190,7 +243,20 @@
       & > :last-child {
         inset-block: var(--wc2-jr);
         right: 0;
-        background-position: right top;
+        background-position-x: right;
+      }
+      /* The previous Orc plate repeats at native pitch under the caps. */
+      @container wc2-orc (height > 0px) {
+        & > :nth-child(-n + 2) {
+          background-repeat: repeat-x;
+          background-position-x: center;
+          background-size: var(--wc2-keep-h-period) auto;
+        }
+        & > :nth-child(n + 3) {
+          background-repeat: repeat-y;
+          background-position-y: center;
+          background-size: auto var(--wc2-keep-v-period);
+        }
       }
     }
     & > .wc2-straps {
