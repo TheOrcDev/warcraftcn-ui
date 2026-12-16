@@ -191,8 +191,8 @@ function component(name) {
       external(entry, id);
     } else if (id.endsWith(".css")) {
       stylesheet(entry, join(id));
-    } else if (id === "./assets/spinner-path") {
-      stageFile(entry, "assets/spinner-path.ts", read(join(root, `${id}.ts`)));
+    } else if (id === "./assets/spinner-path" || id === "./button-touch") {
+      stageFile(entry, join(`${id}.ts`), read(join(root, `${id}.ts`)));
     } else {
       depend(entry, join(id));
     }

@@ -155,17 +155,9 @@
     cursor: pointer;
 
     &[data-recipe="crest"] {
+      --wc2-focus-offset: calc(2px + max(10px, var(--wc2-key-outset, 0px)));
       min-height: 44px;
       padding-inline: 22px;
-      @media (forced-colors: none) {
-        &:is(:focus-visible, [data-feedback="focus"]) {
-          outline: none;
-          & > .wc2-orn {
-            outline: 2px solid var(--wc2-focus);
-            outline-offset: var(--wc2-focus-offset);
-          }
-        }
-      }
     }
     &[data-feedback="focus"] {
       outline: 2px solid var(--wc2-focus);

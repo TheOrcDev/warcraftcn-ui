@@ -61,6 +61,11 @@
       ],
       "files": [
         {
+          "path": "components/ui/warcraftcn/button-touch.ts",
+          "type": "registry:file",
+          "target": "@ui/warcraftcn/button-touch.ts"
+        },
+        {
           "path": "components/ui/warcraftcn/button.tsx",
           "type": "registry:ui",
           "target": "@ui/warcraftcn/button.tsx"

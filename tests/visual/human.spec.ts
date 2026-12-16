@@ -85,9 +85,6 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
     await page.evaluate(() => document.fonts.ready);
     const buttons = page.locator(".wc2-button");
     await expect(buttons).toHaveCount(12);
-    await expect(buttons.locator(".wc2-mark:visible")).toHaveCount(
-      race === "undead" ? 0 : 12
-    );
     await expect(buttons.first()).toHaveCSS("width", "166px");
     // One explicit faction and one inherited from the page.
     for (const index of [0, 1]) {
@@ -176,7 +173,13 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       )
     ).toBe(true);
   });
-
+}
+for (const [race, bleed] of [
+  ["human", 0],
+  ["orc", 6],
+  ["night-elf", 4],
+  ["undead", 2],
+] as const) {
   test(`${race} focus clears both Key and Crest`, async ({ page }) => {
     await page.goto("/preview/human");
     const states = page.locator('section[aria-label="Button states"]');
@@ -188,9 +191,35 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       await page.keyboard.press("Tab");
       for (const state of [":focus-visible", '[data-feedback="focus"]']) {
         const host = states.locator(`[data-recipe="${recipe}"]${state}`);
-        const ring = recipe === "crest" ? host.locator(".wc2-orn") : host;
-        await expect(ring).toHaveCSS("outline-style", "solid");
-        await expect(ring).toHaveCSS("outline-offset", `${bleed + 2}px`);
+        await expect(host).toHaveCSS("outline-style", "solid");
+        await expect(host).toHaveCSS(
+          "outline-offset",
+          recipe === "crest" ? "12px" : `${bleed + 2}px`
+        );
+        expect(
+          await host.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const margin =
+              Number.parseFloat(getComputedStyle(el).outlineOffset) - 2;
+            const frame = getComputedStyle(el, "::before").borderImageOutset;
+            if (Number.parseFloat(frame) > margin) {
+              return false;
+            }
+            for (const child of el.querySelectorAll(".wc2-label,.wc2-orn")) {
+              const { left, right, top, bottom } =
+                child.getBoundingClientRect();
+              if (
+                left < box.left - margin ||
+                right > box.right + margin ||
+                top < box.top - margin ||
+                bottom > box.bottom + margin
+              ) {
+                return false;
+              }
+            }
+            return true;
+          })
+        ).toBe(true);
       }
     }
     await page.waitForLoadState("networkidle");
@@ -218,9 +247,9 @@ for (const races of [order, [...order].reverse()]) {
         (el) => getComputedStyle(el, "::before").borderImageSource
       );
       expect(source).toContain(`/art/v2/${race}/key-frame@`);
-      await expect(button.locator(".wc2-mark")).toHaveCSS(
-        "display",
-        race === "undead" ? "none" : "grid"
+      await expect(button.locator(".wc2-mark > span").first()).toHaveCSS(
+        "background-image",
+        race === "undead" ? "none" : new RegExp(`/art/v2/${race}/jewels@`)
       );
       await expect(stone).toHaveCSS(
         "background-image",
