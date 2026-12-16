@@ -16,6 +16,7 @@ export function ModeSwitcher() {
       <label>
         <span className="sr-only xl:not-sr-only">Race </span>
         <select
+          aria-label="Race"
           onChange={(event) => {
             const value = event.target.value;
             document.documentElement.dataset.wc2Race = value;
@@ -35,15 +36,17 @@ export function ModeSwitcher() {
           ))}
         </select>
       </label>
-      <select
-        aria-label="Theme"
-        onChange={(event) => setTheme(event.target.value)}
-        value={theme ?? "system"}
-      >
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
+      <label>
+        <select
+          aria-label="Theme"
+          onChange={(event) => setTheme(event.target.value)}
+          value={theme ?? "system"}
+        >
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
     </div>
   );
 }

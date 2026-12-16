@@ -7,11 +7,11 @@ import { SearchDocumentation } from "./search-documentation";
 export function SiteHeader() {
   return (
     <header className="site-bar sticky top-0 z-50">
-      <div className="mx-auto flex min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-2 px-2 md:gap-x-5 md:px-6">
-        <Link className="site-brand wc2-plaque hidden md:grid" href="/">
+      <div className="mx-auto flex min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-1 px-1 sm:gap-x-2 sm:px-2 md:gap-x-5 md:px-6">
+        <Link className="site-brand wc2-plaque hidden lg:grid" href="/">
           Warcraftcn
         </Link>
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <MobileNav />
         </div>
         <nav aria-label="Main" className="hidden gap-5 lg:flex">
@@ -24,7 +24,7 @@ export function SiteHeader() {
         <SearchDocumentation />
         <ModeSwitcher />
         <a
-          className="hidden lg:block"
+          className="inline-flex min-h-11 items-center"
           href="https://github.com/TheOrcDev/warcraftcn-ui"
         >
           GitHub

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
 const embeddedArt = /data:image\/webp/;
+const undeadStone = /undead\/stone-fill@1x/;
 const pendingBadge = /Art pending/;
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -175,6 +176,13 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
   ).toHaveAttribute("href", "/docs");
   for (const slug of ["button", "card"]) {
     await page.goto(`/docs/components/${slug}`);
+    const preload = page.locator('link[rel="preload"][href*="stone-fill@"]');
+    if (slug === "card") {
+      // The last kit selected on the Button page survives navigation.
+      await expect(preload).toHaveAttribute("href", undeadStone);
+    } else {
+      await expect(preload).toHaveCount(0);
+    }
     const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
     const part = slug === "card" ? "keep-caps" : "key-frame";
     const race = page.getByRole("combobox", { name: "Race" });
@@ -184,6 +192,7 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
     });
     await page.reload();
     await expect(race).toHaveValue("orc");
+    await expect(preload).toHaveCount(0);
     await expect(host).toHaveCSS("border-image-source", embeddedArt, {
       pseudo: "before",
     });
@@ -225,6 +234,14 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   for (const width of [360, 768, 820, 900, 1024, 1180, 1440]) {
     await page.setViewportSize({ width, height: 962 });
+    const header = page.locator("header.site-bar");
+    await expect(header.getByRole("link", { name: "GitHub" })).toBeVisible();
+    await expect(
+      width < 1024
+        ? header.getByRole("button", { name: "Open navigation" })
+        : header.getByRole("link", { name: "Docs", exact: true })
+    ).toBeVisible();
+    await expect(header).toHaveCSS("height", "56px");
     const result = await page.evaluate(() => {
       const main = document.querySelector("main");
       const blocks = [
