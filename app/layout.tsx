@@ -7,18 +7,27 @@ import SearchDialog from "@/components/search";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 
+import { artURL, rewriteUrls } from "@/registry/art.mjs";
 import "./global.css";
 import type { Metadata } from "next";
 
 // Preview and local builds must serve their own hashes before the live site has them.
 const localArt =
   process.env.VERCEL_ENV !== "production" &&
-  ["button", "card"]
-    .map((part) =>
-      readFileSync(`components/ui/warcraftcn/styles/v2/${part}.css`, "utf8")
-    )
-    .join("\n")
-    .replaceAll("https://www.warcraftcn.com/art/v2/", "/art/v2/");
+  rewriteUrls(
+    ["button", "card"]
+      .map((part) =>
+        readFileSync(`components/ui/warcraftcn/styles/v2/${part}.css`, "utf8")
+      )
+      .join("\n"),
+    (_token: string, url: string) => {
+      const match = artURL.exec(url);
+      if (!match) {
+        throw new Error("Unexpected art URL in kit styles");
+      }
+      return `url(${match[1]})`;
+    }
+  );
 
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
