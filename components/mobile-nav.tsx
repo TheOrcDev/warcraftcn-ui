@@ -14,7 +14,7 @@ import {
 export default function MobileNav() {
   const [open, setOpen] = useState(false);
   return (
-    <Drawer onOpenChange={setOpen} open={open}>
+    <Drawer autoFocus onOpenChange={setOpen} open={open}>
       <DrawerTrigger aria-label="Open navigation" className="min-h-11 min-w-11">
         Menu
       </DrawerTrigger>

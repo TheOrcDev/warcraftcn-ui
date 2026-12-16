@@ -8,7 +8,17 @@ test("the guide lists every component and marks the active page", async ({
   const mobile = (page.viewportSize()?.width ?? 0) < 768;
   const trigger = page.getByRole("button", { name: "Open navigation" });
   if (mobile) {
-    await trigger.click();
+    await trigger.press("Enter");
+    const drawer = page.getByRole("dialog", { name: "Site navigation" });
+    const close = drawer.getByRole("button", { name: "Close" });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(drawer.locator(":focus")).toHaveCount(1);
+    await drawer.getByRole("link").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(drawer.getByRole("link").first()).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(drawer.getByRole("link").last()).toBeFocused();
   }
   const nav = page.getByRole("navigation", { name: "Documentation" });
   const paths = await nav
