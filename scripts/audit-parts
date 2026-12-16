@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from assets import metrics as m
-from assets.delivery import validate_centre
+from assets.delivery import SHEET, geometry as sheet_geometry
+from assets.delivery import validate_centre, location
 from assets.frames import require
 from assets.parts import tone_policy, validate_run, rail_settings
 
@@ -78,15 +79,21 @@ def measure(row, file):
     require(race in policy["glow"] and re.fullmatch("[a-z0-9-]+", name), "bad name")
     require(re.fullmatch("[a-f0-9]{64}", sha) and dpr in (1, 2), "bad export")
     label = f"{race}/{name}@{dpr}x"
-    path = root / "public/art/v2" / f"{label}.{sha[:10]}.webp"
-    require(hashlib.sha256(path.read_bytes()).hexdigest() == sha, label)
+    asset = file.get("sheet", file)
+    owner = dict(row, id=SHEET[name]) if "sheet" in file else row
+    path = root / "public/art/v2" / location(owner, asset)
+    require(asset["dpr"] == dpr and hashlib.sha256(path.read_bytes()).hexdigest() == asset["sha256"], label)
     img = Image.open(path).convert("RGBA")
     size = json.loads(row["size"])
+    if "sheet" in file:
+        dims, rect = sheet_geometry(name, size, dpr)
+        require(img.size == dims, f"invalid sheet {label}")
+        img = img.crop(rect)
     require(img.size == tuple(n*dpr for n in size), label)
     pixels = np.asarray(img)/255
     rgb = pixels[..., :3]
     values = {}
-    require(path.stat().st_size <= 1024*file["kib"], label)
+    require(path.stat().st_size <= 1024*asset["kib"], label)
     key = "#ff0080" if race == "night-elf" else "#ff00ff"
     if kind == "jewel" and race == "undead":
         key = "#00ff00"

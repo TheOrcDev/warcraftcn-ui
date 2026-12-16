@@ -101,7 +101,12 @@ function Button({
       {paint["data-art"] && (
         <>
           <span aria-hidden="true" className="wc2-glow" />
-          <span aria-hidden="true" className="wc2-mark" />
+          <span aria-hidden="true" className="wc2-mark">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
           {recipe === "crest" && (
             <span aria-hidden="true" className="wc2-orn" />
           )}

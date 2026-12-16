@@ -113,18 +113,15 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         .locator(".wc2-face")
         .evaluate((el) => getComputedStyle(el).backgroundImage);
       expect(fill).toContain(`/art/v2/${race}/${tile}-fill@`);
-      // Chromium versions serialize a common size once or once per layer.
-      for (const [layer, size, count] of [
-        [".wc2-orn", `${cap}px ${cap}px`, 4],
-        [".wc2-rails", `20px ${rail}px`, 2],
-      ] as const) {
-        const actual = await card
-          .locator(layer)
-          .evaluate((el) => getComputedStyle(el).backgroundSize);
-        expect([size, new Array(count).fill(size).join(", ")]).toContain(
-          actual
-        );
-      }
+      const corner = card.locator(".wc2-orn > span").last();
+      await expect(corner).toHaveCSS("width", `${cap}px`);
+      await expect(corner).toHaveCSS(
+        "background-image",
+        new RegExp(`/art/v2/${race}/keep-caps@`)
+      );
+      const side = card.locator(".wc2-rails > span").last();
+      await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
+      await expect(side).toHaveCSS("background-repeat", "repeat-y");
     }
     expect(
       images.every((path) => path.includes(`@${deviceScaleFactor}x.`))
@@ -136,7 +133,20 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       "key-frame",
       "key-face-disabled",
       "key-face-pressed",
-      "keep-run-v-left",
+      "keep-v",
+      "keep-h",
+      "keep-caps",
+      ...(race === "night-elf" ? [] : ["jewels", "plaque", "divider"]),
+      ...(race === "orc"
+        ? [
+            "crest-shoulder-left",
+            "crest-shoulder-right",
+            "rhythm",
+            "orn-left",
+            "orn-chain",
+            "orn-right",
+          ]
+        : []),
       "paper-fill",
       "stone-fill",
     ]) {

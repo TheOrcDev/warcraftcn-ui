@@ -126,7 +126,7 @@ For every race, pair the pressed and disabled interior crops with the accepted P
 - **Short centres.** Below 128 CSS px, keep the seam checks and reject any feature above 12 L* in the panel. Check local contrast against a Gaussian blur (σ 3 device pixels, wrap in x) in the central 40% of rows between bevels at each density. On a divider measure along the median shaft profile to exclude the continuous bevel stripes. Inspect four repeats between the caps at both densities.
 - **Undead plaque light.** Only the approved P15 c3 source and its exact 2× WebP, both SHA-256 pinned in `gate.json`, have a 1.192 minimum. The normal 1.20 applies at 1× and to all other exports.
 - **Joining between motifs.** Undead P10 c2 uses `{"pitchRange":[150,600],"threshold":150,"gapPeriod":1222}`. At this approved length, search starts with zero bright pixels at both ends. Minimise the worse of the two pre-encode seam gradients at 1× and 2×. Both strips start at column 61 and span four bones in 145 CSS px. P11 c3 omits `gapPeriod` and uses the closest matching columns along its repeat axis. Store settings, pitch, count, start and period in the manifest. The healed cut stays at the file boundary for both pre-encode and decoded audits. Reject phase offsets. Inspect adjacent repeats for clipped or doubled details.
-- **Runs (mode B):** periodise each profile and save as an edge strip. The 9-slice master is assembled from plain joints plus the four runs. The caps are separate files.
+- **Runs (mode B):** periodise each profile and save as an edge strip. The 9-slice master is assembled from plain joints plus the four runs. Keep the caps separate through ingest, then pack the delivery sheets (§5.1).
 - **Run direction.** When a run sheet is lit from the right, set `flipX: true` on both jobs for the same source. Reflect the full sheet horizontally without interpolation before cropping in the reflected coordinates. Record the flag in the manifest. The two original runs must retain inward-facing lips and pass every check, including paired lighting. Never flip a single band, duplicate a run or flip any other part kind.
 - **3-slice:** left cap, centre, right cap. Export each piece separately at both densities. Periodise the centre and wrap it in x for P15, P16 and repeating faces. For those faces, blend the overlap from real stock on both sides of the centre cut.
 - **Face centre mode.** At each race’s P02 gate, set `centre` in the manifest for P02, P04 and P05. All three must share the same mode, size and cuts. Human uses `repeat` (110 × 32 CSS px, 44 px ends). Orc planks, Night Elf bark and Undead slate use `stretch` (220 × 32, 44 px ends). The 132 px centre follows the horizontal grain, filtered without wrap or periodisation. Only faces approved in `gate.json` under `plankFaces` may stretch horizontally. Review at ≥ 2.5× centre expansion before approval. Also inspect rest, pressed and disabled at default width at 1× and 2×. Reject a dense vertical band behind the label. At the preferred width keep at least half the native centre width. Below it, crop the plank at native scale. On Undead P02 c3, the cracks stay in the ends and the centre contains only broad brushwork.
@@ -168,9 +168,15 @@ For a rim glow (P06), register the bright ridge on the black plate to the P01 op
 
 **Shape:**
 - URL: `https://www.warcraftcn.com/art/v2/<race>/<part>@<dpr>x.<sha256-10>.webp`, served by Vercel from `public/art/v2/` with `Cache-Control: public, max-age=31536000, immutable`. Vercel only, no Cloudflare. The registry generator writes the origin per deployment, as the plan already does for JSON.
-- CSS holds **absolute** URLs in race-scoped custom properties, for example `--wc2-keep-cap-ul: image-set(url("…@1x.…webp") 1x, url("…@2x.…webp") 2x)`. Absolute URLs are safe inside custom properties. The plan's ban applied to relative ones.
+- CSS holds **absolute** URLs in race-scoped custom properties, for example `--wc2-keep-caps: image-set(url(…@1x.…webp), url(…@2x.…webp) 2x)`. Absolute URLs are safe inside custom properties. The plan's ban applied to relative ones.
 - **Local flavour:** `@warcraftcn/local/<slug>` emits the same CSS with data URLs (both DPRs) for CSP-strict or offline consumers. It is heavier and capped separately (§5.2). Reuse the existing base64 transport and decoded-hash check.
 - **Contract changes:** `check-assets` accepts exactly the canonical `/art/v2/` pattern and rejects every other remote URL. The consumer test "block external runtime requests" allows the art origin in remote mode and blocks all external requests in local mode.
+
+Run `scripts/pack-parts STAGE DEST` on a combined, audited private stage. Use separate directories. Preserve the private masters for `audit-parts --stage` on the packed export. Copy the packed manifest and hashed files to the registry and run `scripts/index-art`. Leave historical URLs intact.
+
+- Group Keep caps in corner order, stack the horizontal rails and place vertical rails side by side. Export from the individual masters at the approved quality. The transparent gutters separate codec blocks. Crop to the native cell size in CSS and repeat only along each rail.
+- Store rest, lit, stud and bead in four 12 px cells. Pack the decoded jewels losslessly. Switch the background position to select the lit cell.
+- Audit each decoded cell against its original part reference. Check the original per-part caps and the sum of those caps for each sheet. Charge each sheet once per race and density, including in the offline registry.
 
 ### 5.2 Budget (replaces the 850 KiB per-component install budget)
 
@@ -254,14 +260,15 @@ Each framed host gets one fixed structure. The face and ornaments are spans (pse
       opacity: var(--wc2-glow-rest, .35);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
     }
-    /* Plane 6: caps as four background layers, overhanging by --wc2-bleed. */
+    /* Four fixed cells read the corresponding corners of one sheet. */
     & > .wc2-orn {
       position: absolute; inset: calc(-1 * var(--wc2-bleed)); z-index: -1;
-      background:
-        var(--wc2-cap-ul) left top / var(--wc2-cap-w) var(--wc2-cap-h) no-repeat,
-        var(--wc2-cap-ur) right top / var(--wc2-cap-w) var(--wc2-cap-h) no-repeat,
-        var(--wc2-cap-bl) left bottom / var(--wc2-cap-w) var(--wc2-cap-h) no-repeat,
-        var(--wc2-cap-br) right bottom / var(--wc2-cap-w) var(--wc2-cap-h) no-repeat;
+      display: grid; place-content: space-between;
+      grid-template: repeat(2, var(--wc2-cap-h)) / repeat(2, var(--wc2-cap-w));
+      & > span { background: var(--wc2-keep-caps) no-repeat; }
+      & > :nth-child(2) { background-position: right top; }
+      & > :nth-child(3) { background-position: left bottom; }
+      & > :nth-child(4) { background-position: right bottom; }
       &::before, &::after { content: ""; position: absolute; }   /* side ornaments, plaque */
     }
     /* Plane 6: rhythm pieces along an edge. space = whole copies, evenly spread, never clipped. */

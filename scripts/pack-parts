@@ -1,0 +1,68 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Pack a combined private stage and write a separate delivery directory."""
+import csv, hashlib, json, shutil, sys
+from io import BytesIO
+from pathlib import Path
+from PIL import Image
+from assets.delivery import ROOT, PARTS, location
+from assets.parts import encode, export_part, POLICY
+from assets.delivery import SHEET, geometry, groups, check
+
+stage, dest = map(Path, sys.argv[1:])
+with (stage/"parts-v2.csv").open() as stream:
+    rows = list(csv.DictReader(stream))
+for row in rows:
+    row["files"] = json.loads(row["files"])
+    if row["id"] not in SHEET:
+        for f in row["files"]:
+            path = ROOT/location(row, f)
+            (dest/path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(stage/path, dest/path)
+for name, parts in groups(rows):
+    first = parts[0]
+    kind = first["kind"]
+    for d in (1,2):
+        sheet = None
+        for row in parts:
+            part = row["id"]
+            file = row["files"][d-1]
+            job = dict(row, size=json.loads(row["size"]), vertical=json.loads(row["vertical"]))
+            size, box = geometry(part, job["size"], d)
+            sheet = sheet or Image.new("RGBA", size)
+            original = (stage/ROOT/location(row,file)).read_bytes()
+            if hashlib.sha256(original).hexdigest() != file["sha256"] or sheet.size != size:
+                raise ValueError(part)
+            check(file["dpr"] == d and file["quality"] == POLICY["quality"][kind]
+                  and file["bytes"] == len(original), "invalid master receipt")
+            if kind == "jewel":
+                image = Image.open(BytesIO(original)).convert("RGBA")
+            else:
+                master = stage/"private"/row["race"]/part/"master.png"
+                image = export_part(Image.open(master).convert("RGBA"), job, d)
+                if encode(image, POLICY["quality"][kind]) != original:
+                    raise ValueError(f"stale master {master}")
+            sheet.paste(image, box)
+        if kind == "jewel":
+            # Preserve the already-audited subpixel highlights exactly.
+            buf = BytesIO()
+            sheet.save(buf, "WEBP", lossless=True, exact=True, method=6)
+            data = buf.getvalue()
+        else:
+            data = encode(sheet, POLICY["quality"][kind])
+        meta = dict(dpr=d, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
+                    kib=PARTS[kind][d-1]*len(parts))
+        check(len(data) <= meta["kib"]*1024, f"{name} sheet budget")
+        path = dest/ROOT/location(dict(first,id=name),meta)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        for row in parts:
+            row["files"][d-1]["sheet"] = meta
+with (dest/"parts-v2.csv").open("w") as stream:
+    writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(dict(row, files=json.dumps(row["files"], separators=(",",":"))))

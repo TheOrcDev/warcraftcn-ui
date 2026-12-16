@@ -47,6 +47,7 @@ export function TierOnePreview({
               data-feedback={state}
               disabled={state === "disabled"}
               faction={race}
+              variant={race === "orc" ? "frame" : "default"}
             >
               Recruit
             </Button>
@@ -65,7 +66,13 @@ export function TierOnePreview({
         className="mx-auto mt-14 grid max-w-[690px] gap-12"
       >
         <Card art="v2">
-          <CardTitle>{title}</CardTitle>
+          {race === "night-elf" ? (
+            <CardTitle>{title}</CardTitle>
+          ) : (
+            <h2 className="wc2-plaque mx-auto w-full max-w-[336px] text-center text-(--wc2-label) [font:1.1rem/40px_var(--wc2-command)]">
+              {title}
+            </h2>
+          )}
           <p>
             {lead} At dusk, send a scout along the ridge to light the path
             through the forest.
@@ -76,7 +83,19 @@ export function TierOnePreview({
           faction={race === "night-elf" ? "elf" : race}
           tile="paper"
         >
+          {race === "orc" && (
+            <span
+              aria-hidden="true"
+              className="absolute top-3 right-14 h-10 w-[11px]"
+              style={{
+                background: "var(--wc2-orn-chain) center / contain no-repeat",
+              }}
+            />
+          )}
           <CardTitle>Orders for the sentinels</CardTitle>
+          {race !== "night-elf" && (
+            <div aria-hidden="true" className="wc2-divider" />
+          )}
           <p>
             Follow the river north until the trail divides. Leave a lookout at
             the crossing and return before dawn.
