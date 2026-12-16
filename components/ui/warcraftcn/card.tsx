@@ -37,8 +37,18 @@ function Card({
       <span aria-hidden="true" className="wc2-face" />
       {art && (
         <>
-          <span aria-hidden="true" className="wc2-rails" />
-          <span aria-hidden="true" className="wc2-orn" />
+          <span aria-hidden="true" className="wc2-rails">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+          <span aria-hidden="true" className="wc2-orn">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
           <span aria-hidden="true" className="wc2-straps" />
         </>
       )}

@@ -21,7 +21,7 @@
     --rim: 0.35;
     --belly: 0;
     --face: var(--wc2-key-face-rest, none);
-    --jewel: var(--wc2-jewel-rest, none);
+    --jewel-x: 0%;
     --run: var(--wc2-key-frame, none);
     --slice: var(--wc2-key-frame-slice, 25%);
     --joint: var(--cap);
@@ -130,28 +130,33 @@
       width: 12px;
       height: 12px;
       margin-top: -6px;
-      background: var(--jewel) center / contain no-repeat;
     }
     &[data-recipe="keep"] > .wc2-orn {
       inset: calc(-1 * var(--bleed));
-      background-image:
-        var(--wc2-keep-cap-ul, none), var(--wc2-keep-cap-ur, none),
-        var(--wc2-keep-cap-bl, none), var(--wc2-keep-cap-br, none);
-      background-repeat: no-repeat;
-      background-position:
-        left top,
-        right top,
-        left bottom,
-        right bottom;
-      background-size: var(--wc2-cap-w, var(--cap)) var(--wc2-cap-h, var(--cap));
+      display: grid;
+      grid-template-rows: repeat(2, var(--wc2-cap-h, var(--cap)));
+      grid-template-columns: repeat(2, var(--wc2-cap-w, var(--cap)));
+      place-content: space-between;
+      & > span {
+        background: var(--wc2-keep-caps, none) no-repeat;
+      }
+      & > :nth-child(2) {
+        background-position: right top;
+      }
+      & > :nth-child(3) {
+        background-position: left bottom;
+      }
+      & > :nth-child(4) {
+        background-position: right bottom;
+      }
       &::before,
       &::after {
         position: absolute;
         top: var(--wc2-cap-h, var(--cap));
-        width: var(--orn-w, 32px);
-        height: var(--orn-h, 48px);
+        width: var(--orn-w, 18px);
+        height: var(--orn-h, 40px);
         content: "";
-        background: var(--wc2-orn-left, none) center / contain no-repeat;
+        background: var(--wc2-orn-left, none) left center / contain no-repeat;
       }
       &::before {
         left: 0;
@@ -159,6 +164,7 @@
       &::after {
         right: 0;
         background-image: var(--wc2-orn-right, none);
+        background-position: right center;
       }
     }
     &[data-recipe="crest"] {
@@ -244,13 +250,13 @@
     min-height: 40px;
     border-image:
       var(--wc2-plaque, none) var(--wc2-plaque-slice, 0% 25%) fill / 0 48px
-      stretch;
+      repeat stretch;
   }
   .wc2-divider {
     height: 12px;
     border-image:
       var(--wc2-divider, none) var(--wc2-divider-slice, 0% 25%) fill / 0 24px
-      stretch;
+      repeat stretch;
   }
 }
 
@@ -282,7 +288,7 @@
       &[data-feedback="hover"] {
         --rim: 0.7;
         --belly: 0.12;
-        --jewel: var(--wc2-jewel-lit, none);
+        --jewel-x: 100%;
         color: var(--wc2-active);
       }
     }
@@ -299,7 +305,7 @@
       ) {
       --rim: 1;
       --belly: 0.28;
-      --jewel: var(--wc2-jewel-lit, none);
+      --jewel-x: 100%;
       color: var(--wc2-active);
     }
     &:where([data-rule="action"], [data-rule="choice"]):active,
@@ -307,7 +313,7 @@
       --rim: 0.55;
       --belly: 0;
       --face: var(--wc2-key-face-pressed, none);
-      --jewel: var(--wc2-jewel-lit, none);
+      --jewel-x: 100%;
       color: var(--wc2-active);
       & > :is(.wc2-face, .wc2-label) {
         translate: 0 1.5px;
@@ -323,7 +329,7 @@
       --rim: 0;
       --belly: 0;
       --face: var(--wc2-key-face-disabled, none);
-      --jewel: var(--wc2-jewel-rest, none);
+      --jewel-x: 0%;
       color: var(--wc2-muted);
       &::before,
       & > .wc2-orn {

@@ -173,16 +173,16 @@
     }
     & > .wc2-mark {
       inset: 3px;
+      display: grid;
+      grid-template: repeat(2, 12px) / repeat(2, 12px);
+      place-content: space-between;
       width: auto;
       height: auto;
       margin: 0;
-      background:
-        var(--jewel) left top,
-        var(--jewel) right top,
-        var(--jewel) left bottom,
-        var(--jewel) right bottom;
-      background-repeat: no-repeat;
-      background-size: 12px 10px;
+      background: none;
+      & > span {
+        background: var(--wc2-jewels, none) var(--jewel-x) top no-repeat;
+      }
     }
   }
 }

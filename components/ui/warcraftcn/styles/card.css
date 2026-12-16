@@ -143,40 +143,56 @@
       color-scheme: light;
     }
     /* Stop both pairs of runs beneath the independent corner caps. */
-    &::before,
-    & > .wc2-rails,
-    & > .wc2-straps {
-      position: absolute;
-      inset: 0 40px;
-      z-index: -2;
-      pointer-events: none;
-      border: none;
-    }
     &::before {
-      background:
-        var(--wc2-keep-run-h-top) center top / var(--wc2-keep-h, 152px) 20px
-        repeat no-repeat,
-        var(--wc2-keep-run-h-bottom) center bottom / var(--wc2-keep-h, 152px)
-        20px repeat no-repeat;
+      display: none;
     }
     & > .wc2-rails {
-      inset: 40px 0;
-      background:
-        var(--wc2-keep-run-v-left) left center / 20px var(--wc2-keep-v, 151px)
-        no-repeat repeat,
-        var(--wc2-keep-run-v-right) right center / 20px var(--wc2-keep-v, 151px)
-        no-repeat repeat;
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      & > span {
+        position: absolute;
+      }
+      & > :nth-child(-n + 2) {
+        inset-inline: 40px;
+        height: 20px;
+        background:
+          var(--wc2-keep-h) center top / var(--wc2-keep-h-period) auto repeat-x;
+      }
+      & > :first-child {
+        top: 0;
+      }
+      & > :nth-child(2) {
+        bottom: 0;
+        background-position: center bottom;
+      }
+      & > :nth-child(n + 3) {
+        inset-block: 40px;
+        width: 20px;
+        background:
+          var(--wc2-keep-v) left center / auto var(--wc2-keep-v-period) repeat-y;
+      }
+      & > :nth-child(3) {
+        left: 0;
+      }
+      & > :last-child {
+        right: 0;
+        background-position: right center;
+      }
     }
     & > .wc2-straps {
+      position: absolute;
       inset: -2px 48px;
       z-index: -1;
+      pointer-events: none;
       background:
         var(--wc2-rhythm) 16% top,
         var(--wc2-rhythm) 84% top,
         var(--wc2-rhythm) 16% bottom,
         var(--wc2-rhythm) 84% bottom;
       background-repeat: no-repeat;
-      background-size: 9px 24px;
+      background-size: var(--wc2-strap-width, 9px) 24px;
     }
     & > .wc2-face {
       inset: 18px;

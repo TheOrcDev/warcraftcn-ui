@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.delivery import ROOT, inventory, location
+from assets.delivery import geometry, packed
 from assets.metrics import sharpness, pre_seams, cap_lighting, cap_pass
 
 policy = json.loads(Path("scripts/assets/gate.json").read_text())
@@ -37,13 +38,19 @@ assert passes(1.2,1.2,.95,1.1,1)
 assert not passes(1.2,1.2,.95,1.09,1.19)
 
 # Exercise the sampler with real pixels and their reflections, at both DPRs.
-human = [r for r in inventory() if r["race"] == "human" and r["id"].startswith("keep-cap-")]
+human = [r for r in inventory(individual=True) if r["race"] == "human" and r["id"].startswith("keep-cap-")]
+assert len(packed(human)) == 1
+with np.testing.assert_raises_regex(ValueError, "incomplete"):
+    packed(human[:-1])
+with np.testing.assert_raises_regex(ValueError, "inconsistent"):
+    packed([*human[:-1],dict(human[-1], size=[47,48])])
 for dpr in (1,2):
     pieces = {}
     for row in human:
         key = row["id"].split("-")[-1]
-        path = ROOT / location(row, row["files"][dpr-1])
-        pieces[key] = np.asarray(Image.open(path).convert("RGBA"))/255
+        path = ROOT / location(dict(row,id="keep-caps"), row["files"][dpr-1]["sheet"])
+        _, box = geometry(row["id"], row["size"], dpr)
+        pieces[key] = np.asarray(Image.open(path).convert("RGBA").crop(box))/255
     assert cap_pass(cap_lighting(pieces, dpr), policy)
     corners = np.array([["ul", "ur"], ["bl", "br"]])
     for y,x in ((1,-1),(-1,1),(-1,-1)):

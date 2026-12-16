@@ -38,7 +38,70 @@ def validate_centre(job, policy):
               and job.get("inset") == [44, 8], "unapproved plank stretch")
 
 
-def inventory():
+# Sheet name, number of columns and row-major member IDs.
+LAYOUT = {
+    "keep-caps": (2, tuple("keep-cap-"+c for c in ("ul","ur","bl","br"))),
+    "keep-h": (1, ("keep-run-h-top","keep-run-h-bottom")),
+    "keep-v": (2, ("keep-run-v-left","keep-run-v-right")),
+    "jewels": (2, ("jewel-rest","jewel-lit","stud","bead")),
+}
+SHEET = {part: name for name, (_, names) in LAYOUT.items() for part in names}
+
+
+def geometry(part, size, dpr):
+    name = SHEET[part]
+    columns, members = LAYOUT[name]
+    y, x = divmod(members.index(part), columns)
+    w, h = size
+    a, b = (12, 12) if name == "jewels" else (w, h)
+    if w > a or h > b:
+        raise ValueError(f"{part} exceeds cell")
+    # Transparent separation keeps independent rails out of the same WebP
+    # blocks. These gutters passed the decoded wrap checks at each density.
+    dx, dy = {"keep-caps": (8,8), "keep-h": (0,18), "keep-v": (18 if dpr == 1 else 8,0),
+              "jewels": (0,0)}[name]
+    l, t = x*(a+dx)+(a-w)//2, y*(b+dy)+(b-h)//2
+    dims = ((columns*a+dx)*dpr, (len(members)//columns*b+dy)*dpr)
+    return dims, tuple(v*dpr for v in (l,t,l+w,t+h))
+
+
+def groups(rows):
+    by_sheet = defaultdict(dict)
+    for row in rows:
+        part = row["id"]
+        if part in SHEET:
+            group = by_sheet[row["race"], SHEET[part]]
+            if part in group:
+                raise ValueError(f"duplicate sheet member {part}")
+            group[part] = row
+    for (race, name), group in by_sheet.items():
+        members = LAYOUT[name][1]
+        if group.keys() != set(members):
+            raise ValueError(f"incomplete {race}/{name}")
+        yield name, [group[k] for k in members]
+
+
+def packed(rows):
+    result = [r for r in rows if r["id"] not in SHEET]
+    for name, parts in groups(rows):
+        first = parts[0]
+        size = geometry(first["id"], first["size"], 1)[0]
+        check(all(len(r["files"]) == 2 and all("sheet" in f for f in r["files"]) for r in parts),
+              f"missing sheet {name}")
+        files = [f["sheet"] for f in first["files"]]
+        for r in parts:
+            check([f["dpr"] for f in r["files"]] == [1,2], "invalid sheet densities")
+            for f, limit in zip(r["files"], PARTS[r["kind"]], strict=True):
+                check(f["bytes"] <= limit*1024 and f["kib"] == limit, "individual sheet member budget")
+            if (geometry(r["id"], r["size"], 1)[0] != size
+                    or r["component"] != first["component"] or r["kind"] != first["kind"]
+                    or [f["sheet"] for f in r["files"]] != files):
+                raise ValueError(f"inconsistent sheet {name}")
+        result.append(dict(first, id=name, size=size, files=files, cell=first["size"]))
+    return result
+
+
+def inventory(*, individual=False):
     if not MANIFEST.exists():
         return []
     with MANIFEST.open() as stream:
@@ -47,7 +110,7 @@ def inventory():
         for key in ("size", "inset", "anchor", "bleed", "vertical", "files", "master", "sources", "stock"):
             row[key] = json.loads(row[key])
         check(row["sources"] and all(re.fullmatch("[0-9a-f]{64}", s) for s in row["sources"]), "source")
-    return rows
+    return rows if individual else packed(rows)
 
 
 def location(row, file):
@@ -90,6 +153,8 @@ def render(rows, races, local=False):
         caps = PARTS[kind]
         if row["class"] in {"micro", "control"}:
             caps = CONTROL.get(kind, caps)
+        if name in LAYOUT:
+            caps = tuple(k*len(LAYOUT[name][1]) for k in caps)
         urls = []
         check([f["dpr"] for f in row["files"]] == [1, 2], "expected 1x and 2x")
         for i, file in enumerate(row["files"]):
@@ -120,11 +185,14 @@ def render(rows, races, local=False):
             base.append(f'--wc2-key-outset:{row["bleed"] or 0}px;')
         if name == "key-glow":
             base.append(f'--wc2-key-glow-end:{row["inset"][0]}px;')
-        if name == "keep-cap-ul":
-            base.append(f'--wc2-keep-bleed:{round(row["bleed"])}px;--wc2-keep-cap:{row["size"][0]}px;')
-        if name in ("keep-run-h-top", "keep-run-v-left"):
-            axis = "v" if row["vertical"] else "h"
-            base.append(f'--wc2-keep-{axis}:{max(row["size"])}px;')
+        if name == "keep-caps":
+            base.append(f'--wc2-keep-bleed:{round(row["bleed"])}px;--wc2-keep-cap:{row["cell"][0]}px;')
+        if name in ("keep-h","keep-v"):
+            base.append(f'--wc2-{name}-period:{max(row["cell"])}px;')
+        if name == "rhythm":
+            base.append(f'--wc2-strap-width:{row["size"][0]}px;')
+        if name == "crest-shoulder-left":
+            base.append(f'--wc2-crest-bleed:{row["bleed"]}px;')
         if kind == "face" and name == "key-face-rest":
             base.append(face_settings(row["centre"]))
         if row.get("inset"):
@@ -183,7 +251,10 @@ def audit(rows):
             with Image.open(path) as image:
                 image.load()
                 check(image.format == "WEBP", path)
-                check(image.size == tuple(n*file["dpr"] for n in row["size"]), path)
+                size = tuple(n*file["dpr"] for n in row["size"])
+                if row["id"] in LAYOUT:
+                    size, _ = geometry(LAYOUT[row["id"]][1][0], row["cell"], file["dpr"])
+                check(image.size == size, path)
                 if row["kind"] in {"glow", "shade", "fill", "face"}:
                     check("A" not in image.getbands(), f"expected opaque {path}")
     # Once the registry has been built, verify the installed offline leaves
