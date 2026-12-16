@@ -19,11 +19,12 @@ export default function MobileNav() {
   return (
     <Drawer onOpenChange={setOpen} open={open}>
       <DrawerTrigger asChild>
-        <Button size="icon" variant="ghost">
+        <Button aria-label="Open navigation" size="icon" variant="ghost">
           ☰
         </Button>
       </DrawerTrigger>
-      <DrawerContent className="h-3/4">
+      <DrawerContent aria-describedby={undefined} className="h-3/4">
+        <DrawerTitle className="sr-only">Site navigation</DrawerTitle>
         <DrawerHeader className="overflow-y-auto">
           <div className="flex flex-col gap-2">
             {navItems.header.map((item) => (
@@ -40,7 +41,7 @@ export default function MobileNav() {
 
           {navItems.navMain.map((navItem) => (
             <div className="flex flex-col gap-2 py-10" key={navItem.title}>
-              <DrawerTitle className="text-xl">{navItem.title}</DrawerTitle>
+              <h2 className="text-xl">{navItem.title}</h2>
               {navItem.items.map((item) => (
                 <Link
                   className="flex items-center gap-5 font-extralight text-muted-foreground text-xl"

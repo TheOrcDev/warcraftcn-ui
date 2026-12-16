@@ -158,9 +158,10 @@ test("card contrast across every decoded tile pixel", async ({ page }) => {
 
 test("painted kits on the home page and in the docs", async ({ page }) => {
   const missing: string[] = [];
+  const loaded: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/art/v2/") && !response.ok()) {
-      missing.push(response.url());
+    if (response.url().includes("/art/v2/")) {
+      (response.ok() ? loaded : missing).push(response.url());
     }
   });
   await page.goto("/");
@@ -174,12 +175,15 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
   for (const slug of ["button", "card"]) {
     await page.goto(`/docs/components/${slug}`);
     const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
-    const part = slug === "card" ? "--wc2-keep-caps" : "--wc2-key-frame";
+    const part = slug === "card" ? "keep-caps" : "key-frame";
     for (const kit of ["human", "night-elf", "undead", "orc"]) {
       await page.getByRole("combobox", { name: "Race" }).selectOption(kit);
-      await expect(host).toHaveCSS(part, new RegExp(`/art/v2/${kit}/`));
+      const path = `/art/v2/${kit}/${part}@`;
+      await expect(host).toHaveCSS(`--wc2-${part}`, new RegExp(path));
+      await expect
+        .poll(() => loaded.some((url) => url.includes(path)), { message: path })
+        .toBe(true);
     }
-    await page.waitForLoadState("networkidle");
     for (const button of await page.locator("article .wc2-button").all()) {
       await expect(button).not.toHaveCSS("content", pendingBadge, {
         pseudo: "after",
@@ -187,4 +191,15 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
     }
   }
   expect(missing).toEqual([]);
+});
+
+test("site navigation links to public docs on mobile", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768);
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Site navigation" });
+  await expect(menu.getByRole("link")).toHaveText(["Docs", "Components"]);
+  await menu.getByRole("link", { name: "Components" }).click();
+  await expect(page).toHaveURL("/docs/components");
 });
