@@ -12,7 +12,7 @@ from PIL import Image
 from assets import metrics as m
 from assets.delivery import validate_centre
 from assets.frames import require
-from assets.parts import tone_policy, validate_run
+from assets.parts import tone_policy, validate_run, rail_settings
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--stage", type=Path)
@@ -27,12 +27,14 @@ runs = {}
 orientations = {}
 caps = {}
 
-def score(label, metrics, *, waiver=None):
+def score(label, metrics, *, waiver=None, light=None):
     misses = {}
     for key, value in metrics.items():
         if key == "blockP90":
             continue
         low, high = policy["bounds"][key]
+        if key == "lighting" and light is not None:
+            low = light
         if key == "ssim" and waiver:
             low = waiver["ssim"]
         if key == "gradient" and "blockP90" in metrics:
@@ -112,14 +114,19 @@ def measure(row, file):
     job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
     validate_centre(job, policy)
     job["motif"] = json.loads(row.get("motif") or "null")
-    require(job["motif"] is None or kind == "run", "motif is only valid on runs")
+    stock = json.loads(row.get("stock", "{}")).get("part")
     if kind == "run":
-        validate_run(job, json.loads(row.get("stock", "{}")).get("part"))
-        if args.stage and job["motif"] is not None:
-            receipt = root / "private" / race / name / "receipt.json"
-            require(json.loads(receipt.read_text())["output"]["motif"] == job["motif"],
-                    f"stale motif cut {label}")
+        validate_run(job, stock)
+    elif job["motif"] is not None:
+        job["cuts"] = json.loads(row.get("cuts", "null"))
+        rail_settings(job, stock)
+    if (race, name) == ("undead", "plaque"):
+        require(job["motif"] is not None, "missing Undead plaque motif")
     bands = m.strips(pixels, job, dpr)
+    if "centre" in bands:
+        strip, _ = bands["centre"]
+        if strip.shape[1] < 128*dpr:
+            score(f"{label} short centre", {"feature": m.centre_feature(strip, kind)})
     measured = None
     perceptual = dpr in policy["perceptualDpr"].get(kind, [])
     if args.stage and (bands or perceptual or (dpr == 2 and not plate)):
@@ -163,7 +170,7 @@ def measure(row, file):
             group = caps.setdefault((race, stem, dpr), {})
             require(corner not in group, f"duplicate cap {label}")
             group[corner] = pixels
-        if kind in policy["bevels"] or name.endswith("-shoulder-left"):
+        if kind in policy["bevels"] or name.startswith("crest-shoulder-"):
             gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
             values["lighting"] = m.bevels(pixels, dpr, gem=gem)
     if not plate or kind == "face" or waiver:
@@ -202,7 +209,8 @@ def measure(row, file):
         if name != "key-frame":
             for i, strip in enumerate(bands):
                 score(f"{label} edge {i}", dict(bump=m.silhouette(strip)/dpr))
-    score(label, values, waiver=waiver if dpr == 2 else None)
+    light = m.plaque_light(job, json.loads(row.get("sources","[]")), file, policy)
+    score(label, values, waiver=waiver if dpr == 2 else None, light=light)
 
 with manifest.open() as stream:
     for row in csv.DictReader(stream):

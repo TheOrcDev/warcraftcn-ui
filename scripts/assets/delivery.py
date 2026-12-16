@@ -105,6 +105,8 @@ def render(rows, races, local=False):
                     library[owner] += len(data)
                     check(library[owner] <= 4*1024**2, f"library budget {owner}")
             url = ORIGIN + path
+            # The entire remote URL must be safe as an unquoted CSS url() token.
+            check(re.fullmatch(r"https://[a-z0-9./@-]+", url), "unsafe art URL")
             if local:
                 url = "data:image/webp;base64," + base64.b64encode(data).decode()
             # Remote paths have a restricted alphabet. Keep data URLs quoted.

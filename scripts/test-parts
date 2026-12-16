@@ -15,9 +15,9 @@ import numpy as np
 from PIL import Image
 from assets.frames import resize
 from assets.tiles import heal_axis
-from assets.metrics import seam, strips
+from assets.metrics import seam, strips, centre_feature, plaque_light
 from assets.delivery import face_settings, validate_centre
-from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
+from assets.parts import (align_rail, source, master, period, scaled, tile, balance_edges, linear,
                           straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone, tone_policy, tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
@@ -102,6 +102,41 @@ with TemporaryDirectory() as tmp:
             assert out.crop((8*d,0,24*d,16*d)) == scaled(expected, (16*d,16*d), "x")
             assert out.getpixel((8*d-1,0)) == (218,165,32,255)
             assert out.getpixel((24*d,0)) == (51,51,51,255)
+
+    # Correct the lower band, preserving both end caps and the opposite rail.
+    spec = dict(rail=[44,64], fromPitch=120, pitch=126, count=1, start=30, period=126)
+    short = dict(job, kind="plaque", motif=spec)
+    corrected = master(short, root)
+    for x in (0,96):
+        box = (x,0,x+32,64)
+        assert corrected.crop(box) == assembled.crop(box)
+    band = align_rail(strip, dict(short, kind="run"), list(strip.size))
+    assert np.array_equal(np.asarray(band)[:44], np.asarray(strip)[:44])
+    assert not np.array_equal(np.asarray(band)[52:], np.asarray(strip)[52:])
+    vertical = dict(short, kind="run", vertical=True)
+    transposed = strip.transpose(Image.Transpose.TRANSPOSE)
+    assert align_rail(transposed, vertical, list(transposed.size)) == band.transpose(Image.Transpose.TRANSPOSE)
+    for bad in (dict(fromPitch=119), dict(rail=[0,64]), dict(start=80), dict(period=120)):
+        with np.testing.assert_raises(ValueError):
+            master(dict(short, motif=dict(spec, **bad)), root)
+    for kind in ("frame", "face", "cap", "ornament", "jewel", "glow"):
+        with np.testing.assert_raises_regex(ValueError, "motif"):
+            master(dict(short, kind=kind), root)
+    for kind in ("plaque", "divider", "face"):
+        panel = np.full((40,60,4), .2)
+        panel[:6] = 1
+        assert centre_feature(panel, kind) < 1
+        panel[12:28,20] = 1
+        assert centre_feature(panel, kind) > 12
+    policy = json.loads(Path("scripts/assets/gate.json").read_text())
+    rule = policy["undeadP15"]
+    target = dict(race="undead",kind="plaque",id="plaque")
+    file = dict(dpr=2,sha256=rule["export2x"])
+    def limit(job=target, src=rule["source"], export=file):
+        return plaque_light(job,[src],export,policy)
+    assert limit() == 1.192
+    assert limit(src="other") == limit(dict(target,race="orc")) == 1.2
+    assert limit(export=dict(file,dpr=1)) == limit(export=dict(file,sha256="other")) == 1.2
 
     # A perfect pixel match can still leave a partial motif at the wrap.
     bones = Image.new("RGBA", (1344,32), "#232323")

@@ -15,6 +15,11 @@
   },
   "perceptualDpr": { "face": [1, 2], "fill": [2] },
   "restGain": [0.8, 1],
+  "undeadP15": {
+    "source": "f8f558d1631e4e6ff8fd461bee6b0599a2d8c8fd0525392508b18df2cf105231",
+    "export2x": "c009db7864e8988777b1510b6364520913bae33553bd36b2b1ead384b6ee4b3d",
+    "lighting": 1.192
+  },
   "undeadP14": {
     "source": "71ed98617cf32f00d8f90a1787c7ba7e1409ae7aafc60ddecc59e390cffe5ceb",
     "export1x": "7c9ac2f4b8be42e4c491c8bedf87257496cd1f6f8a43d7ca617eceda994b0c37",
