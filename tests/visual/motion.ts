@@ -174,3 +174,197 @@ async function contrast(page: Page, d: number, width: number) {
   expect(Object.keys(minima)).toHaveLength(24);
   console.log(width, minima);
 }
+
+const fillPath = /^\/art\/v2\/([^/]+\/(stone|paper)-fill)@/;
+
+function cardFrames(els: Element[], t: number) {
+  for (const a of document.getAnimations()) {
+    if (a.effect) {
+      const { delay = 0, duration } = a.effect.getTiming();
+      a.currentTime = delay + Number(duration) * t;
+    }
+  }
+  return els.map((el) => {
+    const card = el.getBoundingClientRect();
+    const text = el.querySelectorAll("p")[0];
+    const orn = el.querySelectorAll(":scope > .wc2-orn")[0];
+    const shade = getComputedStyle(
+      el.querySelectorAll(".wc2-face")[0],
+      "::before"
+    );
+    const sprays = ["::before", "::after"].map((pseudo) => {
+      const css = getComputedStyle(orn, pseudo);
+      const m = new DOMMatrixReadOnly(
+        css.transform === "none" ? undefined : css.transform
+      );
+      return {
+        angle: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+        opacity: css.opacity,
+        delay: Number.parseFloat(css.animationDelay),
+      };
+    });
+    return {
+      race: el.getAttribute("data-wc2-race"),
+      tile: el.getAttribute("data-material"),
+      box: card.toJSON(),
+      rect: text.getBoundingClientRect().toJSON(),
+      ink: getComputedStyle(text).color,
+      bleed: card.x - orn.getBoundingClientRect().x,
+      trim: getComputedStyle(orn).opacity,
+      shade: Number(shade.opacity),
+      sprays,
+    };
+  });
+}
+
+function checkSprite(
+  { race, bleed, trim, shade, sprays }: ReturnType<typeof cardFrames>[number],
+  step: number
+) {
+  const elf = race === "night-elf";
+  const peak = elf ? [2, -2] : [0, race === "undead" ? 1.5 : 0];
+  expect(trim).toBe("1");
+  expect(shade).toBeGreaterThanOrEqual(0.9);
+  if (step === 5 || race !== "human") {
+    expect(shade).toBeCloseTo(race === "human" ? 0.9 : 1);
+  }
+  for (const [i, spray] of sprays.entries()) {
+    expect(spray.opacity).toBe("1");
+    expect(Math.abs(spray.angle)).toBeLessThanOrEqual(
+      Math.abs(peak[i]) + 0.001
+    );
+    // Even a full 40px lever at this angle stays inside the Surface bleed.
+    expect(
+      bleed + (40 * Math.abs(spray.angle) * Math.PI) / 180
+    ).toBeLessThanOrEqual(12);
+    if (step === 5) {
+      expect(spray.angle).toBeCloseTo(peak[i]);
+      expect(spray.delay).toBeCloseTo(elf && i ? 0.06 : 0);
+    }
+  }
+}
+
+test("Card sprites stay attached and text stays legible on Stone and Paper", async ({
+  page,
+  deviceScaleFactor: d = 1,
+}) => {
+  test.setTimeout(90_000);
+  const fills = new Set<string>();
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    const match = path.match(fillPath);
+    if (match && response.ok()) {
+      fills.add(match[1]);
+    }
+  });
+  await page.goto("/preview/motion", { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    const grid = document.createElement("section");
+    grid.style.cssText =
+      "position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,400px);grid-auto-rows:300px;place-items:center;background:#111618;z-index:9";
+    const source = document.querySelectorAll(".wc2-card")[0];
+    for (const tile of ["stone", "paper"]) {
+      for (const race of ["human", "orc", "night-elf", "undead"]) {
+        const card = source.cloneNode(true) as HTMLElement;
+        card.dataset.wc2Race = race;
+        card.dataset.material = tile;
+        card.dataset.tile = tile;
+        card.style.width = "360px";
+        const key = card.querySelectorAll("button")[0];
+        const text = card.querySelectorAll("p")[0];
+        text.style.visibility = "hidden";
+        card.replaceChildren(
+          ...card.querySelectorAll(
+            ":scope > [aria-hidden=true]:not(.wc2-divider)"
+          ),
+          key,
+          text
+        );
+        grid.append(card);
+      }
+    }
+    document.body.append(grid);
+  });
+  const cards = page.locator(".wc2-card[data-wc2-race]");
+  await expect.poll(() => fills.size).toBe(8);
+  await page.waitForLoadState("networkidle");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const still = await cards.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().toJSON())
+  );
+  await cards.locator("button").evaluateAll((els) => {
+    for (const el of els) {
+      el.setAttribute("data-feedback", "hover");
+    }
+    for (const a of document.getAnimations()) {
+      a.pause();
+    }
+  });
+  const minima: Record<string, number> = {};
+  for (let step = 0; step <= 10; step++) {
+    const cells = await cards.evaluateAll(cardFrames, step / 10);
+    const { data, info } = await sharp(await page.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(cells.map((c) => c.box)).toEqual(still);
+    for (const cell of cells) {
+      checkSprite(cell, step);
+      const { race, tile, rect, ink } = cell;
+      const samples: number[] = [];
+      for (let y = Math.ceil(d * rect.top); y < d * rect.bottom; y++) {
+        for (let x = Math.ceil(d * rect.left); x < d * rect.right; x++) {
+          samples.push(luminance(data, 3 * (y * info.width + x)));
+        }
+      }
+      samples.sort((a, b) => a - b);
+      const bg =
+        samples[Math.floor(samples.length * (tile === "paper" ? 0.05 : 0.95))];
+      const fg = luminance((ink.match(/\d+/g) ?? []).map(Number));
+      const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+      const id = `${race} ${tile}`;
+      minima[id] = Math.min(minima[id] ?? 99, ratio);
+      expect(ratio, id).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  expect(Object.keys(minima)).toHaveLength(8);
+  console.log(minima);
+});
+
+test("Card responds to enabled actions only and respects motion preferences", async ({
+  page,
+}) => {
+  await page.goto("/preview/motion", { waitUntil: "networkidle" });
+  await page.getByText("Night Elf", { exact: true }).click();
+  const key = page.locator(".wc2-button").first();
+  const ornaments = page.locator(".wc2-card > .wc2-orn");
+  const cue = () =>
+    ornaments.evaluate((el) => getComputedStyle(el, "::before").animationName);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(key).toBeFocused();
+  expect(await cue()).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await cue()).toBe("wc2-sway");
+  await key.blur();
+  expect(await cue()).toBe("none");
+  await key.hover();
+  expect(await cue()).toBe("wc2-sway");
+  await key.evaluate((el) => {
+    el.closest(".wc2-card")?.append(el);
+    el.setAttribute("data-feedback", "press");
+    el.setAttribute("disabled", "");
+  });
+  expect(await cue()).toBe("none");
+  await expect(ornaments).toHaveCSS("opacity", "1");
+  await page.locator(".wc2-card > button").evaluate((el) => {
+    el.removeAttribute("disabled");
+  });
+  expect(await cue()).toBe("wc2-sway");
+  await page.emulateMedia({ forcedColors: "active" });
+  if (
+    await page.evaluate(() => matchMedia("(forced-colors: active)").matches)
+  ) {
+    expect(await cue()).toBe("none");
+  }
+});
