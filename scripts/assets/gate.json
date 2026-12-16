@@ -14,16 +14,29 @@
     "shade": 80
   },
   "perceptualDpr": { "face": [1, 2], "fill": [2] },
+  "restGain": [0.8, 1],
+  "undeadP14": {
+    "source": "71ed98617cf32f00d8f90a1787c7ba7e1409ae7aafc60ddecc59e390cffe5ceb",
+    "export1x": "7c9ac2f4b8be42e4c491c8bedf87257496cd1f6f8a43d7ca617eceda994b0c37",
+    "export2x": "973d9ac25607ff3058bac7da533ea863b35feafc9c361302c5363fa27a6dc201",
+    "gain": 1.46,
+    "quality": 93,
+    "ssim": 0.948
+  },
+  "fillFallback": { "quality": 92, "maxKiB": 48 },
   "decodedGradientCap": 2.0,
   "flatFillBelow": 0.6,
   "blackFloorCap": 4,
+  "registration": { "scaleRatio": 1.1, "widthRatio": 1.15 },
   "stateTone": {
     "gain": [0.4, 1.25],
     "targets": { "pressed": 0.6, "disabled": 0.5 }
   },
   "radius": 8,
   "plankFaces": {
-    "orc": ["key-face-rest", "key-face-pressed", "key-face-disabled"]
+    "orc": ["key-face-rest", "key-face-pressed", "key-face-disabled"],
+    "night-elf": ["key-face-rest", "key-face-pressed", "key-face-disabled"],
+    "undead": ["key-face-rest", "key-face-pressed", "key-face-disabled"]
   },
   "capLight": { "top": 1.2, "side": 0.95, "strongSide": 1.1 },
   "rim": 0.25,
@@ -67,8 +80,8 @@
     "dark": { "body": "f3f4f6", "gold": "ffcc00" },
     "light": { "body": "281c12", "heading": "774100" },
     "rest": { "body": "ffffff", "gold": "ffcc00" },
-    "pressed": { "body": "ffffff" },
-    "disabled": { "muted": "8b929e" }
+    "pressed": { "body": "ffffff", "gold": "ffcc00" },
+    "disabled": { "muted": "8b929e", "gold": "ffcc00" }
   },
   "glow": {
     "human": ["4fa8ff"],

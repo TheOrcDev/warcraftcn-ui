@@ -18,6 +18,8 @@ scripts = Path(__file__).resolve().parent
 root = Path(sys.argv[1]).resolve()
 policy = json.loads((scripts / "assets/gate.json").read_text())
 for race, name, pick, pad, accepted in [
+    ("undead", "stone-fill", 3, 62, True), ("undead", "paper-fill", 2, 62, True),
+    ("night-elf", "stone-fill", 1, 132, True), ("night-elf", "paper-fill", 1, 62, True),
     ("orc", "stone-fill", 2, 162, True), ("orc", "paper-fill", 2, 62, True),
     ("orc", "stone-fill", 2, 62, False), ("orc", "stone-fill", 1, 62, False),
     ("human", "stone-fill", 2, 62, False),
@@ -25,12 +27,19 @@ for race, name, pick, pad, accepted in [
     src = root / race / f"{race}-{name}-c{pick}.jpg"
     crop = dict(file=str(src), box=[pad, pad, 1024-pad, 1024-pad])
     job = dict(id=name, kind="fill", race=race, size=[256,256], component="card",
-               crops={"part":crop}, key="#ff00ff", **{"class":"surface"})
+               crops={"part":crop}, key="#ff0080" if race == "night-elf" else "#ff00ff", **{"class":"surface"})
+    if race == "undead" and name == "paper-fill":
+        job["toneGain"] = 1.46
     with TemporaryDirectory() as tmp:
         stage = Path(tmp)
         jobs = stage / "jobs.json"
         jobs.write_text(json.dumps([job]))
         run([scripts / "ingest-parts", jobs, stage], check=True)
+        if race in ("night-elf", "undead"):
+            receipt = json.loads((stage / "private" / race / name / "receipt.json").read_text())
+            expected = 95 if name == "stone-fill" else {"night-elf":92, "undead":93}[race]
+            assert receipt["quality"] == expected
+            run([scripts / "audit-parts", "--stage", stage], check=True)
         scores = []
         for d in (1, 2):
             file, = (stage / "public/art/v2" / race).glob(f"{name}@{d}x.*.webp")

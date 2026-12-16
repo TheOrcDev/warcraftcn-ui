@@ -114,6 +114,25 @@ with TemporaryDirectory() as tmp:
         log = audit([frame, fill, *pairs], public_only=mode)
         for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
             assert f'{tag} {{"lighting":' in log
+    # The same fine grain pushes both 2x exports over budget at q95.
+    # q92 fits, but the lighter tile still fails the decoded dark-field limit.
+    grain = np.random.default_rng(42).standard_normal((900,900))
+    sheet = root / "grain.png"
+    jobs = root / "jobs.json"
+    job = dict(kind="fill", size=[256,256], component="card", id="stone-fill",
+               race="human", key="#ff00ff", crops={"part":dict(file=sheet.name, box=[0,0,900,900])})
+    job["class"] = "surface"
+    jobs.write_text(json.dumps([job]))
+    for level in (45,125):
+        stage = root / str(level)
+        Image.fromarray(np.round(level + 6*grain).astype("uint8")).convert("RGB").save(sheet)
+        run(["scripts/ingest-parts", jobs, stage], check=True)
+        with (stage / "parts-v2.csv").open() as stream:
+            exports = json.loads(next(csv.DictReader(stream))["files"])
+        assert all(f["quality"] == 92 and f["q95Bytes2x"] > 49152 for f in exports)
+        assert exports[1]["bytes"] <= 49152
+        check = run(["scripts/audit-parts", "--stage", stage], text=True, capture_output=True)
+        assert check.returncode == 0 if level == 45 else check.returncode and "dark" in check.stderr
     # A single level is invisible even though its gradient exceeds 2.
     # A two-level join still passes the excess jump check, but misses the
     # absolute limit. A visible stripe must fail even on a flat background.
@@ -136,9 +155,22 @@ with TemporaryDirectory() as tmp:
     files = json.loads(fill["files"])
     files[1]["preSeams"]["x"]["gradient"] = 1.51
     audit([dict(fill, files=json.dumps(files))], "gradient", public_only=True)
+    flipped = [dict(p, flipX="true", sources='["sheet"]') for p in pairs[2:]]
+    audit(flipped)
+    audit([flipped[0], dict(flipped[1], flipX="false")], "partial run flip")
+    audit([flipped[0], dict(flipped[1], sources='["other"]')], "different plates")
+    audit([dict(frame, flipX="true")], "only runs may flip")
     audit(pairs[1:], "incomplete run pair")
     audit(pairs + pairs[:1], "duplicate run")
     files = json.loads(fill["files"])
+    fallback = [dict(f, quality=92, q95Bytes2x=49153) for f in files]
+    audit([dict(fill, files=json.dumps(fallback))], public_only=True)
+    audit([dict(fill, files=json.dumps(fallback))], "stale fill fallback")
+    fallback[1]["retention"]["ssim"] = .94
+    audit([dict(fill, files=json.dumps(fallback))], "ssim", public_only=True)
+    for f in fallback:
+        f["q95Bytes2x"] = 49152
+    audit([dict(fill, files=json.dumps(fallback))], "invalid fill fallback", public_only=True)
     files[1]["quality"] = 84
     audit([dict(fill, files=json.dumps(files))], "wrong fill quality")
     files[1]["quality"] = 95
