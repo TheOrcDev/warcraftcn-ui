@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import { Analytics } from "@vercel/analytics/next";
 import { RootProvider } from "fumadocs-ui/provider/next";
-import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import SearchDialog from "@/components/search";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
+import { restoreRace } from "@/config/races";
 
 import { artURL, rewriteUrls } from "@/registry/art.mjs";
 import "./global.css";
+import "./site.css";
 import type { Metadata } from "next";
 
 // Preview and local builds must serve their own hashes before the live site has them.
@@ -29,12 +30,6 @@ const localArt =
     }
   );
 
-const inter = localFont({
-  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-  weight: "100 900",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "warcraftcn - Warcraft UI components",
   description:
@@ -46,7 +41,10 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: LayoutProps<"/">) {
   return (
-    <html className={inter.className} lang="en" suppressHydrationWarning>
+    <html data-wc2-race="human" lang="en" suppressHydrationWarning>
+      <head>
+        <script>{restoreRace}</script>
+      </head>
       <body className="flex min-h-screen flex-col overflow-x-hidden">
         {localArt && <style>{localArt}</style>}
         <ThemeProvider

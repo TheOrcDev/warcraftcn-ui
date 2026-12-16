@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
+const embeddedArt = /data:image\/webp/;
 const pendingBadge = /Art pending/;
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -176,7 +177,16 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
     await page.goto(`/docs/components/${slug}`);
     const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
     const part = slug === "card" ? "keep-caps" : "key-frame";
-    await expect(page.getByRole("option", { name: "Orc" })).toHaveCount(0);
+    const race = page.getByRole("combobox", { name: "Race" });
+    await race.selectOption("orc");
+    await expect(host).toHaveCSS("border-image-source", embeddedArt, {
+      pseudo: "before",
+    });
+    await page.reload();
+    await expect(race).toHaveValue("orc");
+    await expect(host).toHaveCSS("border-image-source", embeddedArt, {
+      pseudo: "before",
+    });
     for (const kit of ["human", "night-elf", "undead"]) {
       await page.getByRole("combobox", { name: "Race" }).selectOption(kit);
       const path = `/art/v2/${kit}/${part}@`;

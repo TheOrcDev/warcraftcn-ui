@@ -1,0 +1,90 @@
+@import "../components/ui/warcraftcn/styles/card.css";
+
+html[data-wc2-race] {
+  --site-ink: #e4c083;
+  --site-night: #101923;
+  --site-link: #245281;
+  --site-light: #faf8f3;
+}
+html[data-wc2-race="night-elf"] {
+  --site-ink: #a4e7d2;
+  --site-night: #111f20;
+  --site-link: #146055;
+  --site-light: #f5f8f2;
+}
+html[data-wc2-race="undead"] {
+  --site-ink: #cabbef;
+  --site-night: #191822;
+  --site-link: #594079;
+  --site-light: #f8f6fa;
+}
+html[data-wc2-race="orc"] {
+  --site-ink: #ffba86;
+  --site-night: #241815;
+  --site-link: #893918;
+  --site-light: #fbf5ec;
+}
+html[data-wc2-race] body {
+  font-family: var(--wc2-prose);
+  color: #242328;
+  background: var(--site-light);
+}
+html.dark[data-wc2-race] body {
+  color: #f6f1e8;
+  background: var(--site-night);
+}
+article > div:first-child h1,
+article .prose > :is(h2, h3),
+.site-brand {
+  font: 400 1.55rem / 1.3 var(--wc2-command);
+  color: var(--site-link);
+  letter-spacing: normal;
+}
+article > div:first-child h1 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+}
+.dark article > div:first-child h1,
+.dark article .prose > :is(h2, h3) {
+  color: var(--site-ink);
+}
+.site-bar {
+  font-size: 1.125rem;
+  color: #fff7ea;
+  background-color: var(--site-night);
+}
+.site-bar .site-brand {
+  place-items: center;
+  width: 218px;
+  font-size: 1.22rem;
+  color: #ffdf91;
+}
+html[data-wc2-race="orc"] .wc2-plaque {
+  --wc2-plaque: none;
+}
+.site-bar select {
+  min-height: 44px;
+  font-size: 1rem;
+  color: var(--site-ink);
+  cursor: pointer;
+  color-scheme: dark;
+  background: var(--site-night);
+}
+.site-bar :is(a, button):hover {
+  text-decoration: underline;
+}
+.site-bar :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.site-bar button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.site-bar kbd {
+  color: var(--site-ink);
+}
+@media (forced-colors: active) {
+  .site-bar .site-brand {
+    --wc2-plaque: none;
+  }
+}
