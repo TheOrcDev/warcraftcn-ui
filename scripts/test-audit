@@ -62,7 +62,8 @@ with TemporaryDirectory() as tmp:
 
     def part(name, kind, color, vertical=False):
         fill = kind == "fill"
-        img = Image.new("RGBA", (64, 64), color)
+        size = ((32,128) if vertical else (128,32)) if kind == "run" else (32,32)
+        img = Image.new("RGBA", tuple(2*v for v in size), color)
         if kind == "frame":
             img.paste("#444444", (16,48,48,64))
             img.paste("#444444", (48,16,64,48))
@@ -75,7 +76,7 @@ with TemporaryDirectory() as tmp:
                "vertical":vertical, "inset":[8,8]}
         for d in (1, 2):
             stream = BytesIO()
-            sample = img.resize((32*d, 32*d), Image.Resampling.NEAREST)
+            sample = img.resize(tuple(v*d for v in size), Image.Resampling.NEAREST)
             sample.save(stream, "WEBP", lossless=True)
             data = stream.getvalue()
             sha = hashlib.sha256(data).hexdigest()
@@ -84,7 +85,7 @@ with TemporaryDirectory() as tmp:
                               preSeams=pre_seams(sample, job, d)))
         if fill:
             files[1].update(retention=dict(ssim=1, meanDelta=0, p95Delta=0))
-        return dict(race="human", id=name, kind=kind, size="[32,32]", master="[64,64]",
+        return dict(race="human", id=name, kind=kind, size=json.dumps(size), master=json.dumps(img.size),
                     inset="[8,8]", key="#ff00ff", plate="interior" if fill else "#ff00ff",
                     vertical=json.dumps(vertical), hard="false", variance=sharpness(img),
                     files=json.dumps(files), **{"class":job["class"]})
@@ -114,6 +115,14 @@ with TemporaryDirectory() as tmp:
         log = audit([frame, fill, *pairs], public_only=mode)
         for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
             assert f'{tag} {{"lighting":' in log
+    # Manifest-only checks remain enforceable without the private source.
+    motif = dict(threshold=150, pitchRange=[150,600], start=61, pitch=306, count=4, period=1222)
+    def tagged(row, record):
+        return dict(row, motif=json.dumps(record), stock='{"part":[1344,168]}')
+    audit([tagged(row,motif) for row in pairs[:2]], public_only=True)
+    for change in (dict(period=1216), dict(count=3), dict(start=120), dict(phase=40)):
+        audit([tagged(pairs[0],dict(motif, **change))], "motif", public_only=True)
+    audit([dict(tagged(pairs[0],motif), stock='{"part":[1344,310]}')], "128 CSS", public_only=True)
     # The same fine grain pushes both 2x exports over budget at q95.
     # q92 fits, but the lighter tile still fails the decoded dark-field limit.
     grain = np.random.default_rng(42).standard_normal((900,900))
@@ -206,12 +215,13 @@ with TemporaryDirectory() as tmp:
     # Same noisy decoded strip and clean pre-encode metadata. Block edges
     # permit a relative spike, but never excuse an absolute jump above 3.
     # All three strips have block p90 above 2. A two-level jump passes
-    # at gradient 1.91 but fails at 4.85, even with ample block noise.
+    # at low relative contrast but fails when the ratio rises above four.
     for contrast, jump, error in [(32, 2, None), (12, 2, "gradient"), (32, 6, "jump")]:
         files = json.loads(pairs[0]["files"])
-        blocks = Image.new("RGB", (64,64), "#444444")
-        blocks.paste((68+contrast,)*3, (16,0,32,64))
-        blocks.paste((68+jump,)*3, (48,0,64,64))
+        blocks = Image.new("RGB", (256,64), "#444444")
+        for x in range(0,256,64):
+            blocks.paste((68+contrast,)*3, (x+16,0,x+32,64))
+            blocks.paste((68+jump,)*3, (x+48,0,x+64,64))
         stream = BytesIO()
         blocks.save(stream, "WEBP", lossless=True)
         data = stream.getvalue()
