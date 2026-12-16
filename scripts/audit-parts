@@ -16,10 +16,14 @@ from assets.frames import require
 from assets.parts import tone_policy, validate_run, rail_settings
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--joins", type=Path, help="audit a Playwright Card grid")
 parser.add_argument("--stage", type=Path)
 parser.add_argument("--policy", type=Path, default=Path("scripts/assets/gate.json"))
 args = parser.parse_args()
 policy = json.loads(args.policy.read_text())
+if args.joins:
+    from assets.joins import audit
+    raise SystemExit(2 if audit(args.joins, policy["joins"]) else 0)
 manifest = args.stage / "parts-v2.csv" if args.stage else Path("scripts/assets/parts-v2.csv")
 root = args.stage or Path.cwd()
 bad = []
@@ -185,6 +189,12 @@ def measure(row, file):
             require(stem and corner in {"ul","ur","bl","br"}, f"bad cap suffix {label}")
             group = caps.setdefault((race, stem, dpr), {})
             require(corner not in group, f"duplicate cap {label}")
+            if isinstance(job["cuts"], dict):
+                from assets.keep import extent
+                w,h = extent(corner,job["cuts"])
+                x = (size[0]-w)*dpr if "r" in corner else 0
+                y = (size[1]-h)*dpr if "b" in corner else 0
+                pixels = pixels[y:y+h*dpr,x:x+w*dpr]
             group[corner] = pixels
         if kind in policy["bevels"] or name.startswith("crest-shoulder-"):
             gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None

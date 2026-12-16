@@ -16,6 +16,7 @@ from subprocess import check_output
 
 from assets.delivery import validate_centre, record_source
 from assets.frames import require
+from assets.keep import expand
 from assets.metrics import fill_retention, pre_seams
 from assets.parts import encode, master, export_part, tone_policy
 import numpy as np
@@ -45,7 +46,7 @@ def proof(image, directory, label):
 
 
 rows, seen, plates = [], set(), {}
-jobs = json.loads(args.jobs.read_text())
+jobs = [piece for job in json.loads(args.jobs.read_text()) for piece in expand(job, root)]
 faces = {(j["race"], j["id"]): j for j in jobs if j["kind"] == "face"}
 for job in jobs:
     race, name, kind = job["race"], job["id"], job["kind"]

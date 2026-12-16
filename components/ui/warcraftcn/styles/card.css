@@ -124,7 +124,7 @@
             :not([data-wc2-race])
         )
     ) {
-    --wc2-bleed: var(--wc2-keep-bleed, 3px);
+    --wc2-bleed: var(--wc2-keep-anchor, 3px);
     --wc2-cap-w: var(--wc2-keep-cap, 48px);
     --wc2-cap-h: var(--wc2-keep-cap, 48px);
     --wc2-card-heading: var(--wc2-label);
@@ -142,7 +142,7 @@
       --wc2-card-heading: var(--wc2-dark-gold);
       color-scheme: light;
     }
-    /* Stop both pairs of runs beneath the independent corner caps. */
+    /* Round from the cut. Pin the cross axis to the packed sheet including its gutter. */
     &::before {
       display: none;
     }
@@ -155,30 +155,37 @@
         position: absolute;
       }
       & > :nth-child(-n + 2) {
-        inset-inline: 40px;
         height: 20px;
         background:
-          var(--wc2-keep-h) center top / var(--wc2-keep-h-period) auto repeat-x;
+          var(--wc2-keep-h) left top / var(--wc2-keep-h-period) 58px round
+          no-repeat;
       }
       & > :first-child {
+        inset-inline: var(--wc2-jt);
         top: 0;
       }
       & > :nth-child(2) {
+        inset-inline: var(--wc2-jb);
         bottom: 0;
-        background-position: center bottom;
+        background-position: left bottom;
       }
       & > :nth-child(n + 3) {
-        inset-block: 40px;
         width: 20px;
         background:
-          var(--wc2-keep-v) left center / auto var(--wc2-keep-v-period) repeat-y;
+          var(--wc2-keep-v) left top / 58px var(--wc2-keep-v-period) no-repeat
+          round;
+        @media (min-resolution: 1.5dppx) {
+          background-size: 48px var(--wc2-keep-v-period);
+        }
       }
       & > :nth-child(3) {
+        inset-block: var(--wc2-jl);
         left: 0;
       }
       & > :last-child {
+        inset-block: var(--wc2-jr);
         right: 0;
-        background-position: right center;
+        background-position: right top;
       }
     }
     & > .wc2-straps {

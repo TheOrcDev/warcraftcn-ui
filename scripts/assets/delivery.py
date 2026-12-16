@@ -73,6 +73,14 @@ def record_source(seen, row, sources):
         family = "jewels"
     elif name in ("crest-shoulder-left", "crest-shoulder-right"):
         family = "crest-shoulders"
+    if name.startswith(("keep-cap-","keep-run-")):
+        cuts = row.get("cuts")
+        if isinstance(cuts,str):
+            cuts = json.loads(cuts)
+        slot = row["race"], "registration"
+        check(seen.setdefault(slot,cuts) == cuts, "mixed Keep registration")
+        if cuts:
+            family = "keep-frame"
     key = row["race"], family
     check(seen.setdefault(key, sources[0]) == sources[0], f"different plates for {family}")
 
@@ -239,7 +247,13 @@ def render(rows, races, local=False):
         if name == "key-glow":
             base.append(f'--wc2-key-glow-end:{row["inset"][0]}px;')
         if name == "keep-caps":
-            base.append(f'--wc2-keep-bleed:{round(row["bleed"])}px;--wc2-keep-cap:{row["cell"][0]}px;')
+            cuts = json.loads(row.get("cuts") or "null")
+            legacy = {"human":3, "night-elf":7, "undead":5, "orc":11}
+            anchor = cuts["anchor"] if cuts else legacy[race]
+            base.append(f'--wc2-keep-anchor:{anchor}px;--wc2-keep-cap:{row["cell"][0]}px;')
+            for side in ("top","bottom","left","right"):
+                lengths = cuts["sides"][side] if cuts else [row["cell"][0]-anchor]
+                base.append(f'--wc2-j{side[0]}:'+" ".join(f"{n}px" for n in lengths)+";")
         if name in ("keep-h","keep-v"):
             base.append(f'--wc2-{name}-period:{max(row["cell"])}px;')
         if name == "rhythm":

@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 
 const test = base.extend({
@@ -124,8 +126,11 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         .evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
       expect(ornament).toBe("auto");
       const side = card.locator(".wc2-rails > span").last();
-      await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
-      await expect(side).toHaveCSS("background-repeat", "repeat-y");
+      await expect(side).toHaveCSS(
+        "background-size",
+        `${deviceScaleFactor === 2 ? 48 : 58}px ${rail}px`
+      );
+      await expect(side).toHaveCSS("background-repeat", "no-repeat round");
     }
     if (race === "undead") {
       const badge = page.locator('[data-slot="card-title"] > span');
@@ -257,5 +262,88 @@ for (const races of [order, [...order].reverse()]) {
       );
       await page.waitForLoadState("networkidle");
     }
+  });
+}
+
+// These P09 sheets are negative controls. Every replacement has to pass.
+for (const [race, oldCap] of Object.entries({
+  human: "d5b9b71a32",
+  "night-elf": "261f5db683",
+  undead: "8ff3d40ef2",
+  orc: "7399bd636d",
+})) {
+  test(`Card joins / ${race}`, async ({ page, deviceScaleFactor }, info) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 2000, height: 1500 });
+    await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });
+    await page.addStyleTag({
+      content: `
+      html, body { background: transparent !important; }
+      body * {visibility:hidden!important}
+      #joins, #joins * {visibility:visible!important}
+      #joins .wc2-straps,#joins .wc2-orn::before,#joins .wc2-orn::after {display:none!important}
+    `,
+    });
+    const data = await page.evaluate((faction) => {
+      const grid = document.createElement("section");
+      grid.id = "joins";
+      grid.dataset.wc2Race = faction;
+      document.body.append(grid);
+      for (const [j, tile] of ["stone", "paper"].entries()) {
+        const original = document.querySelector(`[data-material="${tile}"]`);
+        if (!original) {
+          throw new Error(tile);
+        }
+        for (const [i, width] of [320, 360, 480, 640, 960].entries()) {
+          const card = original.cloneNode(true) as HTMLElement;
+          for (const el of card.querySelectorAll(
+            ":scope > :not([aria-hidden=true])"
+          )) {
+            el.remove();
+          }
+          card.style.cssText = `position:absolute;left:${j * 1000 + 20}px;top:${i * 300 + 20}px;width:${width}px;max-width:none;height:260px;`;
+          grid.append(card);
+          if (card.offsetWidth !== width || card.offsetHeight !== 260) {
+            throw new Error("wrong Card geometry");
+          }
+        }
+      }
+      const card = grid.firstElementChild as HTMLElement;
+      const cuts = Array.from(
+        card.querySelectorAll(".wc2-rails > span"),
+        (rail, i) => {
+          const cs = getComputedStyle(rail);
+          return (i < 2 ? [cs.left, cs.right] : [cs.top, cs.bottom]).map(
+            Number.parseFloat
+          );
+        }
+      );
+      return {
+        cuts,
+        caps: getComputedStyle(card).getPropertyValue("--wc2-keep-caps"),
+      };
+    }, race);
+    expect(data.caps).toContain(`/${race}/keep-caps@`);
+    await page.screenshot({ path: info.outputPath("cards.png") });
+    await page.addStyleTag({
+      content: `#joins .wc2-face{display:none!important}
+        #joins .wc2-card{background:white!important}
+        #joins .wc2-rails,#joins .wc2-orn{filter:brightness(0)}
+        html {background:white!important}`,
+    });
+    await page.screenshot({
+      path: info.outputPath("mask.png"),
+    });
+    writeFileSync(
+      info.outputPath("joins.json"),
+      JSON.stringify({ race, dpr: deviceScaleFactor, cuts: data.cuts })
+    );
+    const audit = spawnSync(
+      "scripts/audit-parts",
+      ["--joins", info.outputDir],
+      { encoding: "utf8" }
+    );
+    console.log(audit.stdout);
+    expect(audit.status, audit.stderr).toBe(data.caps.includes(oldCap) ? 2 : 0);
   });
 }

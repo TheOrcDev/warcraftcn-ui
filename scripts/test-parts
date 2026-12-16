@@ -14,6 +14,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
+from assets.keep import expand
+from assets.joins import measure
 from assets.tiles import heal_axis
 from assets.metrics import seam, strips, centre_feature, piece_light
 from assets.delivery import face_settings, validate_centre, record_source
@@ -48,6 +50,39 @@ with np.testing.assert_raises_regex(ValueError, "FWHM"):
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
+    # Synthetic registration target with a continuous lip, dark joints and protruding corners.
+    plate = Image.new("RGB",(1024,1024),"#ff00ff")
+    for x,c in [(50,120),(54,80),(102,162),(106,60),(110,0)]:
+        plate.paste((c,)*3 if c else "#ff00ff",(x,x,1024-x,1024-x))
+    for _ in range(4):
+        for x in range(240,784,90):
+            plate.paste("#202020",(x,53,x+4,100))
+        plate.paste("#cccccc",(34,38,92,92))
+        plate = plate.transpose(Image.Transpose.ROTATE_90)
+    plate.save(root/"probe.png")
+    job = dict(kind="keep-frame",race="undead",key="#ff00ff",file="probe.png",
+               blocks={s:[165,165] for s in ("top","bottom","left","right")})
+    pieces = expand(job,root)
+    top,_,left,_,ul,*_ = [p["crops"]["part"]["box"] for p in pieces]
+    assert len(pieces)==8 and ul[2]==top[0]==242 and ul[3]==left[1]
+    assert pieces[4]["bleed"] < pieces[4]["cuts"]["anchor"]
+    for part in pieces:
+        prepared = master(part,root)
+        for d in (1,2):
+            assert export_part(prepared,part,d).size == tuple(v*d for v in part["size"])
+    with np.testing.assert_raises_regex(ValueError,"short run"):
+        expand(dict(job,blocks={"top":[320,320]}),root)
+    for d in (1,2):
+        alpha = np.zeros((32*d,40*d))
+        alpha[6*d:26*d] = 1
+        color = np.repeat(alpha[...,None],3,axis=2)*.3
+        color[23*d:25*d] = .8
+        assert max(measure(color,alpha,d,20).values()) == 0
+        alpha[:8*d,20*d:] = 0
+        color[:,20*d:] *= .5
+        bad = measure(color,alpha,d,20)
+        assert bad["outer"]==2 and bad["delta"]>6 and bad["brightness"]>4
+
     rose = Image.new("RGB", (20, 20), "#ff0080")
     rose.paste("#6A4A2E", (4, 4, 16, 16))
     rose.putpixel((3, 8), (181, 37, 87))  # 50% bark on hot rose

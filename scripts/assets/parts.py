@@ -121,6 +121,9 @@ def validate_run(job, stock):
     axis = 1 if job.get("vertical") else 0
     size = job["size"]
     require(size[axis] >= 128, "run period below 128 CSS px")
+    if isinstance(job.get("cuts"), dict) and "sides" in job["cuts"]:
+        require(stock[axis] >= 128*stock[1-axis]/20, "short plate run")
+        return
     motif = job.get("motif")
     if motif is None:
         require(job.get("race") != "undead" or not job["id"].startswith("keep-run-"),
@@ -491,7 +494,11 @@ def master(job, root, *, reference=None):
             spec["box"] = glow_box(kind, spec["registration"], job["size"])
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
-        crops[name] = image.crop((l, t, r, b))
+        if kind == "run" and isinstance(job.get("cuts"), dict):
+            from .keep import wrap
+            crops[name] = wrap(image, spec["box"], job["vertical"])
+        else:
+            crops[name] = image.crop((l, t, r, b))
         if interior and key:
             rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
             screen = np.array(ImageColor.getrgb(key))
@@ -518,6 +525,9 @@ def master(job, root, *, reference=None):
             rest = ref.convert("RGBA").crop(spec["box"])
         rest = tone(rest, reference.get("toneGain"))
         image, job["gain"] = state_tone(image, rest, job["id"].rsplit("-",1)[1])
+    if kind == "cap" and isinstance(job.get("cuts"), dict):
+        from .keep import cap_master
+        return cap_master(image, job)
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
         require(bounds, "empty sprite")
@@ -534,7 +544,8 @@ def master(job, root, *, reference=None):
         stock = list(image.size)
         if rail:
             image = align_rail(image, job, stock)
-        image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
+        if not isinstance(job.get("cuts"), dict):
+            image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
         validate_run(job, stock)
     if kind == "fill":
         image = tile(image)

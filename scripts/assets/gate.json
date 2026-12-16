@@ -1,4 +1,14 @@
 {
+  "joins": {
+    "outer": 0.5,
+    "inner": 0.5,
+    "centre": 0.5,
+    "thickness": 0.5,
+    "brightness": 4,
+    "delta": 6,
+    "light": 2,
+    "face": 2
+  },
   "quality": {
     "fill": 95,
     "face": 92,
