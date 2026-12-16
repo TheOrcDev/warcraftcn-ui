@@ -5,7 +5,7 @@ export default defineConfig({
   ...base,
   fullyParallel: false,
   workers: 2,
-  testMatch: "**/human.spec.ts",
+  testMatch: ["**/human.spec.ts", "**/motion.ts"],
   projects: (["chromium", "firefox", "webkit"] as const).flatMap(
     (browserName) =>
       [1, 2].map((deviceScaleFactor) => ({

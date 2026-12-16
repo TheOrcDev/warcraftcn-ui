@@ -120,6 +120,7 @@ async function check(engine, dpr) {
     const page = await browser.newPage({
       viewport: { width: 1650, height: 962 },
       deviceScaleFactor: dpr,
+      reducedMotion: "reduce",
     });
     const requests = [];
     await page.route("https://paint.test/**", async (route) => {

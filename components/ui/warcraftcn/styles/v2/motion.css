@@ -1,0 +1,37 @@
+@layer components {
+  /* Reset at each provider so nested kits inherit only their own timing. */
+  :where(:root,[data-wc2-race]) {
+    --wc2-rim-time:120ms;
+    --wc2-centre-time:120ms;
+    --wc2-fade:initial;
+    --wc2-down:50ms;
+    --wc2-up:100ms;
+    --wc2-breathe:none;
+  }
+  [data-wc2-race=orc] {
+    --wc2-rim-time:70ms;
+    --wc2-centre-time:150ms;
+    --wc2-down:60ms;
+    --wc2-up:150ms;
+  }
+  [data-wc2-race=night-elf],[data-wc2-race=elf] {
+    --wc2-rim-time:200ms;
+    --wc2-centre-time:260ms;
+    --wc2-down:70ms;
+    --wc2-up:180ms;
+    --wc2-breathe:wc2-breathe 1600ms ease-in-out 260ms;
+    --wc2-trough:0.62;
+  }
+  [data-wc2-race=undead] {
+    --wc2-rim-time:100ms;
+    --wc2-centre-time:100ms;
+    --wc2-fade:280ms;
+    --wc2-up:140ms;
+    --wc2-breathe:wc2-breathe 800ms ease-in-out 100ms;
+    --wc2-trough:0.58;
+  }
+  @keyframes wc2-breathe {
+    0%,100% { opacity:0.7; }
+    50% { opacity:var(--wc2-trough); }
+  }
+}

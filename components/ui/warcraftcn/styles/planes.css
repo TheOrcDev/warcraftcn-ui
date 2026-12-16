@@ -110,7 +110,7 @@
           var(--wc2-key-hover-glow, none) center / auto 100% no-repeat;
         mix-blend-mode: plus-lighter;
         opacity: var(--belly);
-        transition: opacity var(--wc2-hover) var(--wc2-ease);
+        transition: opacity var(--centre-time, var(--wc2-hover)) var(--wc2-ease);
       }
     }
     & > .wc2-glow {
@@ -120,7 +120,8 @@
         var(--wc2-key-glow-end, 32px) round stretch;
       mix-blend-mode: plus-lighter;
       opacity: var(--rim);
-      transition: opacity var(--wc2-hover) var(--wc2-ease);
+      transition: opacity var(--rim-time, var(--wc2-hover)) var(--wc2-ease);
+      animation: var(--rim-animation, none);
     }
     & > .wc2-label {
       display: inline-block;
@@ -283,14 +284,36 @@
       outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
       outline-offset: var(--wc2-focus-offset, 2px);
     }
+    &[data-class="control"] {
+      --rim-time: var(--wc2-rim-time, var(--wc2-hover));
+      --centre-time: var(--wc2-fade, var(--wc2-centre-time, var(--wc2-hover)));
+      --travel: var(--wc2-up, var(--wc2-release));
+      --rim-animation: none;
+      /* Keep white ink until the last additive light has faded. */
+      transition: color 0s var(--centre-time);
+      & > :is(.wc2-face, .wc2-label) {
+        transition: translate var(--travel) var(--wc2-ease);
+      }
+    }
     @media (hover: hover) and (pointer: fine) {
-      &:where([data-rule="action"], [data-rule="choice"]):hover,
-      &[data-feedback="hover"] {
+      &:where([data-rule="action"], [data-rule="choice"]):hover {
         --rim: 0.7;
         --belly: 0.12;
         --jewel-x: 100%;
+        --centre-time: var(--wc2-centre-time, var(--wc2-hover));
+        --rim-animation: var(--wc2-breathe, none);
         color: var(--wc2-active);
+        transition-delay: 0s;
       }
+    }
+    &[data-feedback="hover"] {
+      --rim: 0.7;
+      --belly: 0.12;
+      --jewel-x: 100%;
+      --centre-time: var(--wc2-centre-time, var(--wc2-hover));
+      --rim-animation: var(--wc2-breathe, none);
+      color: var(--wc2-active);
+      transition-delay: 0s;
     }
     &:is(
         [aria-pressed="true"],
@@ -303,18 +326,27 @@
         [data-state="checked"],
         [data-state="on"]
       ) {
+      --rim-animation: none;
+      --rim-time: var(--wc2-expand, var(--wc2-hover));
+      --centre-time: var(--rim-time);
       --rim: 1;
       --belly: 0.28;
       --jewel-x: 100%;
       color: var(--wc2-active);
+      transition-delay: 0s;
     }
     &:where([data-rule="action"], [data-rule="choice"]):active,
     &[data-feedback="press"] {
+      --rim-animation: none;
+      --travel: var(--wc2-down, var(--wc2-press));
+      --rim-time: var(--travel);
+      --centre-time: var(--travel);
       --rim: 0.55;
       --belly: 0;
       --face: var(--wc2-key-face-pressed, none);
       --jewel-x: 100%;
       color: var(--wc2-active);
+      transition-delay: 0s;
       & > :is(.wc2-face, .wc2-label) {
         translate: 0 1.5px;
       }
@@ -326,11 +358,19 @@
         [data-feedback="disabled"],
         :has(> :disabled)
       ) {
+      --rim-animation: none;
+      --travel: 0s;
+      --rim-time: var(--wc2-release, var(--wc2-hover));
+      --centre-time: 0s;
       --rim: 0;
       --belly: 0;
       --face: var(--wc2-key-face-disabled, none);
       --jewel-x: 0%;
-      color: var(--wc2-muted);
+      color: var(--wc2-label);
+      transition-delay: 0s;
+      & > .wc2-label {
+        color: var(--wc2-muted);
+      }
       &::before,
       & > .wc2-orn {
         opacity: 0.6;
@@ -339,7 +379,7 @@
         translate: none;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
+    @media (prefers-reduced-motion: reduce), (forced-colors: active) {
       &,
       &::before,
       & > *,

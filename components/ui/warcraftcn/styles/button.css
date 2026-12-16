@@ -1,4 +1,5 @@
 @import "./planes.css";
+@import "./v2/motion.css";
 @import "./v2/button.css";
 @import "./art/key.css";
 @import "./art/crest.css";
@@ -155,17 +156,9 @@
     cursor: pointer;
 
     &[data-recipe="crest"] {
+      --wc2-focus-offset: calc(2px + max(10px, var(--wc2-key-outset, 0px)));
       min-height: 44px;
       padding-inline: 22px;
-      @media (forced-colors: none) {
-        &:is(:focus-visible, [data-feedback="focus"]) {
-          outline: none;
-          & > .wc2-orn {
-            outline: 2px solid var(--wc2-focus);
-            outline-offset: var(--wc2-focus-offset);
-          }
-        }
-      }
     }
     &[data-feedback="focus"] {
       outline: 2px solid var(--wc2-focus);
@@ -183,6 +176,22 @@
       & > span {
         background: var(--wc2-jewels, none) var(--jewel-x) top no-repeat;
       }
+    }
+  }
+}
+
+@layer components {
+  /* Keep the brighter outer stone out of the gold label zone. */
+  [data-wc2-race] {
+    --wc2-crypt-crop: none;
+  }
+  [data-wc2-race="undead"] {
+    --wc2-crypt-crop: "";
+  }
+  @container wc2-plank (154px <= width < 220px) {
+    .wc2-button[data-art="v2"] > .wc2-face::before {
+      content: var(--wc2-crypt-crop, none);
+      background: var(--face) center / auto 32px repeat-y;
     }
   }
 }
