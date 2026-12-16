@@ -179,6 +179,7 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         await expect(ring).toHaveCSS("outline-offset", `${bleed + 2}px`);
       }
     }
+    await page.waitForLoadState("networkidle");
   });
 }
 
