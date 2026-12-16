@@ -46,17 +46,30 @@ LAYOUT = {
     "jewels": (2, ("jewel-rest","jewel-lit","stud","bead")),
 }
 SHEET = {part: name for name, (_, names) in LAYOUT.items() for part in names}
+P17 = {"orn-left", "orn-right", "orn-shield", "orn-clasp", "orn-chain", "orn-badge", "rhythm"}
+# These are separate paintings, not pieces cut from a shared sheet.
+SINGLE_PLATES = {
+    "face": {"key-face-rest", "key-face-pressed", "key-face-disabled"},
+    "fill": {"stone-fill", "paper-fill"},
+    "glow": {"key-glow", "key-hover-glow"},
+}
 
 
 def record_source(seen, row, sources):
     """Only independent P17 sprites may come from different candidate sheets."""
     check(isinstance(sources, list) and len(sources) == 1 and isinstance(sources[0], str)
           and re.fullmatch("[0-9a-f]{64}", sources[0]), "expected one source SHA-256 per piece")
-    name = row["id"]
-    family = SHEET.get(name, name)
-    if row.get("kind") == "run":
+    name, kind = row["id"], row["kind"]
+    # New sheets default to one source per kind until their families are declared.
+    family = SHEET.get(name, kind)
+    if name in P17 or kind in {"ornament", "rhythm"}:
+        check(name in P17 and kind == ("rhythm" if name == "rhythm" else "ornament"), "unknown P17 piece")
+        family = name
+    elif name in SINGLE_PLATES.get(kind, ()):
+        family = name
+    elif kind == "run":
         family = name.rpartition("-")[0]
-    elif row.get("kind") == "jewel":
+    elif kind == "jewel":
         family = "jewels"
     elif name in ("crest-shoulder-left", "crest-shoulder-right"):
         family = "crest-shoulders"
@@ -126,7 +139,11 @@ def inventory(*, individual=False):
         for key in ("size", "inset", "anchor", "bleed", "vertical", "files", "master", "sources", "stock"):
             row[key] = json.loads(row[key])
         check(row["sources"] and all(re.fullmatch("[0-9a-f]{64}", s) for s in row["sources"]), "source")
-    return rows if individual else packed(rows)
+    if individual:
+        return rows
+    # Keep P07 in the source audit. The Undead Button uses the studs on P01.
+    return [r for r in packed(rows)
+            if (r["component"], r["race"], r["id"]) != ("button", "undead", "jewels")]
 
 
 def location(row, file):

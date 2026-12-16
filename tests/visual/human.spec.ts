@@ -130,6 +130,12 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
       await expect(side).toHaveCSS("background-repeat", "repeat-y");
     }
+    if (race === "undead") {
+      const badge = page.locator('[data-slot="card-title"] > span');
+      await expect(badge).toHaveCSS("width", "42px");
+      await expect(badge).toHaveCSS("height", "41px");
+      await expect(badge).toHaveCSS("background-size", "auto");
+    }
     await page.waitForLoadState("networkidle");
     expect(
       images.every((path) => path.includes(`@${deviceScaleFactor}x.`))
