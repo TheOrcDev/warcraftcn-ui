@@ -15,7 +15,8 @@
   --wc2-breathe:wc2-breathe 1600ms ease-in-out 260ms;
   --wc2-trough:.62;
   --wc2-shade:none; --wc2-left:wc2-sway 420ms; --wc2-right:wc2-sway 420ms 60ms;
-  --wc2-pivot:16px 10px; --wc2-angle:-2deg;
+  --wc2-left-pivot:24px 10px; --wc2-left-angle:2deg;
+  --wc2-right-pivot:16px 10px; --wc2-right-angle:-2deg;
  }
  [data-wc2-race=undead] {
   --wc2-rise:100ms; --wc2-centre:100ms;
@@ -23,7 +24,7 @@
   --wc2-breathe:wc2-breathe 800ms ease-in-out 100ms;
   --wc2-trough:.58;
   --wc2-shade:none; --wc2-right:wc2-sway 520ms;
-  --wc2-pivot:20px 3px; --wc2-angle:1.5deg;
+  --wc2-right-pivot:30px 3px; --wc2-right-angle:1.5deg;
  }
  @keyframes wc2-breathe {50%{opacity:var(--wc2-trough)}}
  @keyframes wc2-sway {50%{transform:rotate(var(--angle))}}
@@ -51,19 +52,22 @@
  @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   .wc2-card[data-art=v2] {
    --cue:initial;
-   &:has(.wc2-button:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled]):is(:active,:focus-visible,[data-feedback=press],[data-feedback=hover])){--cue:1}
+   /* Exclude nested actions per trigger so an outer focus can coexist with an inner hover. */
+   &:has(.wc2-button:focus-visible:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:focus-visible)),
+   &:has(.wc2-button:is(:active,[data-feedback=press]):not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:is(:active,[data-feedback=press]))),
+   &:has(.wc2-button[data-feedback=hover]:not(:disabled,[aria-disabled=true],[data-disabled])):not(:has(.wc2-card .wc2-button[data-feedback=hover])){--cue:1}
    @media (hover:hover) and (pointer:fine) {
-    &:has(.wc2-button:hover:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])){--cue:1}
+    &:has(.wc2-button:hover:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:hover)){--cue:1}
    }
    &>.wc2-face::before{animation:var(--cue) var(--wc2-shade) ease-in-out}
    &>.wc2-orn::before{
-    --angle:2deg;
-    transform-origin:24px 10px;
+    --angle:var(--wc2-left-angle);
+    transform-origin:var(--wc2-left-pivot);
     animation:var(--cue) var(--wc2-left) ease-in-out;
    }
    &>.wc2-orn::after{
-    --angle:var(--wc2-angle);
-    transform-origin:var(--wc2-pivot);
+    --angle:var(--wc2-right-angle);
+    transform-origin:var(--wc2-right-pivot);
     animation:var(--cue) var(--wc2-right) ease-in-out;
    }
   }

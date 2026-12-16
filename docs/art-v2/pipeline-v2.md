@@ -204,6 +204,7 @@ Run `scripts/pack-parts STAGE DEST` on a combined, audited private stage. Use se
 | Card, one race, Stone and Paper, 2× transfer | ≤ 200 KiB (1×: ≤ 80 KiB) |
 | A docs route at 2×, cold, active race | ≤ 600 KiB images, LCP ≤ 2.5 s and CLS ≤ 0.1 on the mobile profile (plan gate unchanged) |
 | CSS per component, all four races (remote) | ≤ 10 KiB |
+| Shared v2 motion CSS, all four races (raw, once per page) | ≤ 4 KiB |
 | Local flavour, CSS per component, all races and both DPRs | ≤ 1.6 MiB, opt-in, documented |
 | Full library at 2×, one race | ≤ 4 MiB on disk (36 components, shared parts counted once) |
 

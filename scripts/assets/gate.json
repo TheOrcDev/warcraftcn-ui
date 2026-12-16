@@ -123,6 +123,12 @@
     "targets": { "pressed": 0.6, "disabled": 0.5 }
   },
   "radius": 8,
+  "buttonFace": {
+    "selectedLight": 0.28,
+    "overrides": {
+      "undead": { "crop": [154, 220], "selectedLight": 0.24 }
+    }
+  },
   "plankFaces": {
     "orc": ["key-face-rest", "key-face-pressed", "key-face-disabled"],
     "night-elf": ["key-face-rest", "key-face-pressed", "key-face-disabled"],

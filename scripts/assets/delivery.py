@@ -154,15 +154,34 @@ def location(row, file):
     return f"{race}/{name}@{dpr}x.{sha[:10]}.webp"
 
 
-def face_settings(mode):
+def face_settings(mode, crop_name=None):
     # At 166px the two 6px insets and two 44px ends leave half of the 132px plank.
     if mode == "stretch":
+        containers = f"wc2-plank {crop_name}" if crop_name else "wc2-plank"
         return ('--wc2-key-face-preferred:166px;--wc2-key-face-spacer:"";'
-                '--wc2-key-face-limit:520px;--wc2-key-face-container:wc2-plank / inline-size;'
+                f'--wc2-key-face-limit:520px;--wc2-key-face-container:{containers} / inline-size;'
                 '--wc2-key-face-layout:0 20% fill / 0 44px stretch repeat;')
     return ("--wc2-key-face-preferred:116px;--wc2-key-face-spacer:none;"
             "--wc2-key-face-limit:100%;--wc2-key-face-container:none;"
             "--wc2-key-face-layout:initial;")
+
+
+def button_face(row, policy, crops):
+    # A second container name limits the native-width crop to this race.
+    race = row["race"]
+    settings = policy["overrides"].get(race, {})
+    light = settings.get("selectedLight", policy["selectedLight"])
+    check(0 <= light <= 1, f"invalid selected light for {race}")
+    name = None
+    if "crop" in settings:
+        start, end = settings["crop"]
+        width, height = row["size"]
+        check(row["centre"] == "stretch" and 0 <= start < end <= width, f"invalid face crop for {race}")
+        name = f"wc2-{race}"
+        crops.append(f'@container {name} ({start}px <= width < {end}px){{'
+                     '.wc2-button[data-art=v2]>.wc2-face::before{content:"";'
+                     f'background:var(--face) center/auto {height}px repeat-y}}}}')
+    return face_settings(row["centre"], name) + f"--wc2-selected-light:{light};"
 
 
 def render(rows, races, local=False):
@@ -173,6 +192,7 @@ def render(rows, races, local=False):
     selectors[SHADE_RACES] = ",".join(races[k] for k in SHADE_RACES if k in races)
     groups = defaultdict(lambda: defaultdict(list))
     slices = defaultdict(lambda: defaultdict(dict))
+    crops = []
     seen = set()
     for row in rows:
         slug, race, name = row["component"], row["race"], row["id"]
@@ -227,7 +247,7 @@ def render(rows, races, local=False):
         if name == "crest-shoulder-left":
             base.append(f'--wc2-crest-bleed:{row["bleed"]}px;')
         if kind == "face" and name == "key-face-rest":
-            base.append(face_settings(row["centre"]))
+            base.append(button_face(row, policy["buttonFace"], crops))
         if row.get("inset"):
             x, y = (100*i/n for i, n in zip(row["inset"], row["size"], strict=True))
             check(0 < x < 50 and 0 <= y < 50 and row["slice"] == f"{y:.8g}% {x:.8g}%", name)
@@ -273,6 +293,8 @@ def render(rows, races, local=False):
             if density == 2 and css:
                 css = "@media(min-resolution:1.5dppx){" + css + "}"
             chunks.append(css)
+        if slug == "button":
+            chunks.extend(crops)
         yield slug, "@layer components.wc2-recipes{" + "".join(chunks) + "}"
 
 
