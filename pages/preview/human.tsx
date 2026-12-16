@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import Head from "next/head";
-import { useRouter } from "next/router";
 import { useState } from "react";
 import { Button } from "@/components/ui/warcraftcn/button";
 import { Card, CardTitle } from "@/components/ui/warcraftcn/card";
@@ -123,19 +122,6 @@ function Keep() {
 }
 
 export default function HumanPilot({ paint }: { paint: string }) {
-  const { race } = useRouter().query;
-  if (race === "orc" || race === "night-elf" || race === "undead") {
-    return (
-      <>
-        <Button {...button} aria-label="Train" faction={race} />
-        <Card art="v2" data-wc2-race={race} />
-        <div data-wc2-race={race}>
-          <Button {...button}>Train</Button>
-          <Card art="v2">Keep</Card>
-        </div>
-      </>
-    );
-  }
   return (
     <main
       className="scheme-dark min-h-screen bg-[#0b1018] px-[max(20px,(100%-1120px)/2)] py-[clamp(32px,6vh,80px)] text-(--wc2-body) [font-family:var(--wc2-prose)]"
