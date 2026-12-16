@@ -96,14 +96,16 @@ test("Night Elf tier one uses its own paint and the shared shade", async ({
   }
   for (const tile of ["stone", "paper"]) {
     const card = page.locator(`[data-material="${tile}"]`);
-    await expect(card.locator(".wc2-orn")).toHaveCSS(
-      "background-size",
-      "57px 57px"
-    );
-    await expect(card.locator(".wc2-rails")).toHaveCSS(
-      "background-size",
-      "20px 188px, 20px 188px"
-    );
+    // Chromium versions serialize a common size once or once per layer.
+    for (const [layer, size, count] of [
+      [".wc2-orn", "57px 57px", 4],
+      [".wc2-rails", "20px 188px", 2],
+    ] as const) {
+      const actual = await card
+        .locator(layer)
+        .evaluate((el) => getComputedStyle(el).backgroundSize);
+      expect([size, new Array(count).fill(size).join(", ")]).toContain(actual);
+    }
   }
   expect(
     images.some((path) => path.startsWith("/art/v2/orc/keep-shade@"))
