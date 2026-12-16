@@ -14,7 +14,15 @@ import numpy as np
 from PIL import Image
 from assets.delivery import ROOT, inventory, location
 from assets.delivery import geometry, packed
+from assets.joins import layer_delta
 from assets.metrics import sharpness, pre_seams, cap_lighting, cap_pass
+
+# Same mean, same midpoint, displaced mortar on opposite ends of the mask.
+for d in (1,2):
+    rail = np.full((20*d,20*d,3),150,dtype=np.uint8)
+    rail[:,:3*d] = 45
+    assert layer_delta(rail,rail)==0
+    assert layer_delta(rail,rail[:,::-1])>10
 
 policy = json.loads(Path("scripts/assets/gate.json").read_text())
 # Gate sheet measurements: the bevels are UL after each transformation.

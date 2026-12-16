@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 
+import { railBlends } from "./rail-blends";
+
 const test = base.extend({
   page: async ({ page }, use) => {
     const failures: string[] = [];
@@ -303,7 +305,7 @@ for (const [race, oldCap] of Object.entries({
       !info.project.name.endsWith("x"),
       "Audited in the three-engine planes matrix with uv"
     );
-    test.setTimeout(90_000);
+    test.setTimeout(info.project.name === "firefox-2x" ? 360_000 : 240_000);
     await page.setViewportSize({ width: 3200, height: 2760 });
     await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });
     await page.addStyleTag({
@@ -494,9 +496,9 @@ for (const [race, oldCap] of Object.entries({
       const probe = card.cloneNode(true) as HTMLElement;
       grid.append(probe);
       for (const size of [
-        139, 165, 166, 167, 169, 181, 184, 193, 196, 197, 201, 208, 210, 215,
-        217, 223, 224, 226, 227, 230, 239, 240, 276, 287, 296, 299, 302, 315,
-        319, 320,
+        91, 99.5, 101.5, 118, 120, 126, 130, 139, 165, 166, 167, 169, 181, 184,
+        193, 194, 196, 200, 208, 210, 217, 223, 224, 226, 230, 239, 240, 274,
+        276, 287, 296, 298, 299, 302, 315, 319, 320,
       ]) {
         for (const offset of [-0.25, 0, 0.25]) {
           probe.style.width = `${size + offset}px`;
@@ -513,7 +515,7 @@ for (const [race, oldCap] of Object.entries({
     }, race);
     expect(data.caps).toContain(`/${race}/keep-caps@`);
     await page.screenshot({ path: info.outputPath("cards.png") });
-    await page.addStyleTag({
+    const mask = await page.addStyleTag({
       content: `#joins .wc2-face{display:none!important}
         #joins .wc2-card{background:white!important}
         #joins .wc2-rails,#joins .wc2-orn{filter:brightness(0)}
@@ -522,6 +524,8 @@ for (const [race, oldCap] of Object.entries({
     await page.screenshot({
       path: info.outputPath("mask.png"),
     });
+    await mask.evaluate((el) => (el as HTMLElement).remove());
+    const strips = await railBlends(page, info, race);
     writeFileSync(
       info.outputPath("joins.json"),
       JSON.stringify({
@@ -529,6 +533,7 @@ for (const [race, oldCap] of Object.entries({
         dpr: deviceScaleFactor,
         cuts: data.cuts,
         cards: data.cards,
+        strips,
       })
     );
     const audit = spawnSync(
