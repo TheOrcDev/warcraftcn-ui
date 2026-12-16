@@ -22,7 +22,6 @@ export function KitDemo({ card = false }: { card?: boolean }) {
             <option value="human">Human</option>
             <option value="night-elf">Night Elf</option>
             <option value="undead">Undead</option>
-            <option value="orc">Orc</option>
           </select>
         </label>
         {card && (

@@ -6,7 +6,10 @@ export function GET() {
   const lines: string[] = [];
   lines.push("# Documentation");
   lines.push("");
-  for (const page of source.getPages()) {
+  const pages = source
+    .getPages()
+    .toSorted((a, b) => a.url.localeCompare(b.url));
+  for (const page of pages) {
     lines.push(`- [${page.data.title}](${page.url}): ${page.data.description}`);
   }
   return new Response(lines.join("\n"));

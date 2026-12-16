@@ -63,7 +63,7 @@ function samples(width: number) {
     (width ? states : [from]).map((to) => ({ from, to }))
   );
   for (const source of document.querySelectorAll(".wc2-card .wc2-button")) {
-    for (const race of ["human", "orc", "night-elf", "undead"]) {
+    for (const race of ["human", "night-elf", "undead"]) {
       for (const { from, to } of pairs) {
         for (const w of widths) {
           const el = source.cloneNode(true) as HTMLButtonElement;
@@ -90,7 +90,7 @@ async function contrast(page: Page, d: number, width: number) {
   await page.setViewportSize({ width: 1650, height: Math.max(height, 962) });
   await page.waitForLoadState("networkidle");
   const buttons = page.locator(".wc2-button[data-to]");
-  await expect(buttons).toHaveCount(width ? 200 : 320);
+  await expect(buttons).toHaveCount(width ? 150 : 240);
   if (width) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await buttons.evaluateAll((els) => {
@@ -173,7 +173,7 @@ async function contrast(page: Page, d: number, width: number) {
       );
     }
   }
-  expect(Object.keys(minima)).toHaveLength(24);
+  expect(Object.keys(minima)).toHaveLength(18);
   console.log(width, minima);
 }
 
@@ -275,10 +275,10 @@ test("Card sprites stay attached and text stays legible on Stone and Paper", asy
   await page.evaluate(() => {
     const grid = document.createElement("section");
     grid.style.cssText =
-      "position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,400px);grid-auto-rows:300px;place-items:center;background:#111618;z-index:9";
+      "position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,400px);grid-auto-rows:300px;place-items:center;background:#111618;z-index:9";
     const source = document.querySelectorAll(".wc2-card")[0];
     for (const tile of ["stone", "paper"]) {
-      for (const race of ["human", "orc", "night-elf", "undead"]) {
+      for (const race of ["human", "night-elf", "undead"]) {
         const card = source.cloneNode(true) as HTMLElement;
         card.dataset.wc2Race = race;
         card.dataset.material = tile;
@@ -300,7 +300,7 @@ test("Card sprites stay attached and text stays legible on Stone and Paper", asy
     document.body.append(grid);
   });
   const cards = page.locator(".wc2-card[data-wc2-race]");
-  await expect.poll(() => fills.size).toBe(8);
+  await expect.poll(() => fills.size).toBe(6);
   await page.waitForLoadState("networkidle");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const still = await cards.evaluateAll((els) =>
@@ -341,7 +341,7 @@ test("Card sprites stay attached and text stays legible on Stone and Paper", asy
       expect(ratio, id).toBeGreaterThanOrEqual(4.5);
     }
   }
-  expect(Object.keys(minima)).toHaveLength(8);
+  expect(Object.keys(minima)).toHaveLength(6);
   console.log(minima);
 });
 
@@ -433,7 +433,6 @@ test("Card press starts once and reduced motion cancels every painted cue", asyn
   const card = page.locator(".wc2-card");
   for (const [race, names] of [
     ["human", ["wc2-lift"]],
-    ["orc", []],
     ["night-elf", ["wc2-sway", "wc2-sway"]],
     ["undead", ["wc2-sway"]],
   ] as const) {
@@ -504,7 +503,7 @@ test("Only the Undead face keeps its native crop up to 220px", async ({
   const settings = await button.evaluate((el) => {
     const face = el.querySelectorAll(".wc2-face")[0];
     el.setAttribute("aria-pressed", "true");
-    return ["undead", "orc"].map((race) => {
+    return ["undead", "night-elf"].map((race) => {
       el.setAttribute("data-wc2-race", race);
       const crops = [153, 154, 219, 220].map((width) => {
         (el as HTMLElement).style.width = `${width + 12}px`;

@@ -36,12 +36,12 @@ With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcr
 ## Choose a kit
 
 <div className="not-prose flex flex-wrap items-center gap-4">
-  <Button art="v2" faction="human">Human</Button><Button art="v2" faction="orc">Orc</Button><Button art="v2" faction="elf">Night Elf</Button><Button art="v2" faction="undead">Undead</Button>
+  <Button art="v2" faction="human">Human</Button><Button faction="orc">Orc</Button><Button art="v2" faction="elf">Night Elf</Button><Button art="v2" faction="undead">Undead</Button>
 </div>
 
 Set `data-wc2-race` on a parent to switch a group. The closest kit wins and Human is the fallback. Use `data-wc2-theme="light"` or `"dark"` for the focus outline. Command buttons use the original style.
 
-Leave at least 12 CSS pixels between adjacent Orc Buttons. Each v2 frame can extend 6 pixels beyond its box. Use `gap-4` (16 pixels by default) for a visible break between spikes and `flex-wrap` so narrow rows can wrap.
+Orc uses the original artwork even when you request `art="v2"`. Use `gap-4` (16 pixels by default) to space adjacent buttons and `flex-wrap` so narrow rows can wrap.
 
 ```tsx
 <div className="flex flex-wrap gap-4" data-wc2-race="orc">

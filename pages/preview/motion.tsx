@@ -10,13 +10,11 @@ export function getStaticProps() {
 
 const kits = {
   human: "Human",
-  orc: "Orc",
   "night-elf": "Night Elf",
   undead: "Undead",
 };
 const cues: Record<string, string> = {
   human: "Watch the inner shade lift.",
-  orc: "Iron and rawhide stay still.",
   "night-elf": "Watch the two leaf sprays sway.",
   undead: "Watch the cloth swing from its rod.",
 };

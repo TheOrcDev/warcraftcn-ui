@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 
 const test = base.extend({
@@ -70,7 +70,6 @@ test("Human pilot art and proportions", async ({ page }) => {
 
 for (const [race, joint, bleed, glowEnd, cap, rail] of [
   ["night-elf", 22, 4, 38, 91, 121],
-  ["orc", 24, 6, 38, 59, 168],
   ["undead", 20, 2, 36, 37, 110],
 ] as const) {
   test(`${race} uses its own paint and the shared shade`, async ({
@@ -142,21 +141,16 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         ];
       });
       const cropped = Number(style[2]);
-      if (race === "orc") {
-        expect(style.slice(0, 2)).toEqual([`auto ${rail}px`, "repeat-y"]);
-      } else {
-        expect(style[0].split(" ")[0]).toBe(
-          deviceScaleFactor === 2 ? "48px" : "58px"
-        );
-        const repeat =
-          splitBone || splitStone ? "no-repeat" : "no-repeat round";
-        const pitch = splitBone ? 86 : rail;
-        expect(style[1]).toBe(cropped ? "repeat-y" : repeat);
-        expect(Number.parseFloat(style[0].split(" ")[1])).toBeCloseTo(
-          cropped ? (100 * rail) / cropped : pitch,
-          2
-        );
-      }
+      expect(style[0].split(" ")[0]).toBe(
+        deviceScaleFactor === 2 ? "48px" : "58px"
+      );
+      const repeat = splitBone || splitStone ? "no-repeat" : "no-repeat round";
+      const pitch = splitBone ? 86 : rail;
+      expect(style[1]).toBe(cropped ? "repeat-y" : repeat);
+      expect(Number.parseFloat(style[0].split(" ")[1])).toBeCloseTo(
+        cropped ? (100 * rail) / cropped : pitch,
+        2
+      );
     }
     if (race === "undead") {
       const badge = page.locator('[data-slot="card-title"] > span');
@@ -186,7 +180,7 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       "rhythm",
       "orn-left",
       "orn-right",
-      race === "orc" ? "orn-chain" : "orn-badge",
+      "orn-badge",
       "crest-shoulder-left",
       "crest-shoulder-right",
       "paper-fill",
@@ -207,7 +201,6 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
 }
 for (const [race, bleed] of [
   ["human", 0],
-  ["orc", 6],
   ["night-elf", 4],
   ["undead", 2],
 ] as const) {
@@ -257,12 +250,40 @@ for (const [race, bleed] of [
   });
 }
 
-const order = ["human", "orc", "night-elf", "undead"];
+test("Orc requests retain the original Button and Card paint", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/art/v2/")) {
+      requests.push(r.url());
+    }
+  });
+  await page.goto("/preview/orc", { waitUntil: "networkidle" });
+  for (const kind of ["button", "card"]) {
+    const hosts = page.locator(`.wc2-${kind}`);
+    await expect(hosts).toHaveCount(2);
+    const part = kind === "button" ? "key" : "keep";
+    const original = readFileSync(
+      `components/ui/warcraftcn/assets/orc/${part}.webp`,
+      "base64"
+    );
+    for (const host of await hosts.all()) {
+      const source = await host.evaluate(
+        (el) => getComputedStyle(el, "::before").borderImageSource
+      );
+      expect(source).toContain(`data:image/webp;base64,${original}`);
+    }
+  }
+  expect(requests).toEqual([]);
+});
+
+const order = ["human", "night-elf", "undead"];
 for (const races of [order, [...order].reverse()]) {
   test(`Button and Card inherit the nearest provider: ${races.join(" / ")}`, async ({
     page,
   }) => {
-    await page.goto("/preview/orc");
+    await page.goto("/preview/undead");
     const button = page.locator(".wc2-button:not([data-wc2-race])").first();
     const stone = page.locator('[data-material="stone"] > .wc2-face');
     for (const race of races) {
@@ -296,7 +317,6 @@ for (const [race, oldCap] of Object.entries({
   human: "d5b9b71a32",
   "night-elf": "261f5db683",
   undead: "8ff3d40ef2",
-  orc: "7399bd636d",
 })) {
   test(`Card joins / ${race}`, async ({ page, deviceScaleFactor }, info) => {
     test.skip(
@@ -354,18 +374,16 @@ for (const [race, oldCap] of Object.entries({
           x += width + 40;
         }
         x = 16;
-        if (faction !== "orc") {
-          const r = faction as keyof typeof widths;
-          for (const [i, width] of widths[r].entries()) {
-            cases.push({
-              tile,
-              x,
-              y: 2020 + j * 370,
-              width,
-              height: heights[r][i],
-            });
-            x += width + 24;
-          }
+        const r = faction as keyof typeof widths;
+        for (const [i, width] of widths[r].entries()) {
+          cases.push({
+            tile,
+            x,
+            y: 2020 + j * 370,
+            width,
+            height: heights[r][i],
+          });
+          x += width + 24;
         }
         for (const { width, height, x: left, y } of cases.filter(
           (c) => c.tile === tile
@@ -377,10 +395,6 @@ for (const [race, oldCap] of Object.entries({
             el.remove();
           }
           card.style.cssText = `position:absolute;left:${left}px;top:${y}px;width:${width}px;max-width:none;height:${height}px;`;
-          // The legacy Orc minimum is 166px. Force only this negative control.
-          if (faction === "orc" && height === 159) {
-            card.style.minBlockSize = "159px";
-          }
           grid.append(card);
           if (card.offsetWidth !== width || card.offsetHeight !== height) {
             throw new Error("wrong Card geometry");
