@@ -12,7 +12,7 @@ from PIL import Image
 from assets import metrics as m
 from assets.delivery import validate_centre
 from assets.frames import require
-from assets.parts import tone_policy
+from assets.parts import tone_policy, validate_run
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--stage", type=Path)
@@ -111,6 +111,14 @@ def measure(row, file):
            "vertical":json.loads(row["vertical"])}
     job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
     validate_centre(job, policy)
+    job["motif"] = json.loads(row.get("motif") or "null")
+    require(job["motif"] is None or kind == "run", "motif is only valid on runs")
+    if kind == "run":
+        validate_run(job, json.loads(row.get("stock", "{}")).get("part"))
+        if args.stage and job["motif"] is not None:
+            receipt = root / "private" / race / name / "receipt.json"
+            require(json.loads(receipt.read_text())["output"]["motif"] == job["motif"],
+                    f"stale motif cut {label}")
     bands = m.strips(pixels, job, dpr)
     measured = None
     perceptual = dpr in policy["perceptualDpr"].get(kind, [])

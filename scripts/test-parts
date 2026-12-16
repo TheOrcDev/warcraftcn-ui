@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
+from assets.tiles import heal_axis
 from assets.metrics import seam, strips
 from assets.delivery import face_settings, validate_centre
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
@@ -101,6 +102,39 @@ with TemporaryDirectory() as tmp:
             assert out.crop((8*d,0,24*d,16*d)) == scaled(expected, (16*d,16*d), "x")
             assert out.getpixel((8*d-1,0)) == (218,165,32,255)
             assert out.getpixel((24*d,0)) == (51,51,51,255)
+
+    # A perfect pixel match can still leave a partial motif at the wrap.
+    bones = Image.new("RGBA", (1344,32), "#232323")
+    for x in range(68,1344,306):
+        bones.paste("#dddddd", (x,8,x+168,24))
+    assert abs(period(bones).width - 4*306) > 6
+    for vertical in (False, True):
+        stock = bones.transpose(Image.Transpose.TRANSPOSE) if vertical else bones
+        motif = dict(threshold=150, pitchRange=[150,600])
+        joined = period(stock, vertical, motif)
+        assert motif["pitch"] == 306 and motif["count"] == 4
+        assert abs(joined.size[int(vertical)]/(4*306)-1) <= .005
+        assert motif["period"] == joined.size[int(vertical)]
+    with np.testing.assert_raises_regex(ValueError, "phase"):
+        period(bones, motif=dict(motif, phase=40))
+    with np.testing.assert_raises_regex(ValueError, "motif threshold"):
+        period(bones, motif=dict(pitchRange=[150,600]))
+    with np.testing.assert_raises_regex(ValueError, "gap period"):
+        period(bones, motif=dict(motif, gapPeriod=1200), css_size=[145,8])
+    # Match the reported cut to the actual edge pixels, including both sides
+    # of the healed join. A circular offset would break this equality.
+    stock = np.asarray(bones).copy()
+    stock[:4,:,:3] = np.arange(1344)[None,:,None] % 119
+    gap = dict(threshold=150, pitchRange=[150,600], gapPeriod=1222)
+    result = period(Image.fromarray(stock), motif=gap, css_size=[145,8])
+    i = gap["start"]
+    assert gap["period"] == 1222 and stock[12,i,0] < 150 and stock[12,i+1222,0] < 150
+    cut = linear(Image.fromarray(stock)).swapaxes(0,1)[i-16:i+1222+16]
+    assert np.array_equal(result, straight(heal_axis(cut,16).swapaxes(0,1)))
+    with np.testing.assert_raises_regex(ValueError, "missing motif peak"):
+        period(Image.new("RGBA", bones.size, "black"), motif=motif)
+    with np.testing.assert_raises_regex(ValueError, "only valid on runs"):
+        master(dict(sprite, motif=motif), root)
 
     bump = Image.new("RGBA", (256,64))
     bump.paste("black",(0,20,256,50))
@@ -228,12 +262,14 @@ with TemporaryDirectory() as tmp:
         detail = np.diff(b[..., :3], axis=1)
         mirror = np.corrcoef(detail[:12].ravel(), detail[::-1][:12].ravel())
         assert abs(mirror[0, 1]) < .1
-    bands = Image.new("RGB", (128,256), "#222222")
-    bands.paste("#888888", (96,0,128,256))
-    bands.paste("#dddddd", (64,0,96,256))
+    bands = Image.new("RGB", (128,640), "#222222")
+    bands.paste("#888888", (96,0,128,640))
+    bands.paste("#dddddd", (64,0,96,640))
     bands.save(root / "bands.png")
-    flipped = dict(kind="run", vertical=True, flipX=True, size=[16,32],
-                   crops={"part":dict(file="bands.png", box=[0,0,64,256])})
+    flipped = dict(kind="run", vertical=True, flipX=True, size=[16,128],
+                   crops={"part":dict(file="bands.png", box=[0,0,64,640])})
+    with np.testing.assert_raises_regex(ValueError, "128 CSS"):
+        master(dict(flipped, size=[16,127]), root)
     lit = master(flipped, root)
     assert lit.getpixel((0,0))[0] == 136 and lit.getpixel((63,0))[0] == 221
     assert master(dict(flipped, flipX=False), root).getpixel((0,0))[0] == 34
@@ -247,6 +283,10 @@ with TemporaryDirectory() as tmp:
         job = dict(kind=kind, id=f"keep-{kind}", race="orc", component="card",
                    size=[32, 32], crops=dict(part=part))
         job["class"] = "surface"
+        if kind == "run":
+            bones.convert("RGB").save(root / "bones.png")
+            job.update(size=[145,8], motif=dict(threshold=150,pitchRange=[150,600]),
+                       crops=dict(part=dict(file="bones.png", box=[0,0,1344,32])))
         if kind == "rhythm":
             job.update(gap=16, crops=dict(part=dict(part,box=[0,0,48,128])))
         if kind in {"plaque", "divider"}:
@@ -283,7 +323,10 @@ with TemporaryDirectory() as tmp:
             path, = root.glob(f"public/art/v2/orc/{row['id']}@{dpr}x.*.webp")
             assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
             image = Image.open(path)
-            assert image.size == (32*dpr,)*2
+            assert image.size == tuple(v*dpr for v in json.loads(row["size"]))
+            if row["kind"] == "run":
+                proof = json.loads(row["motif"])
+                assert proof["count"] == 4 and abs(proof["period"]-1224) <= 6
             if row["kind"] == "rhythm":
                 assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
             expected = dict(fill=95, face=92, frame=88, run=88, divider=88, plaque=88,

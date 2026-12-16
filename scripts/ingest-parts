@@ -66,7 +66,7 @@ for job in jobs:
     image = master(job, root, reference=faces.get((race, rest)))
     image.save(private / "master.png")
     proof(image, private, "master")
-    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre flipX toneGain".split()
+    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre flipX toneGain motif".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
     row.update(files=[], variance=None, master=list(image.size), crop=job["crops"].get("part", {}).get("box"))

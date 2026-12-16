@@ -10,7 +10,7 @@ from PIL import Image, ImageColor, ImageFilter
 from scipy.ndimage import distance_transform_edt, gaussian_filter1d
 
 from .frames import key_cast, matte, require, resize
-from .metrics import zone
+from .metrics import seam, zone
 from .tiles import heal_axis
 
 POLICY = json.loads(Path(__file__).with_name("gate.json").read_text())
@@ -58,7 +58,69 @@ def straight(p):
     return Image.fromarray(np.rint(np.dstack((rgb, a)) * 255).clip(0, 255).astype("uint8"))
 
 
-def period(image, vertical=False):
+def motif_settings(motif, n):
+    require(isinstance(motif, dict) and "phase" not in motif,
+            "motif must be an object without a phase offset")
+    threshold = motif.get("threshold")
+    require(type(threshold) is int and 0 <= threshold < 255, "invalid or missing motif threshold")
+    bounds = motif.get("pitchRange")
+    require(isinstance(bounds, list) and len(bounds) == 2 and all(type(v) is int for v in bounds)
+            and 1 < bounds[0] < bounds[1] <= n//2, "invalid motif pitch range")
+    return bounds
+
+
+def validate_run(job, stock):
+    """Recheck the recorded cut from the public crop dimensions, without private stock."""
+    axis = 1 if job.get("vertical") else 0
+    size = job["size"]
+    require(size[axis] >= 128, "run period below 128 CSS px")
+    motif = job.get("motif")
+    if motif is None:
+        require(job.get("race") != "undead" or not job["id"].startswith("keep-run-"),
+                "missing Undead Keep motif")
+        return
+    require(isinstance(stock, list) and len(stock) == 2 and all(type(v) is int and v > 0 for v in stock),
+            "missing motif stock")
+    n = stock[axis]
+    lo, hi = motif_settings(motif, n)
+    pitch, count, start, length = (motif.get(k) for k in ("pitch", "count", "start", "period"))
+    require(all(type(v) is int for v in (pitch, count, start, length))
+            and lo < pitch < hi and count == (n-32)//pitch
+            and 16 <= start and start+length <= n-16 and length > 32 and length % 2 == 0
+            and abs(length-count*pitch)*200 <= count*pitch
+            and motif.get("gapPeriod", length) == length, "invalid whole-motif cut")
+    require(length*size[1-axis] >= 128*stock[1-axis], "native motif period below 128 CSS px")
+
+
+def motif_cuts(image, axis, motif):
+    """Match whole motifs using the bright-pixel profile along a run."""
+    pixels = np.asarray(image).swapaxes(0, axis)
+    n = len(pixels)
+    lo, hi = motif_settings(motif, n)
+    bright = pixels[..., :3].mean(axis=2) > motif["threshold"]
+    profile = (bright & (pixels[..., 3] >= 128)).sum(axis=1).astype(float)
+    centred = profile - profile.mean()
+    corr = np.correlate(centred, centred, "full")[n-1:]
+    pitch = lo + int(corr[lo:hi+1].argmax())
+    require(lo < pitch < hi and corr[pitch] > 0, "missing motif peak")
+    count = (n-32)//pitch  # Reserve 16 source pixels at each end for heal_axis.
+    target = count*pitch
+    tolerance = target//200
+    lengths = [m for m in range(target-tolerance, min(target+tolerance, n-32)+1)
+               if m > 32 and m % 2 == 0]
+    require(lengths, "no even whole-motif period fits")
+    motif.update(pitch=pitch, count=count)
+    if "gapPeriod" in motif:
+        m = motif["gapPeriod"]
+        require(type(m) is int and m in lengths, "invalid whole-motif gap period")
+        pairs = [(i, i+m) for i in range(16, n-m-15) if profile[i] == profile[i+m] == 0]
+        require(pairs, "no matching motif gaps")
+        return pairs
+    return ((i, i+m) for i in range(16, n-min(lengths)-15)
+            for m in lengths if i+m <= n-16)
+
+
+def period(image, vertical=False, motif=None, css_size=None):
     """Match two seam columns, then blend 32 source pixels across the cut."""
     axis = 0 if vertical else 1
     stock = linear(image).swapaxes(0, axis)
@@ -72,8 +134,38 @@ def period(image, vertical=False):
     samples = stock.reshape(n, -1)
     pairs = ((i, j) for i in range(16, min(64, n//4))
              for j in range(max(n - 64, 3*n//4), n - 15) if (j-i) % 2 == 0)
-    start, end = min(pairs, key=lambda ij: abs(samples[ij[0]] - samples[ij[1]]).mean())
-    return straight(heal_axis(stock[start-16:end+16], 16).swapaxes(0, axis))
+    if motif is not None:
+        pairs = motif_cuts(image, axis, motif)
+        require("gapPeriod" not in motif or css_size is not None, "gap search requires CSS size")
+
+    def healed(pair):
+        i, j = pair
+        return straight(heal_axis(stock[i-16:j+16], 16).swapaxes(0, axis))
+
+    def cost(pair):
+        if motif is None or "gapPeriod" not in motif:
+            return abs(samples[pair[0]] - samples[pair[1]]).mean()
+        # Rank the actual join after the same two filtering passes used for export.
+        piece = healed(pair)
+        run = dict(kind="run", vertical=vertical, size=css_size)
+        candidate = scaled(piece, master_size(piece, css_size), wrap_axes(run))
+
+        def gradient(dpr):
+            result = export_part(candidate, run, dpr)
+            return seam(np.asarray(result).swapaxes(axis, 1)/255)["gradient"]
+        return max(gradient(1), gradient(2))
+
+    start, end = min(pairs, key=cost)
+    if motif is not None:
+        motif.update(start=start, period=end-start)
+    return healed((start, end))
+
+
+def master_size(image, css_size):
+    # Keep the largest native master with integral quarter dimensions.
+    size = tuple(min(n - n % 4, 4*v) for n, v in zip(image.size, css_size))
+    require(all(n >= 2*v for n, v in zip(size, css_size)), "stock below 2x")
+    return size
 
 
 def tile(image):
@@ -319,6 +411,7 @@ def glow_widths(image, size):
 
 def master(job, root, *, reference=None):
     kind = job["kind"]
+    require("motif" not in job or kind == "run", "motif is only valid on runs")
     if job.get("key"):
         job["key"] = job["key"].lower()
     flip = job.get("flipX", False)
@@ -379,7 +472,9 @@ def master(job, root, *, reference=None):
             ax, ay = job["anchor"]
             job["anchor"] = [(ax-l)/image.width, (ay-t)/image.height]
     if kind == "run":
-        image = period(image, job.get("vertical", False))
+        stock = list(image.size)
+        image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
+        validate_run(job, stock)
     if kind == "fill":
         image = tile(image)
     image = tone(image, job.get("toneGain"))
@@ -397,10 +492,7 @@ def master(job, root, *, reference=None):
             ax,ay = job["anchor"]
             job["anchor"] = [round(ax*(w-gap)*factor)+gap*factor//2, round(ay*h*factor)]
         return out
-    if min(image.width / w, image.height / h) < 4:
-        # Keep the largest native master with integral quarter dimensions.
-        size = tuple(min(n - n % 4, target) for n, target in zip(image.size, size))
-        require(size[0] >= 2*w and size[1] >= 2*h, "stock below 2x")
+    size = master_size(image, job["size"])
     if kind in {"cap","ornament","rhythm","jewel"} and job.get("anchor"):
         job["anchor"] = [round(a*n) for a,n in zip(job["anchor"],size,strict=True)]
     if kind == "glow":
