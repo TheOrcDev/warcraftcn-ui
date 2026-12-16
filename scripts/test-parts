@@ -102,6 +102,27 @@ with TemporaryDirectory() as tmp:
             assert out.getpixel((8*d-1,0)) == (218,165,32,255)
             assert out.getpixel((24*d,0)) == (51,51,51,255)
 
+    # A perfect pixel match can still leave a partial motif at the wrap.
+    bones = Image.new("RGBA", (1344,32), "#232323")
+    for x in range(68,1344,306):
+        bones.paste("#dddddd", (x,8,x+168,24))
+    assert abs(period(bones).width - 4*306) > 6
+    for vertical in (False, True):
+        stock = bones.transpose(Image.Transpose.TRANSPOSE) if vertical else bones
+        motif = dict(threshold=150, pitchRange=[150,600])
+        joined = period(stock, vertical, motif)
+        assert motif["pitch"] == 306 and motif["count"] == 4
+        assert abs(joined.size[int(vertical)]/(4*306)-1) <= .005
+        assert motif["period"] == joined.size[int(vertical)]
+        shifted = period(stock, vertical, dict(motif, phase=40))
+        assert np.array_equal(shifted, np.roll(joined, -40, axis=0 if vertical else 1))
+    with np.testing.assert_raises_regex(ValueError, "invalid motif phase"):
+        period(bones, motif=dict(motif, phase=-1))
+    with np.testing.assert_raises_regex(ValueError, "missing motif peak"):
+        period(Image.new("RGBA", bones.size, "black"), motif=motif)
+    with np.testing.assert_raises_regex(ValueError, "only valid on runs"):
+        master(dict(sprite, motif=motif), root)
+
     bump = Image.new("RGBA", (256,64))
     bump.paste("black",(0,20,256,50))
     bump.paste("black",(80,0,100,30))

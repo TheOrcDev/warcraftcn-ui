@@ -58,7 +58,31 @@ def straight(p):
     return Image.fromarray(np.rint(np.dstack((rgb, a)) * 255).clip(0, 255).astype("uint8"))
 
 
-def period(image, vertical=False):
+def motif_cuts(image, axis, motif):
+    """Match whole motifs using the bright-pixel profile along a run."""
+    pixels = np.asarray(image).swapaxes(0, axis)
+    bright = pixels[..., :3].mean(axis=2) > motif["threshold"]
+    profile = (bright & (pixels[..., 3] >= 128)).sum(axis=1).astype(float)
+    profile -= profile.mean()
+    n = len(profile)
+    lo, hi = motif["pitchRange"]
+    require(1 < lo < hi <= n//2, "invalid motif pitch range")
+    corr = np.correlate(profile, profile, "full")[n-1:]
+    pitch = lo + int(corr[lo:hi+1].argmax())
+    require(lo < pitch < hi and corr[pitch] > 0, "missing motif peak")
+    # Keep 16 source pixels at each end for heal_axis.
+    count = (n-32)//pitch
+    target = count*pitch
+    tolerance = target//200
+    lengths = [m for m in range(target-tolerance, min(target+tolerance, n-32)+1)
+               if m > 32 and m % 2 == 0]
+    require(lengths, "no even whole-motif period fits")
+    motif.update(pitch=pitch, count=count)
+    return ((i, i+m) for i in range(16, n-min(lengths)-15)
+            for m in lengths if i+m <= n-16)
+
+
+def period(image, vertical=False, motif=None):
     """Match two seam columns, then blend 32 source pixels across the cut."""
     axis = 0 if vertical else 1
     stock = linear(image).swapaxes(0, axis)
@@ -72,8 +96,17 @@ def period(image, vertical=False):
     samples = stock.reshape(n, -1)
     pairs = ((i, j) for i in range(16, min(64, n//4))
              for j in range(max(n - 64, 3*n//4), n - 15) if (j-i) % 2 == 0)
+    if motif is not None:
+        pairs = motif_cuts(image, axis, motif)
     start, end = min(pairs, key=lambda ij: abs(samples[ij[0]] - samples[ij[1]]).mean())
-    return straight(heal_axis(stock[start-16:end+16], 16).swapaxes(0, axis))
+    joined = heal_axis(stock[start-16:end+16], 16)
+    if motif is not None:
+        # Put the exported boundary in a gap without changing the healed stock.
+        phase = motif.get("phase", 0)
+        require(type(phase) is int and 0 <= phase < len(joined), "invalid motif phase")
+        motif.update(start=start, period=len(joined))
+        joined = np.roll(joined, -phase, axis=0)
+    return straight(joined.swapaxes(0, axis))
 
 
 def tile(image):
@@ -319,6 +352,7 @@ def glow_widths(image, size):
 
 def master(job, root, *, reference=None):
     kind = job["kind"]
+    require("motif" not in job or kind == "run", "motif is only valid on runs")
     if job.get("key"):
         job["key"] = job["key"].lower()
     flip = job.get("flipX", False)
@@ -379,7 +413,7 @@ def master(job, root, *, reference=None):
             ax, ay = job["anchor"]
             job["anchor"] = [(ax-l)/image.width, (ay-t)/image.height]
     if kind == "run":
-        image = period(image, job.get("vertical", False))
+        image = period(image, job.get("vertical", False), job.get("motif"))
     if kind == "fill":
         image = tile(image)
     image = tone(image, job.get("toneGain"))

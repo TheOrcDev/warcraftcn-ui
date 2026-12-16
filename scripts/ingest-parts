@@ -124,6 +124,8 @@ for job in jobs:
     receipt.update({k: job[k] for k in ("gain", "floor", "fwhm") if k in job})
     if "gain" in job:
         receipt["reference"] = digest(root / faces[race, rest]["crops"]["part"]["file"])
+    if "motif" in job:
+        receipt["motif"] = job["motif"]
     (private / "receipt.json").write_text(json.dumps(receipt, indent=2))
     rows.append(row)
 require(rows, "empty batch")
