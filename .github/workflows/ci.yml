@@ -77,7 +77,10 @@ jobs:
         timeout-minutes: 6
         run: pnpm exec playwright-core install-deps chromium firefox webkit
       - if: matrix.check == 'planes'
-        run: node tests/quality/planes.mjs
+        run: |
+          node tests/quality/planes.mjs
+          pnpm build
+          pnpm exec playwright test --config playwright.planes.config.ts
       - if: matrix.check == 'registry'
         run: |
           pnpm registry:build

@@ -52,10 +52,11 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
 ] as const) {
   test(`${race} tier one uses its own paint and the shared shade`, async ({
     page,
+    deviceScaleFactor,
   }) => {
     const images: string[] = [];
-    page.on("request", (r) => {
-      if (r.resourceType() === "image") {
+    page.on("response", (r) => {
+      if (r.request().resourceType() === "image" && r.ok()) {
         images.push(new URL(r.url()).pathname);
       }
     });
@@ -105,6 +106,9 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       }
     }
     expect(
+      images.every((path) => path.includes(`@${deviceScaleFactor}x.`))
+    ).toBe(true);
+    expect(
       images.some((path) => path.startsWith("/art/v2/orc/keep-shade@"))
     ).toBe(true);
     for (const part of [
@@ -146,3 +150,32 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
     }
   });
 }
+
+test("Button and Card inherit the nearest of three race providers", async ({
+  page,
+}) => {
+  await page.goto("/preview/orc");
+  const button = page.locator(".wc2-button:not([data-wc2-race])").first();
+  const stone = page.locator('[data-material="stone"] > .wc2-face');
+  // Main stays Orc. Nest each new provider inside the previous one.
+  for (const race of ["orc", "night-elf", "undead"]) {
+    if (race !== "orc") {
+      await page.locator("main section").evaluateAll((sections, name) => {
+        for (const section of sections) {
+          const scope = document.createElement("div");
+          scope.setAttribute("data-wc2-race", name);
+          section.before(scope);
+          scope.append(section);
+        }
+      }, race);
+    }
+    const source = await button.evaluate(
+      (el) => getComputedStyle(el, "::before").borderImageSource
+    );
+    expect(source).toContain(`/art/v2/${race}/key-frame@`);
+    await expect(stone).toHaveCSS(
+      "background-image",
+      new RegExp(`/art/v2/${race}/stone-fill@`)
+    );
+  }
+});
