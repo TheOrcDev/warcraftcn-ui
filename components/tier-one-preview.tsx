@@ -82,12 +82,16 @@ export function TierOnePreview({
           <CardTitle className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="size-10 shrink-0"
+              className={
+                race === "undead"
+                  ? "h-[41px] w-[42px] shrink-0"
+                  : "size-10 shrink-0"
+              }
               style={{
                 background:
                   race === "orc"
                     ? "var(--wc2-orn-chain) center / auto 40px no-repeat"
-                    : "var(--wc2-orn-badge) center / contain no-repeat",
+                    : "var(--wc2-orn-badge) center no-repeat",
               }}
             />
             Orders for the sentinels

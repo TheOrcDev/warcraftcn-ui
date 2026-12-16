@@ -155,16 +155,22 @@ with TemporaryDirectory() as tmp:
             assert limit(dict(target,id="other")) == limit(dict(target,kind="other")) == 1.2
             assert limit(export=dict(file,dpr=3-d)) == limit(export=dict(file,sha256="other")) == 1.2
     assert policy["pieceLighting"]["undead/plaque"]["2x"]["lighting"] == 1.192
-    for first, second in [("keep-cap-ul","keep-cap-ur"), ("jewel-lit","stud"),
-                          ("keep-run-h-top","keep-run-h-bottom"),
-                          ("crest-shoulder-left","crest-shoulder-right")]:
+    for kind, first, second in [("cap","keep-cap-ul","keep-cap-ur"), ("jewel","jewel-lit","stud"),
+                                ("run","keep-run-h-top","keep-run-h-bottom"),
+                                ("cap","crest-shoulder-left","crest-shoulder-right"),
+                                ("cap","new-left","new-right"), ("glow","new-core","new-rim")]:
         seen = {}
-        record_source(seen, dict(race="orc",id=first), ["a"*64])
+        record_source(seen, dict(race="orc",kind=kind,id=first), ["a"*64])
         with np.testing.assert_raises_regex(ValueError, "different plates"):
-            record_source(seen, dict(race="orc",id=second), ["b"*64])
+            record_source(seen, dict(race="orc",kind=kind,id=second), ["b"*64])
     seen = {}
-    record_source(seen, dict(race="undead",id="orn-left"), ["a"*64])
-    record_source(seen, dict(race="undead",id="orn-right"), ["b"*64])
+    for part, kind, sha in [("orn-left","ornament","a"), ("orn-right","ornament","b"),
+                            ("rhythm","rhythm","c")]:
+        record_source(seen, dict(race="undead",id=part,kind=kind), [sha*64])
+    for part, kind in [("orn-new","ornament"), ("orn-left","rhythm"), ("rhythm","ornament"),
+                       ("orn-left","cap")]:
+        with np.testing.assert_raises_regex(ValueError, "unknown P17 piece"):
+            record_source({}, dict(race="undead",id=part,kind=kind), ["d"*64])
 
     # A perfect pixel match can still leave a partial motif at the wrap.
     bones = Image.new("RGBA", (1344,32), "#232323")
@@ -346,6 +352,8 @@ with TemporaryDirectory() as tmp:
         job = dict(kind=kind, id=f"keep-{kind}", race="orc", component="card",
                    size=[32, 32], crops=dict(part=part))
         job["class"] = "surface"
+        if kind in {"rhythm", "ornament"}:
+            job["id"] = "rhythm" if kind == "rhythm" else "orn-left"
         if kind == "run":
             bones.convert("RGB").save(root / "bones.png")
             job.update(size=[145,8], motif=dict(threshold=150,pitchRange=[150,600]),

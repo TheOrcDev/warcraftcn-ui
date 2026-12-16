@@ -14,8 +14,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from assets.delivery import LIMITS, ORIGIN, RACES, ROOT, audit, location, render
+from assets.delivery import LIMITS, ORIGIN, RACES, ROOT, audit, inventory, location, render
 from PIL import Image
+
+# Undead P07 stays auditable without entering either Button transport.
+rows = inventory()
+assert {r["race"] for r in rows if r["id"] == "jewels"} == set(RACES) - {"undead"}
+assert len([r for r in inventory(individual=True)
+            if r["race"] == "undead" and r["kind"] == "jewel"]) == 4
+for local in (False, True):
+    button = dict(render(rows, {r: f"[data-wc2-race={r}]" for r in RACES}, local))["button"]
+    assert "--wc2-jewels:none;" in button.split("[data-wc2-race=undead]{")[1].split("}")[0]
+    assert button.count("--wc2-jewels:image-set(") == 3
 
 paint = Image.open("components/ui/warcraftcn/assets/orc/keep.webp")
 with TemporaryDirectory() as tmp:
