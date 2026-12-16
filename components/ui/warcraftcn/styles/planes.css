@@ -360,9 +360,17 @@
   }
 }
 
-/* A zero-height item contributes to the Button's intrinsic width. Flex rows
-   can still shrink it to the shared 116px minimum in button.css. */
 @layer components {
+  /* The Undead frame already has brass studs. Reset at each nested race. */
+  [data-wc2-race] {
+    --wc2-control-mark: grid;
+  }
+  [data-wc2-race="undead"] {
+    --wc2-control-mark: none;
+  }
+
+  /* A zero-height item contributes to the Button's intrinsic width. Flex rows
+     can still shrink it to the shared 116px minimum in button.css. */
   .wc2-frame.wc2-button[data-recipe][data-art="v2"]:where(
       :not(
           [data-wc2-race]:not(
@@ -377,6 +385,9 @@
     ) {
     --inline-padding: 32px;
     max-inline-size: min(100%, var(--wc2-key-face-limit, 100%));
+    &[data-class="control"] > .wc2-mark {
+      display: var(--wc2-control-mark, grid);
+    }
 
     &[data-size="sm"] {
       --inline-padding: 24px;

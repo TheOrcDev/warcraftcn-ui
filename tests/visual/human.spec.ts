@@ -85,6 +85,9 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
     await page.evaluate(() => document.fonts.ready);
     const buttons = page.locator(".wc2-button");
     await expect(buttons).toHaveCount(12);
+    await expect(buttons.locator(".wc2-mark:visible")).toHaveCount(
+      race === "undead" ? 0 : 12
+    );
     await expect(buttons.first()).toHaveCSS("width", "166px");
     // One explicit faction and one inherited from the page.
     for (const index of [0, 1]) {
@@ -127,12 +130,16 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
       await expect(side).toHaveCSS("background-repeat", "repeat-y");
     }
+    await page.waitForLoadState("networkidle");
     expect(
       images.every((path) => path.includes(`@${deviceScaleFactor}x.`))
     ).toBe(true);
     expect(
       images.some((path) => path.startsWith("/art/v2/orc/keep-shade@"))
     ).toBe(true);
+    expect(images.some((path) => path.includes("/jewels@"))).toBe(
+      race !== "undead"
+    );
     for (const part of [
       "key-frame",
       "key-face-disabled",
@@ -140,7 +147,6 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       "keep-v",
       "keep-h",
       "keep-caps",
-      "jewels",
       "plaque",
       "divider",
       "rhythm",
@@ -206,6 +212,10 @@ for (const races of [order, [...order].reverse()]) {
         (el) => getComputedStyle(el, "::before").borderImageSource
       );
       expect(source).toContain(`/art/v2/${race}/key-frame@`);
+      await expect(button.locator(".wc2-mark")).toHaveCSS(
+        "display",
+        race === "undead" ? "none" : "grid"
+      );
       await expect(stone).toHaveCSS(
         "background-image",
         new RegExp(`/art/v2/${race}/stone-fill@`)
