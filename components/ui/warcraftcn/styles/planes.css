@@ -153,10 +153,10 @@
       &::after {
         position: absolute;
         top: var(--wc2-cap-h, var(--cap));
-        width: var(--orn-w, 18px);
+        width: var(--orn-w, 40px);
         height: var(--orn-h, 40px);
         content: "";
-        background: var(--wc2-orn-left, none) left center / contain no-repeat;
+        background: var(--wc2-orn-left, none) left center no-repeat;
       }
       &::before {
         left: 0;

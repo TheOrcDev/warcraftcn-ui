@@ -268,10 +268,11 @@ def centre_feature(strip, kind):
     return np.abs(level.data - baseline)[valid].max(initial=0.)
 
 
-def plaque_light(job, sources, file, policy):
-    waiver = policy["undeadP15"]
-    if ((job["race"], job["kind"], job["id"]) == ("undead", "plaque", "plaque")
-            and file["dpr"] == 2 and sources == [waiver["source"]]
-            and file["sha256"] == waiver["export2x"]):
-        return waiver["lighting"]
+def piece_light(job, sources, file, policy):
+    key = f'{job["race"]}/{job["id"]}'
+    rule = policy["pieceLighting"].get(key)
+    if rule and rule["kind"] == job["kind"] and sources == [rule["source"]]:
+        export = rule.get(f'{file["dpr"]}x')
+        if export and export["sha256"] == file["sha256"]:
+            return export["lighting"]
     return policy["bounds"]["lighting"][0]

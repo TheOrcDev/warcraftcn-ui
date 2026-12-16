@@ -71,7 +71,7 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
   ["orc", 24, 6, 38, 59, 168],
   ["undead", 20, 2, 36, 53, 143],
 ] as const) {
-  test(`${race} tier one uses its own paint and the shared shade`, async ({
+  test(`${race} uses its own paint and the shared shade`, async ({
     page,
     deviceScaleFactor,
   }) => {
@@ -119,6 +119,10 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         "background-image",
         new RegExp(`/art/v2/${race}/keep-caps@`)
       );
+      const ornament = await card
+        .locator(".wc2-orn")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
+      expect(ornament).toBe("auto");
       const side = card.locator(".wc2-rails > span").last();
       await expect(side).toHaveCSS("background-size", `auto ${rail}px`);
       await expect(side).toHaveCSS("background-repeat", "repeat-y");
@@ -136,17 +140,15 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
       "keep-v",
       "keep-h",
       "keep-caps",
-      ...(race === "night-elf" ? [] : ["jewels", "plaque", "divider"]),
-      ...(race === "orc"
-        ? [
-            "crest-shoulder-left",
-            "crest-shoulder-right",
-            "rhythm",
-            "orn-left",
-            "orn-chain",
-            "orn-right",
-          ]
-        : []),
+      "jewels",
+      "plaque",
+      "divider",
+      "rhythm",
+      "orn-left",
+      "orn-right",
+      race === "orc" ? "orn-chain" : "orn-badge",
+      "crest-shoulder-left",
+      "crest-shoulder-right",
       "paper-fill",
       "stone-fill",
     ]) {

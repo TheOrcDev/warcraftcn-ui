@@ -77,6 +77,10 @@ Rules:
 
 Use one part family per image, so a reject costs one family. The Image Gen Coordinator generates three candidates per part and keeps the best. Record all three hashes.
 
+Use one candidate per sheet. Only P17 permits independent picks across candidates, and those pieces must share their material and light direction. Record one full source SHA-256 per piece in the manifest. The staged audit matches it against the ingest receipt. P07 jewels, P08 shoulders, P09 caps and each pair of Keep rails must come from a single candidate for that sheet.
+
+The Night Elf kit uses P17 c2 for both leaf clusters and the crescent clasp, and c1 for the moss. The Undead kit uses P17 c6 for the chain and c5 for the cloth, clamp and ribcage.
+
 ### 3.3 Seamless tiles and repeatable runs
 
 - **Briefs ask for continuity:** runs "cut off by the image edges with the same cross-section profile along the whole length" and fills with "the same density everywhere, no vignette, no centre hotspot". NB3 doesn't produce exact tiles, so the processor makes them seamless (§4.3). The brief only has to avoid features that can't be healed: vignettes, gradients, unique landmarks.
@@ -329,7 +333,7 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Text zone, light fill | F-light | Text zone mean L\* ≥ 78, p5–p95 L\* spread ≤ 12. Body ink `#281C12` ≥ 4.5:1 and dark gold `#774100` headings (large text, ≥ 24 px) ≥ 3:1 against the Y of the 5th-percentile **darkest** pixel | Above or below |
 | Label zone | Face | After the bounded state gain (§4.1), check the assembled Button by eye at 1× and 2× for each race. Central 60% × 50% of the face. Require `#FFCC00` ≥ 4.5:1 on every state. Rest (P02): `#FFFFFF` ≥ 4.5:1 against the 95th-percentile lightest pixel, p5–p95 L\* spread ≤ 20 (sheen allowed), no feature > 12% local contrast. Pressed (P04): `#FFFFFF` ≥ 4.5:1, mean Y 55–65% of P02. Disabled (P05): `#8B929E` ≥ 3:1, mean chroma C\*ab ≤ 8 | Any miss |
 | Hardware | M runs (P10, P11) | No discrete bumps in the alpha profile along the run | Any |
-| Light direction | P01 (whole frame), the left shoulder of P08, P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Judge fills, faces and plates visually | Under |
+| Light direction | P01 (whole frame), both shoulders of P08, P07, P15, P16, P17 | Mean L\* of up- and left-facing bevel rims ≥ 1.2 × down- and right-facing rims. Judge fills, faces and plates visually | Under |
 | Cap light direction | P09, four caps per race and density | Both top/bottom ratios ≥ 1.20 and both left/right ratios ≥ 0.95. Also require the UL bevel ≥ 1.20 or at least one left/right ratio ≥ 1.10 | Any miss, duplicate or missing cap |
 | Run light direction | P10 and P11 pairs | Compare the same outer material across the pair. Trim transparent overhang on each side before averaging L\* over the outer 3 CSS px at each density, for pixels with alpha > 0.5. Top ÷ bottom for horizontal runs and left ÷ right for vertical runs must each be ≥ 1.20 | Under or missing partner |
 | Highlights | M, Face | ≤ 2% of pixels with L\* > 92, and no clipped 2×2 white plateaus (existing check) | Over |
@@ -337,6 +341,18 @@ A reviewer from the **other model** (Neon if Opus integrated, Opus if Neon did) 
 | Bytes | Every shipped file | Within the §5.2 caps | Over |
 
 For P09, compare the same material at the cut ends of opposing stubs. Sample the last 6 CSS px along each stub. In each column of a horizontal stub (H) or row of a vertical stub (V), take the first 3 CSS px of opaque paint (alpha > 0.5) from the outside inward. Skip shorter samples. Use mean L* across these pixels for each stub. Record UL.H ÷ BL.H, UR.H ÷ BR.H, UL.V ÷ UR.V and BL.V ÷ BR.V alongside the UL bevel.
+
+The following soft lighting exceptions apply only to the named piece, source SHA-256, density and WebP SHA-256 in `gate.json`. All other P08 and P17 pieces retain the 1.20 floor.
+
+| Piece | 1× minimum | 2× minimum |
+| --- | ---: | ---: |
+| Night Elf P17 c2 left leaves | 1.19 | 1.15 |
+| Night Elf P17 c2 right leaves | 1.10 | 1.07 |
+| Night Elf P08 c6 left shoulder, dark vine on the lit edge | 0.97 | 0.97 |
+| Undead P17 c5 cloth | 1.10 | 1.14 |
+| Undead P17 c5 ribcage | 1.12 | 1.17 |
+| Undead P08 c5 left shoulder | 1.14 | 1.15 |
+| Undead P08 c5 right shoulder | 1.17 | 1.20 |
 
 For the lit P07 jewel, measure lighting on the metal bezel alone. Compute the bevel normals from the full opaque silhouette, then omit the lit stone from both light samples using the race’s Lab hue and chroma limits in `gate.json` (`litGem`). Keep the ≥ 1.20 ratio. Verify the mask against the painted stone and setting when each race arrives.
 

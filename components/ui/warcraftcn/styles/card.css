@@ -192,7 +192,7 @@
         var(--wc2-rhythm) 16% bottom,
         var(--wc2-rhythm) 84% bottom;
       background-repeat: no-repeat;
-      background-size: var(--wc2-strap-width, 9px) 24px;
+      background-size: var(--wc2-strap-width, 9px) auto;
     }
     & > .wc2-face {
       inset: 18px;
