@@ -14,12 +14,12 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image
 from assets.frames import resize
-from assets.keep import expand
+from assets.keep import clean, expand
 from assets.joins import measure
 from assets.tiles import heal_axis
 from assets.metrics import seam, strips, centre_feature, piece_light
 from assets.delivery import face_settings, validate_centre, record_source
-from assets.parts import (align_rail, source, master, period, scaled, tile, balance_edges, linear,
+from assets.parts import (validate_run, align_rail, source, master, period, scaled, tile, balance_edges, linear,
                           straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone, tone_policy, tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
@@ -51,6 +51,14 @@ with np.testing.assert_raises_regex(ValueError, "FWHM"):
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
     # Synthetic registration target with a continuous lip, dark joints and protruding corners.
+    # A five-pixel tuft and a four-pixel chip on different blocks are independent.
+    mask = np.zeros((120,500),dtype=bool)
+    mask[20:90] = True
+    mask[15:20,90:95] = True
+    mask[20:24,305:310] = False
+    assert clean(mask,50,450,70,3.5,False)
+    mask[10:20,201] = True
+    assert not clean(mask,50,450,70,3.5,False)
     plate = Image.new("RGB",(1024,1024),"#ff00ff")
     for x,c in [(50,120),(54,80),(102,162),(106,60),(110,0)]:
         plate.paste((c,)*3 if c else "#ff00ff",(x,x,1024-x,1024-x))
@@ -59,12 +67,24 @@ with TemporaryDirectory() as tmp:
             plate.paste("#202020",(x,53,x+4,100))
         plate.paste("#cccccc",(34,38,92,92))
         plate = plate.transpose(Image.Transpose.ROTATE_90)
+    plate.paste("#ff00ff",(63,63,76,76))
     plate.save(root/"probe.png")
     job = dict(kind="keep-frame",race="undead",key="#ff00ff",file="probe.png",
                blocks={s:[165,165] for s in ("top","bottom","left","right")})
     pieces = expand(job,root)
     top,_,left,_,ul,*_ = [p["crops"]["part"]["box"] for p in pieces]
     assert len(pieces)==8 and ul[2]==top[0]==242 and ul[3]==left[1]
+    assert len(pieces[4]["crops"]["part"]["holes"]) == 2
+    with np.testing.assert_raises_regex(ValueError,"block silhouette"):
+        expand(dict(job,blockFace=True),root)
+    run90 = dict(kind="run",id="keep-run-h-top",size=[90,20],
+                 cuts={"sides":{"top":[20,20]},"joints":{"top":[40,220]}})
+    validate_run(run90,[180,40])
+    for invalid in [dict(run90,size=[89,20]),dict(run90,cuts=None)]:
+        with np.testing.assert_raises(ValueError):
+            validate_run(invalid,[180,40])
+    with np.testing.assert_raises_regex(ValueError,"span"):
+        validate_run(run90,[182,40])
     assert pieces[4]["bleed"] < pieces[4]["cuts"]["anchor"]
     for part in pieces:
         prepared = master(part,root)
@@ -81,6 +101,9 @@ with TemporaryDirectory() as tmp:
         alpha[:8*d,20*d:] = 0
         color[:,20*d:] *= .5
         bad = measure(color,alpha,d,20)
+        assert max(measure(color,alpha,d,20,block=True).values()) == 0
+        alpha[8*d:10*d,20*d:24*d] = 0
+        assert measure(color,alpha,d,20,block=True)["outer"] == 2
         assert bad["outer"]==2 and bad["delta"]>6 and bad["brightness"]>4
 
     rose = Image.new("RGB", (20, 20), "#ff0080")

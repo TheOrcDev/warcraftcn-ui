@@ -120,10 +120,15 @@ def validate_run(job, stock):
     """Recheck the recorded cut from the public crop dimensions, without private stock."""
     axis = 1 if job.get("vertical") else 0
     size = job["size"]
-    require(size[axis] >= 128, "run period below 128 CSS px")
     if isinstance(job.get("cuts"), dict) and "sides" in job["cuts"]:
-        require(stock[axis] >= 128*stock[1-axis]/20, "short plate run")
+        side = job["id"].split("-")[-1]
+        joints = job["cuts"]["joints"][side]
+        require(job["id"] == "keep-run-"+("v-" if axis else "h-")+side
+                and len(joints)>=2 and sorted(set(joints))==joints
+                and joints[-1]-joints[0]==stock[axis], "invalid P18 joint span")
+        require(size[axis]>=90 and stock[axis] >= 90*stock[1-axis]/20, "short plate run")
         return
+    require(size[axis] >= 128, "run period below 128 CSS px")
     motif = job.get("motif")
     if motif is None:
         require(job.get("race") != "undead" or not job["id"].startswith("keep-run-"),
@@ -494,9 +499,10 @@ def master(job, root, *, reference=None):
             spec["box"] = glow_box(kind, spec["registration"], job["size"])
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
+        plate = image
         if kind == "run" and isinstance(job.get("cuts"), dict):
             from .keep import wrap
-            crops[name] = wrap(image, spec["box"], job["vertical"])
+            crops[name] = wrap(image, spec["box"], job["vertical"], job["cuts"]["wrapSigma"])
         else:
             crops[name] = image.crop((l, t, r, b))
         if interior and key:
@@ -527,7 +533,7 @@ def master(job, root, *, reference=None):
         image, job["gain"] = state_tone(image, rest, job["id"].rsplit("-",1)[1])
     if kind == "cap" and isinstance(job.get("cuts"), dict):
         from .keep import cap_master
-        return cap_master(image, job)
+        return cap_master(image, job, plate)
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
         require(bounds, "empty sprite")

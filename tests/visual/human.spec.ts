@@ -69,9 +69,9 @@ test("Human pilot art and proportions", async ({ page }) => {
 });
 
 for (const [race, joint, bleed, glowEnd, cap, rail] of [
-  ["night-elf", 22, 4, 38, 57, 188],
+  ["night-elf", 22, 4, 38, 91, 121],
   ["orc", 24, 6, 38, 59, 168],
-  ["undead", 20, 2, 36, 53, 143],
+  ["undead", 20, 2, 36, 37, 115],
 ] as const) {
   test(`${race} uses its own paint and the shared shade`, async ({
     page,
@@ -273,6 +273,10 @@ for (const [race, oldCap] of Object.entries({
   orc: "7399bd636d",
 })) {
   test(`Card joins / ${race}`, async ({ page, deviceScaleFactor }, info) => {
+    test.skip(
+      !info.project.name.endsWith("x"),
+      "Audited in the three-engine planes matrix with uv"
+    );
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 2000, height: 1500 });
     await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });

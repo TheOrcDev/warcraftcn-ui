@@ -132,6 +132,7 @@
     flex-direction: column;
     gap: 16px;
     min-width: 0;
+    min-block-size: calc(2 * (var(--wc2-cap-h) - var(--wc2-bleed)) + 1px);
     padding: 36px;
     font: 1.125rem / 1.4 var(--wc2-prose);
     overflow-wrap: anywhere;

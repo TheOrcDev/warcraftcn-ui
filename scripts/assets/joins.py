@@ -1,5 +1,6 @@
 """Measure eight oriented Card joins per rendered surface. Coordinates in CSS pixels."""
-import json
+import csv, json
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -10,33 +11,40 @@ from .frames import require
 
 
 def lip(profile, d):
-    light = profile[:,0]
-    peak = 13*d + light[13*d:21*d].argmax()
+    light = profile[:20*d,0]  # The first fill row can outshine the actual lip.
+    # Follow the lip inside its groove, excluding highlights on the adjacent stone.
+    groove = 14*d + light[14*d:17*d].argmin()
+    peak = groove+1 + light[groove+1:].argmax()
     above = light > light[peak]-10
     lo = hi = peak
-    while lo and above[lo-1]:
+    while lo > groove+1 and above[lo-1]:
         lo -= 1
     while hi+1 < len(light) and above[hi+1]:
         hi += 1
     return np.array([(lo+hi+1)/(2*d), (hi-lo+1)/d, light[peak]])
 
 
-def measure(rgb, mask, d, cut):
-    x = cut*d
+def measure(rgb, mask, d, cut, block=False):
+    x = round(cut*d)
     def profile(start, end):
         return rgb2lab(smooth[:,x+start*d:x+end*d].mean(1))
     smooth = uniform_filter1d(rgb,3,axis=1)
-    a,b = profile(-3,-1),profile(1,3)
+    offset = 9 if block else -3
+    a,b = profile(offset,offset+2),profile(1,3)
     band = slice(6*d,26*d)
     def boundaries(offset):
         alpha = mask[:,x+offset*d:x+(offset+2)*d].mean(1)
         y = np.flatnonzero(alpha > .5)
         require(len(y) and y[0] and y[-1]<len(alpha)-1, "missing or clipped band")
         return np.array([y[0], y[-1]+1])/d
-    outer,inner = abs(boundaries(-3)-boundaries(1))
+    outer,inner = abs(boundaries(offset)-boundaries(1))
     centre,width,brightness = abs(lip(a[6*d:],d)-lip(b[6*d:],d))
+    result = dict(outer=outer, inner=inner, centre=centre, thickness=width, brightness=brightness)
+    if block:
+        # The block occludes the stone. Only the exposed run and lip can be compared.
+        return result
     face = abs((rgb2lab(rgb[band,x-d:x].mean(1))[:,0]-rgb2lab(rgb[band,x-4*d:x-2*d].mean(1))[:,0]).mean())
-    return dict(outer=outer, inner=inner, centre=centre, thickness=width, brightness=brightness,
+    return dict(result,
                 delta=deltaE_ciede2000(a[band],b[band]).mean(),
                 light=abs((a[band,0]-b[band,0]).mean()), face=face)
 
@@ -47,7 +55,10 @@ def audit(directory, limits):
     require(d in (1,2), "bad DPR")
     rgb = np.asarray(Image.open(directory/"cards.png").convert("RGB"))
     mask = 255-np.asarray(Image.open(directory/"mask.png").convert("L"))
-    results, internal = {}, []
+    with Path("scripts/assets/parts-v2.csv").open() as stream:
+        runs = {r["id"].split("-")[-1]:r for r in csv.DictReader(stream)
+                if r["race"]==info["race"] and r["id"].startswith("keep-run-")}
+    results, internal, reference = {}, [], []
     for i,w in enumerate((320,360,480,640,960)):
         for j,tile in enumerate(("stone","paper")):
             region = np.s_[(300*i+14)*d:(300*i+286)*d, (1000*j+14)*d:(1000*j+26+w)*d]
@@ -64,16 +75,36 @@ def audit(directory, limits):
                 def sample(offset):
                     return rgb2lab(pixels[6*d:26*d,idx[:,None]+offset*d+np.arange(2*d)].mean(2))
                 internal.extend(deltaE_ciede2000(sample(-3),sample(1)).mean(0))
+                row = runs[side]
+                cuts = json.loads(row["cuts"])
+                if cuts:
+                    require(cuts["sides"][side]==ends, "rendered cuts differ from registration")
+                    joints = cuts["joints"][side]
+                    length = pixels.shape[1]/d-12-sum(ends)
+                    count = max(1,int(length/max(json.loads(row["size"]))+.5))
+                    # The CSS round repeat redistributes the period over the exact rail length.
+                    for joint in joints[1:-1]:
+                        phase = (joint-joints[0])/(joints[-1]-joints[0])
+                        for tile_no in range(count):
+                            pos = 6+ends[0]+(tile_no+phase)*length/count
+                            # The cut-face check is directional. Sample both approaches.
+                            reference.append(measure(raw,coverage[:32*d],d,pos))
+                            reference.append(measure(raw[:,::-1],coverage[:32*d,::-1],d,raw.shape[1]/d-pos))
                 for end,cut in enumerate(ends):
                     step = -1 if end else 1
                     label = f"{tile}/{w}/{side}/{end}"
-                    results[label] = measure(raw[:,::step],coverage[:32*d,::step],d,cut+6)
+                    results[label] = measure(raw[:,::step],coverage[:32*d,::step],d,cut+6, bool(cuts and cuts["blockFace"]))
     require(len(results)==80 and internal and np.isfinite(internal).all(), "incomplete Card grid")
     median = float(np.median(internal))
     bounds = dict(limits, delta=min(median, limits["delta"]))
+    if reference:
+        for key in ("delta","light","brightness","face"):
+            bounds[key] = float(np.percentile([r[key] for r in reference],90))
+        bounds["delta"] = min(bounds["delta"], limits["delta"])
+    require(not cuts or reference, "no internal joints for P18")
     failed = [name for name,row in results.items()
-              if any(not (0 <= row[k] <= v) for k,v in bounds.items())]
-    worst = {k:round(float(max(row[k] for row in results.values())),3) for k in limits}
-    print(info["race"], d, "median", round(median,3), "worst", worst, "failed", len(failed))
+              if any(not (0 <= row[k] <= v) for k,v in bounds.items() if k in row)]
+    worst = {k:round(float(max(row[k] for row in results.values())),3) for k in next(iter(results.values()))}
+    print(info["race"], d, "bounds", bounds, "worst", worst, "failed", len(failed))
     (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, results=results, failed=failed)))
     return failed
