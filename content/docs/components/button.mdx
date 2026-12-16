@@ -3,8 +3,15 @@ title: Button
 description: Send an order, follow a link or arm a command with a race-specific button.
 ---
 
+import { KitDemo } from "@/components/kit-demo";
 import { Button } from "@/components/ui/warcraftcn/button";
 import { ButtonExample } from "@/components/ui/warcraftcn/example/button";
+
+<KitDemo />
+
+Choose a race, then press Train to enable Cancel. Set `art="v2"` for painted Key and Crest buttons with motion. Omit it for the original appearance.
+
+## Standard and command buttons
 
 <ButtonExample />
 
@@ -21,7 +28,7 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/button.json
 ```tsx
 import { Button } from "@/components/ui/warcraftcn/button";
 
-<Button>Button</Button>
+<Button art="v2">Button</Button>
 ```
 
 With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcraftcn/button`. The installer includes the styles and local fonts. Keep Tailwind's utilities layer enabled so classes such as `px-2` can override the recipe.
@@ -29,10 +36,10 @@ With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcr
 ## Choose a kit
 
 <div className="not-prose flex flex-wrap items-center gap-4">
-  <Button faction="human">Human</Button><Button faction="orc">Orc</Button><Button faction="elf">Night Elf</Button><Button faction="undead">Undead</Button>
+  <Button art="v2" faction="human">Human</Button><Button art="v2" faction="orc">Orc</Button><Button art="v2" faction="elf">Night Elf</Button><Button art="v2" faction="undead">Undead</Button>
 </div>
 
-Set `data-wc2-race` on a parent to switch a group. The closest kit wins and Human is the fallback. Use `data-wc2-theme="light"` or `"dark"` for the focus outline. Key frames are installed. “Art pending” marks the missing Enamel face, Crest frame and command sprites, including Spark.
+Set `data-wc2-race` on a parent to switch a group. The closest kit wins and Human is the fallback. Use `data-wc2-theme="light"` or `"dark"` for the focus outline. Command buttons use the original style.
 
 Leave at least 12 CSS pixels between adjacent Orc Buttons. Each v2 frame can extend 6 pixels beyond its box. Use `gap-4` (16 pixels by default) for a visible break between spikes and `flex-wrap` so narrow rows can wrap.
 
@@ -59,6 +66,7 @@ Leave at least 12 CSS pixels between adjacent Orc Buttons. Each v2 frame can ext
 
 | Prop | Values and default |
 | --- | --- |
+| `art` | `v2` for painted controls. Omit for the original style. |
 | `variant` | `default` (Key) or `frame` (Crest) |
 | `size` | `sm`, `default` or `lg`. Labels wrap. |
 | `faction` | `default` inherits. Use `human`, `orc`, `elf`, `night-elf` or `undead`. |

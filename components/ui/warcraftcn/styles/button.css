@@ -42,6 +42,8 @@
     color: color-mix(in srgb, white 80%, var(--wc2-accent));
   }
   .wc2-frame.wc2-button[data-recipe] {
+    /* Legacy command and Crest fallbacks must not expose the art review badge. */
+    --wc2-pending: none;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
@@ -76,7 +78,6 @@
       --wc2-x: 0px;
       --wc2-y: 0px;
       --wc2-slice: 0;
-      --wc2-pending: initial;
       inline-size: 64px;
       min-block-size: 64px;
       padding: 4px;

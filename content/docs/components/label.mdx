@@ -10,28 +10,28 @@ import { Input } from "@/components/ui/warcraftcn/input";
 
 <div className="flex flex-col gap-2">
   <Label htmlFor="character">Character Name</Label>
-  <Input id="character" className="w-96" placeholder="Enter your character name..." />
+  <Input id="character" className="w-full max-w-96" placeholder="Enter your character name..." />
 </div>
 
 ## Required
 
 <div className="flex flex-col gap-2">
   <Label htmlFor="realm" required>Realm</Label>
-  <Input id="realm" className="w-96" placeholder="Select your realm..." />
+  <Input id="realm" className="w-full max-w-96" placeholder="Select your realm..." />
 </div>
 
 ## Disabled
 
 <div className="flex flex-col gap-2">
   <Label htmlFor="locked" disabled>Locked Field</Label>
-  <Input id="locked" className="w-96" placeholder="This field is locked" disabled />
+  <Input id="locked" className="w-full max-w-96" placeholder="This field is locked" disabled />
 </div>
 
 ## Muted
 
 <div className="flex flex-col gap-2">
   <Label htmlFor="optional" variant="muted">Optional Note</Label>
-  <Input id="optional" className="w-96" placeholder="Additional notes..." />
+  <Input id="optional" className="w-full max-w-96" placeholder="Additional notes..." />
 </div>
 
 ## Installation

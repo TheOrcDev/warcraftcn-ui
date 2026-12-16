@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
+const pendingBadge = /Art pending/;
+
 test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -27,7 +29,9 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
   await page.goto("/docs/components/card");
   await page.evaluate(() => document.fonts.ready);
   for (const tile of ["stone", "paper"]) {
-    const card = page.locator(`article .wc2-card[data-tile="${tile}"]`);
+    const card = page.locator(
+      `article .wc2-card:not([data-art])[data-tile="${tile}"]`
+    );
     await expect(card).toHaveAttribute("data-recipe", "keep");
     await expect(card).toHaveAttribute("data-rule", "surface");
     const control = card.getByRole("checkbox", { name: "Track quest" });
@@ -66,7 +70,7 @@ test("card keeps intrinsic sections and native controls", async ({ page }) => {
 
 test("card race inheritance and forced colors", async ({ page }) => {
   await page.goto("/docs/components/card");
-  const card = page.locator("article .wc2-card").first();
+  const card = page.locator("article .wc2-card:not([data-art])").first();
   const face = card.locator(".wc2-face");
   for (const [race, color] of [
     ["human", "rgb(18, 23, 33)"],
@@ -150,4 +154,37 @@ test("card contrast across every decoded tile pixel", async ({ page }) => {
       expect(contrast.focus, label).toBeGreaterThanOrEqual(3);
     }
   }
+});
+
+test("painted kits on the home page and in the docs", async ({ page }) => {
+  const missing: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/art/v2/") && !response.ok()) {
+      missing.push(response.url());
+    }
+  });
+  await page.goto("/");
+  await expect(page.locator('.wc2-card[data-art="v2"]')).toBeVisible();
+  await expect(
+    page
+      .getByRole("link", { name: "Get Started", exact: true })
+      .filter({ visible: true })
+      .last()
+  ).toHaveAttribute("href", "/docs");
+  for (const slug of ["button", "card"]) {
+    await page.goto(`/docs/components/${slug}`);
+    const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
+    const part = slug === "card" ? "--wc2-keep-caps" : "--wc2-key-frame";
+    for (const kit of ["human", "night-elf", "undead", "orc"]) {
+      await page.getByRole("combobox", { name: "Race" }).selectOption(kit);
+      await expect(host).toHaveCSS(part, new RegExp(`/art/v2/${kit}/`));
+    }
+    await page.waitForLoadState("networkidle");
+    for (const button of await page.locator("article .wc2-button").all()) {
+      await expect(button).not.toHaveCSS("content", pendingBadge, {
+        pseudo: "after",
+      });
+    }
+  }
+  expect(missing).toEqual([]);
 });
