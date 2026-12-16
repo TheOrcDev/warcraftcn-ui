@@ -55,6 +55,10 @@ export function Campaign() {
           <Button art="v2" onClick={copyInstall} type="button">
             Copy install
           </Button>
+          {/* Keep the original Orc Key until its Crest is ready. */}
+          <Button asChild className="orc-browse" faction="orc">
+            <Link href="/docs/components">Browse components</Link>
+          </Button>
           <Button art="v2" asChild variant="frame">
             <Link href="/docs/components">Browse components</Link>
           </Button>

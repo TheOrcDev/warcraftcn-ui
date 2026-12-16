@@ -6,7 +6,10 @@ export function SiteFooter() {
       <p>Independent fan project. Unaffiliated with Blizzard Entertainment.</p>
       <p>
         Built by{" "}
-        <a className="underline" href="https://orcdev.com">
+        <a
+          className="inline-flex min-h-11 items-center underline"
+          href="https://orcdev.com"
+        >
           OrcDev
         </a>
       </p>

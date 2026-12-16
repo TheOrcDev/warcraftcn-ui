@@ -54,7 +54,13 @@
 .campaign-actions .wc2-button {
   flex: 1 1 auto;
 }
+html:not([data-wc2-race="orc"]) .orc-browse,
+html[data-wc2-race="orc"] .campaign-actions [data-recipe="crest"] {
+  display: none;
+}
 .campaign-settings {
+  width: min(100%, 36rem);
+  margin-inline: auto;
   text-align: center;
 }
 .campaign-settings label {
@@ -65,10 +71,27 @@
   justify-content: space-between;
   min-height: 44px;
 }
+.campaign-settings label:has(select) {
+  position: relative;
+}
+.campaign-settings label:has(select)::after {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 8px;
+  color: var(--wc2-ink);
+  pointer-events: none;
+  content: "▾";
+}
 .campaign-settings select {
   min-height: 44px;
-  padding-inline: 0.5rem;
+  padding-inline: 0.5rem 1.6rem;
+  margin-left: auto;
+  appearance: none;
+  border: 1px solid currentColor;
+}
+.campaign-settings :is(select, option) {
   color: var(--wc2-ink);
+  color-scheme: light;
   background: var(--wc2-parchment);
 }
 .campaign-settings input {

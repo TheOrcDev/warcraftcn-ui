@@ -71,3 +71,28 @@ test("install copies both registry URLs with a selectable fallback", async ({
   await expect(page.locator("main [role=status]")).toContainText("manually");
   await expect(command).toHaveCSS("user-select", "all");
 });
+
+test("settings use ink on parchment and Orc gets two original Keys", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const race of ["human", "night-elf", "undead", "orc"]) {
+    await page.evaluate((id) => {
+      document.documentElement.dataset.wc2Race = id;
+    }, race);
+    const settings = page.locator(".campaign-settings select");
+    for (const select of await settings.all()) {
+      await expect(select).toHaveCSS("appearance", "none");
+      await expect(select).toHaveCSS("color", "rgb(40, 28, 18)");
+      await expect(select).toHaveCSS("background-color", "rgb(246, 234, 209)");
+    }
+    const actions = page.locator(".campaign-actions .wc2-button:visible");
+    await expect(actions).toHaveCount(2);
+    await expect(actions.last()).toHaveAttribute(
+      "data-recipe",
+      race === "orc" ? "key" : "crest"
+    );
+  }
+  const link = page.getByRole("link", { name: "OrcDev", exact: true });
+  expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
