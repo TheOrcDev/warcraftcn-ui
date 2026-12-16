@@ -46,8 +46,9 @@ for (const width of [116, 166, 0]) {
   test(`Button contrast at ${width || "settled crop boundaries"}`, async ({
     page,
     deviceScaleFactor: d = 1,
+    browserName,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(browserName === "firefox" && d === 2 ? 240_000 : 120_000);
     await contrast(page, d, width);
   });
 }

@@ -126,9 +126,13 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         .evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
       expect(ornament).toBe("auto");
       const side = card.locator(".wc2-rails > span").last();
-      const splitBone =
-        race === "undead" &&
-        (await card.evaluate((el) => el.getBoundingClientRect().height)) < 217;
+      const height = await card.evaluate(
+        (el) => el.getBoundingClientRect().height
+      );
+      const splitBone = race === "undead" && height < 217;
+      const splitStone =
+        race === "night-elf" &&
+        (height < 224 || (height > 296 && height < 315));
       const style = await side.evaluate((el) => {
         const css = getComputedStyle(el);
         return [
@@ -144,7 +148,8 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
         expect(style[0].split(" ")[0]).toBe(
           deviceScaleFactor === 2 ? "48px" : "58px"
         );
-        const repeat = splitBone ? "no-repeat" : "no-repeat round";
+        const repeat =
+          splitBone || splitStone ? "no-repeat" : "no-repeat round";
         const pitch = splitBone ? 86 : rail;
         expect(style[1]).toBe(cropped ? "repeat-y" : repeat);
         expect(Number.parseFloat(style[0].split(" ")[1])).toBeCloseTo(
@@ -299,7 +304,7 @@ for (const [race, oldCap] of Object.entries({
       "Audited in the three-engine planes matrix with uv"
     );
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 2960, height: 2000 });
+    await page.setViewportSize({ width: 2960, height: 2760 });
     await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });
     await page.addStyleTag({
       content: `
@@ -314,6 +319,23 @@ for (const [race, oldCap] of Object.entries({
       grid.id = "joins";
       grid.dataset.wc2Race = faction;
       document.body.append(grid);
+      const widths = {
+        human: [150, 164, 165, 223, 224, 232, 238, 239, 288, 301],
+        "night-elf": [194, 224, 229, 230, 287, 288, 295, 301, 302, 280],
+        undead: [130, 138, 139, 208, 209, 216, 225, 226, 288, 301],
+      };
+      const heights = {
+        human: [165, 166, 167, 168, 224, 225, 230, 235, 239, 240],
+        "night-elf": [166, 167, 168, 192, 223, 296, 297, 305, 314, 315],
+        undead: Array.from({ length: 10 }, (_, i) => 207 + i),
+      };
+      const cases: {
+        tile: string;
+        width: number;
+        height: number;
+        x: number;
+        y: number;
+      }[] = [];
       for (const [j, tile] of ["stone", "paper"].entries()) {
         const original = document.querySelector(`[data-material="${tile}"]`);
         if (!original) {
@@ -327,23 +349,42 @@ for (const [race, oldCap] of Object.entries({
             [206, 420],
             [260, 680],
           ]) {
-            const card = original.cloneNode(true) as HTMLElement;
-            for (const el of card.querySelectorAll(
-              ":scope > :not([aria-hidden=true])"
-            )) {
-              el.remove();
-            }
-            card.style.cssText = `position:absolute;left:${x}px;top:${j * 1000 + offset + 20}px;width:${width}px;max-width:none;height:${height}px;`;
-            // The legacy Orc minimum is 166px. Force only this negative control.
-            if (faction === "orc" && height === 159) {
-              card.style.minBlockSize = "159px";
-            }
-            grid.append(card);
-            if (card.offsetWidth !== width || card.offsetHeight !== height) {
-              throw new Error("wrong Card geometry");
-            }
+            cases.push({ tile, x, y: j * 1000 + offset + 20, width, height });
           }
           x += width + 40;
+        }
+        x = 16;
+        if (faction !== "orc") {
+          const r = faction as keyof typeof widths;
+          for (const [i, width] of widths[r].entries()) {
+            cases.push({
+              tile,
+              x,
+              y: 2020 + j * 370,
+              width,
+              height: heights[r][i],
+            });
+            x += width + 24;
+          }
+        }
+        for (const { width, height, x: left, y } of cases.filter(
+          (c) => c.tile === tile
+        )) {
+          const card = original.cloneNode(true) as HTMLElement;
+          for (const el of card.querySelectorAll(
+            ":scope > :not([aria-hidden=true])"
+          )) {
+            el.remove();
+          }
+          card.style.cssText = `position:absolute;left:${left}px;top:${y}px;width:${width}px;max-width:none;height:${height}px;`;
+          // The legacy Orc minimum is 166px. Force only this negative control.
+          if (faction === "orc" && height === 159) {
+            card.style.minBlockSize = "159px";
+          }
+          grid.append(card);
+          if (card.offsetWidth !== width || card.offsetHeight !== height) {
+            throw new Error("wrong Card geometry");
+          }
         }
       }
       const card = grid.firstElementChild as HTMLElement;
@@ -356,54 +397,96 @@ for (const [race, oldCap] of Object.entries({
           );
         }
       );
-      const spans = Array.from(grid.children)
-        .slice(0, 4)
-        .map((el) => {
-          const rail = el.querySelectorAll(".wc2-rails > span:last-child")[0];
-          const css = getComputedStyle(rail);
-          const span = Number(css.getPropertyValue("--span"));
-          const size = Number.parseFloat(css.backgroundSize.split(" ")[1]);
-          const period = Number.parseFloat(
-            css.getPropertyValue("--wc2-keep-v-period")
-          );
-          if (
-            span &&
-            (Math.abs((size * span) / 100 - period) > 0.01 ||
-              css.backgroundRepeat !== "repeat-y")
-          ) {
-            throw new Error("incorrect side crop");
+      function measure(el: Element) {
+        return Array.from(
+          el.querySelectorAll(".wc2-rails > span"),
+          (rail, i) => {
+            const css = getComputedStyle(rail);
+            const horizontal = i < 2;
+            const axis = horizontal ? "h" : "v";
+            const dim = horizontal ? "width" : "height";
+            const length = rail.getBoundingClientRect()[dim];
+            const period = Number.parseFloat(
+              css.getPropertyValue(`--wc2-keep-${axis}-period`)
+            );
+            const size = css.backgroundSize.split(" ")[horizontal ? 0 : 1];
+            const pitch = Number.parseFloat(size);
+            const split = css.backgroundRepeat === "no-repeat";
+            const span = Number(css.getPropertyValue("--span"));
+            const position = horizontal
+              ? css.backgroundPositionX
+              : css.backgroundPositionY;
+            if (
+              span &&
+              (Math.abs((pitch * span) / 100 - period) > 0.01 ||
+                css.backgroundRepeat !== (horizontal ? "repeat-x" : "repeat-y"))
+            ) {
+              throw new Error("incorrect stone crop");
+            }
+            if (split) {
+              const other = getComputedStyle(rail, "::after");
+              if (
+                other.content === "none" ||
+                other.backgroundSize !== css.backgroundSize ||
+                (horizontal
+                  ? other.backgroundPositionX
+                  : other.backgroundPositionY) !== "100%"
+              ) {
+                throw new Error("missing second anchor");
+              }
+              if (!horizontal && faction === "undead") {
+                const shaft = getComputedStyle(rail, "::before");
+                const bridge =
+                  shaft.content === "none"
+                    ? 0
+                    : Number.parseFloat(shaft.height);
+                // Only the middle 70% of the bone is straight.
+                if (
+                  (length - bridge) / 2 > pitch * 0.85 ||
+                  bridge > pitch * 0.7 ||
+                  (bridge &&
+                    (shaft.backgroundPositionY !== "50%" ||
+                      shaft.backgroundSize !== css.backgroundSize))
+                ) {
+                  throw new Error("exposed bone knob");
+                }
+              }
+            }
+            const round = css.backgroundRepeat.includes("round");
+            const scale = round
+              ? length / (period * Math.max(1, Math.round(length / period)))
+              : (pitch / period) * (size.endsWith("%") ? length / 100 : 1);
+            if (!(scale >= 0.749_99 && scale <= 1.350_01)) {
+              throw new Error(`${axis} rail ${length}px scaled to ${scale}`);
+            }
+            return [
+              span,
+              split ? pitch : 0,
+              (Number.parseFloat(position) * (period - span)) / 100,
+            ];
           }
-          return [span, css.backgroundRepeat === "no-repeat" ? size : 0];
-        });
-      // Exercise both sides of each pitch change, including the gap before two repeats fit.
+        );
+      }
+      const cards = Array.from(grid.children, (el, i) => ({
+        ...cases[i],
+        rails: measure(el),
+      }));
+      // Check both axes either side of every transition, including subpixel sizes.
       const probe = card.cloneNode(true) as HTMLElement;
       grid.append(probe);
-      const rail = probe.querySelectorAll(".wc2-rails > span:last-child")[0];
-      for (const height of [
-        159, 165, 166, 167, 168, 168.25, 169, 192, 193, 216, 217, 223, 224, 225,
-        239, 240, 296, 297, 314, 315,
+      for (const size of [
+        139, 165, 166, 167, 169, 193, 196, 208, 217, 223, 224, 226, 230, 239,
+        240, 287, 296, 302, 315, 320,
       ]) {
-        probe.style.height = `${height}px`;
-        const css = getComputedStyle(rail);
-        const size = css.backgroundSize.split(" ")[1];
-        const length = rail.getBoundingClientRect().height;
-        const period = Number.parseFloat(
-          css.getPropertyValue("--wc2-keep-v-period")
-        );
-        let scale = Number.parseFloat(size) / period;
-        if (size.endsWith("%")) {
-          scale *= length / 100;
-        }
-        if (css.backgroundRepeat === "no-repeat round") {
-          scale = length / (period * Math.max(1, Math.round(length / period)));
-        }
-        if (!(scale >= 0.749_99 && scale <= 1.350_01)) {
-          throw new Error(`${height}px rail scaled to ${scale}`);
+        for (const offset of [-0.25, 0, 0.25]) {
+          probe.style.width = `${size + offset}px`;
+          probe.style.height = `${Math.max(159, size + offset)}px`;
+          measure(probe);
         }
       }
       probe.remove();
       return {
-        spans,
+        cards,
         cuts,
         caps: getComputedStyle(card).getPropertyValue("--wc2-keep-caps"),
       };
@@ -425,7 +508,7 @@ for (const [race, oldCap] of Object.entries({
         race,
         dpr: deviceScaleFactor,
         cuts: data.cuts,
-        spans: data.spans,
+        cards: data.cards,
       })
     );
     const audit = spawnSync(

@@ -80,53 +80,56 @@ def audit(directory, limits):
     cuts = json.loads(runs["top"]["cuts"])
     results, internal, reference = {}, [], []
     natural = {}
-    x = 0
-    for w in (320,360,480,640,960):
-        for j,tile in enumerate(("stone","paper")):
-            for h,(height,y) in enumerate(((159,0),(178,200),(206,420),(260,680))):
-                start = (1000*j+y+14)*d
-                region = np.s_[start:start+(height+12)*d, (x+14)*d:(x+26+w)*d]
-                card,alpha = rgb[region],mask[region]/255
-                for k,side in enumerate(("top","bottom","left","right")):
-                    edge,coverage = (a.swapaxes(0,1) if k>=2 else a for a in (card,alpha))
-                    if k%2:
-                        edge,coverage = edge[::-1],coverage[::-1]
-                    raw = edge[:32*d].astype(float)/255
-                    pixels = uniform_filter1d(raw,3,axis=1)
-                    ends = info["cuts"][k]
-                    # Sample the same two 2px windows, 4px apart, clear of the caps.
-                    idx = np.arange((ends[0]+12)*d, pixels.shape[1]-(ends[1]+12)*d, 7*d)
-                    def sample(offset):
-                        return rgb2lab(pixels[6*d:26*d,idx[:,None]+offset*d+np.arange(2*d)].mean(2))
-                    internal.extend(deltaE_ciede2000(sample(-3),sample(1)).mean(0))
-                    row = runs[side]
-                    if cuts:
-                        require(cuts["sides"][side]==ends, "rendered cuts differ from registration")
-                        joints = cuts["joints"][side]
-                        length = pixels.shape[1]/d-12-sum(ends)
-                        period = max(json.loads(row["size"]))
-                        window, pitch = info["spans"][h] if k>=2 else (0,0)
-                        span = window or period*max(1,int(length/period+.5))
-                        if k>=2:
-                            scale = pitch/period if pitch else length/span
-                            require(.75 <= scale <= 1.35, f"{height}px {side} scale {scale}")
-                        # Keep the original complete-run reference population. Short
-                        # windows omit interior joints and must not set their own limits.
-                        if height == 260:
-                            natural.setdefault(side,[]).extend(natural_lip(pixels,d,ends))
-                            count = round(span/period)
-                            for joint in joints[1:-1]:
-                                phase = (joint-joints[0])/(joints[-1]-joints[0])
-                                for tile_no in range(count):
-                                    pos = 6+ends[0]+(tile_no+phase)*length/count
-                                    reference.append(measure(raw,coverage[:32*d],d,pos))
-                                    reference.append(measure(raw[:,::-1],coverage[:32*d,::-1],d,raw.shape[1]/d-pos))
-                    for end,cut in enumerate(ends):
-                        step = -1 if end else 1
-                        label = f"{tile}/{w}x{height}/{side}/{end}"
-                        results[label] = measure(raw[:,::step],coverage[:32*d,::step],d,cut+6, bool(cuts and cuts["blockFace"]))
-        x += w+40
-    require(len(results)==320 and internal and np.isfinite(internal).all(), "incomplete Card grid")
+    for case in info["cards"]:
+        tile, w, height = case["tile"], case["width"], case["height"]
+        x, y = case["x"], case["y"]
+        region = np.s_[(y-6)*d:(y+height+6)*d, (x-6)*d:(x+w+6)*d]
+        card,alpha = rgb[region],mask[region]/255
+        for k,side in enumerate(("top","bottom","left","right")):
+            edge,coverage = (a.swapaxes(0,1) if k>=2 else a for a in (card,alpha))
+            if k%2:
+                edge,coverage = edge[::-1],coverage[::-1]
+            raw = edge[:32*d].astype(float)/255
+            pixels = uniform_filter1d(raw,3,axis=1)
+            ends = info["cuts"][k]
+            # Sample the same two 2px windows, 4px apart, clear of the caps.
+            idx = np.arange((ends[0]+12)*d, pixels.shape[1]-(ends[1]+12)*d, 7*d)
+            def sample(offset):
+                return rgb2lab(pixels[6*d:26*d,idx[:,None]+offset*d+np.arange(2*d)].mean(2))
+            internal.extend(deltaE_ciede2000(sample(-3),sample(1)).mean(0))
+            row = runs[side]
+            if cuts:
+                require(cuts["sides"][side]==ends, "rendered cuts differ from registration")
+                joints = cuts["joints"][side]
+                length = pixels.shape[1]/d-12-sum(ends)
+                period = max(json.loads(row["size"]))
+                window, pitch, start = case["rails"][k]
+                span = window or period*max(1,int(length/period+.5))
+                scale = pitch/period if pitch else length/span
+                require(.75 <= scale <= 1.35, f"{w}x{height} {side} scale {scale}")
+                if window:
+                    # Each visible end must be within one native CSS px of a
+                    # registered joint, including a crop that crosses a repeat.
+                    mortar = (np.array(joints)-joints[0])*period/(joints[-1]-joints[0])
+                    for point in (start, start+window):
+                        require(min(abs(mortar-point%period))<=1, f"{side} cut outside mortar at {point}")
+                # Keep the original complete-run reference population. Short
+                # windows omit interior joints and must not set their own limits.
+                if height == 260 and w in (320,360,480,640,960):
+                    natural.setdefault(side,[]).extend(natural_lip(pixels,d,ends))
+                    count = round(span/period)
+                    for joint in joints[1:-1]:
+                        phase = (joint-joints[0])/(joints[-1]-joints[0])
+                        for tile_no in range(count):
+                            pos = 6+ends[0]+(tile_no+phase)*length/count
+                            reference.append(measure(raw,coverage[:32*d],d,pos))
+                            reference.append(measure(raw[:,::-1],coverage[:32*d,::-1],d,raw.shape[1]/d-pos))
+            for end,cut in enumerate(ends):
+                step = -1 if end else 1
+                label = f"{tile}/{w}x{height}/{side}/{end}"
+                results[label] = measure(raw[:,::step],coverage[:32*d,::step],d,cut+6, bool(cuts and cuts["blockFace"]))
+    expected = 60 if cuts else 40
+    require(len(results)==8*expected and internal and np.isfinite(internal).all(), "incomplete Card grid")
     median = float(np.median(internal))
     bounds = dict(limits, delta=min(median, limits["delta"]))
     if reference:

@@ -254,11 +254,11 @@ def render(rows, races, local=False):
             # P17 sprites attach to the band independently of P18 cap padding.
             base.append(f'--wc2-hang:{hang}px;--wc2-rails:wc2-{race};')
             if race == "orc":
-                base.append('--wc2-card-min:calc(2 * var(--wc2-keep-cap) + 48px);')
-            else:
-                base.append('--wc2-card-min:159px;')
-            for side in ("top","bottom","left","right"):
-                lengths = cuts["sides"][side] if cuts else [40]
+                base.append('--wc2-card-min:166px;')
+            sides = cuts["sides"] if cuts else dict.fromkeys(("top","bottom","left","right"), [40])
+            for side, opposite in (("top","bottom"),("left","right")):
+                lengths = sides[side]
+                check(lengths == sides[opposite], f"unpaired {side} cuts for {race}")
                 if len(set(lengths)) == 1:
                     lengths = lengths[:1]
                 base.append(f'--wc2-j{side[0]}:'+" ".join(f"{n}px" for n in lengths)+";")
