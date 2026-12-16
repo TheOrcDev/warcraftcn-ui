@@ -66,6 +66,27 @@ with TemporaryDirectory() as tmp:
         (_, css), = render([shade], races, local)
         assert css.count("[data-wc2-race=orc],[data-wc2-race=night-elf],[data-wc2-race=undead]") == 2
         assert "human" not in css and css.count("data:image/" if local else ORIGIN) == 2
+    # Reuse the shade scope only while an ornament is absent from every
+    # consumer. When Orc adds one, the other two must still clear it.
+    def ornament(race, name):
+        piece = dict(shade, race=race, kind="ornament", id=name, inset=None,
+                     files=[dict(f, kib=k) for f,k in zip(shade["files"], (4,10))])
+        for file in piece["files"]:
+            dest = ROOT / location(piece, file)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((ROOT / location(shade, file)).read_bytes())
+        return piece
+
+    parts = [shade, ornament("human", "clasp"), ornament("human", "chain"),
+             ornament("orc", "chain"), ornament("night-elf", "stem"),
+             ornament("undead", "stem")]
+    for local in (False, True):
+        (_, css), = render(parts, races, local)
+        assert css.count("--wc2-clasp:none;") == 1
+        assert css.count("--wc2-chain:none;") == 2
+        assert css.count("--wc2-stem:none;") == 2
+        assert " 1x," not in css and css.count(" 2x)") == 5
+        assert css.count('url("data:image/' if local else "url("+ORIGIN) == 12
     # Make the budget exactly one image. Adding another must fail even
     # when that race does not own the original file.
     LIMITS["card"] = tuple(file["bytes"]/1024 for file in shade["files"])
