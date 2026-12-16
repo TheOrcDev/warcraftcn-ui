@@ -67,7 +67,7 @@ parts = inventory()
 v2 = styles / "v2"
 # Update both opt-ins and their legacy inverses from one list. The registry
 # ships Button and Card independently, so each needs its own generated set.
-V2_RACES = ["human"]
+V2_RACES = ["human", "night-elf", "elf"]
 allowed = ", ".join(f'[data-wc2-race="{r}"]' for r in V2_RACES)
 unsupported = f'[data-wc2-race]:not({allowed}) :not([data-wc2-race])'
 for name in ("button", "card"):
