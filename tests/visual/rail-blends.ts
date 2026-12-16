@@ -6,7 +6,7 @@ export async function railBlends(page: Page, info: TestInfo, race: string) {
   const ranges: Record<string, number[][]> = {
     human: [[0, 110, 165]],
     "night-elf": [
-      [0, 186, 230],
+      [0, 158, 230],
       [0, 287.5, 302],
       [2, 159, 224],
       [2, 296.5, 315],

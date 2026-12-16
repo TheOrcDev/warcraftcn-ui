@@ -251,6 +251,9 @@ def render(rows, races, local=False):
             hang = policy["hang"][race]
             anchor = cuts["anchor"] if cuts else hang
             base.append(f'--wc2-keep-anchor:{anchor}px;--wc2-keep-cap:{row["cell"][0]}px;')
+            # Leave a short exposed lip even where the Night Elf corners would touch.
+            width = 'min(var(--wc2-keep-cap),50% - 5px)' if race == "night-elf" else 'var(--wc2-keep-cap)'
+            base.append(f'--wc2-keep-width:{width};')
             # P17 sprites attach to the band independently of P18 cap padding.
             base.append(f'--wc2-hang:{hang}px;--wc2-rails:wc2-{race};')
             if race == "orc":

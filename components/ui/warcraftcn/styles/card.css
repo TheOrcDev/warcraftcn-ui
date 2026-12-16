@@ -128,7 +128,7 @@
         )
     ) {
     --wc2-bleed: var(--wc2-keep-anchor, 3px);
-    --wc2-cap-w: var(--wc2-keep-cap, 48px);
+    --wc2-cap-w: var(--wc2-keep-width, var(--wc2-keep-cap, 48px));
     --wc2-cap-h: var(--wc2-keep-cap, 48px);
     --wc2-card-heading: var(--wc2-label);
     display: flex;
@@ -162,7 +162,8 @@
       container: var(--wc2-rails) / size;
       pointer-events: none;
       /* Cross-fade existing paint only. The far end stays on its cut.
-         Check the full 20px overlap for ghosting and its midpoint for steps. */
+         Check the full overlap for gross colour mismatches, the midpoint for
+         visible steps and the rendered Card at real size for ghosting. */
       & > span {
         --span: 0;
         --split: none;
@@ -213,6 +214,8 @@
         @container wc2-night-elf (width < 230px) or (287px < width < 302px) {
           --cut: 17px;
           --split: "";
+          /* Let the ends tuck under the caps on very short runs. */
+          --wc2-jt: min(79px, 50% - 14px);
           background-repeat: no-repeat;
           @container wc2-night-elf (width < 194px) {
             --cut: 10px;

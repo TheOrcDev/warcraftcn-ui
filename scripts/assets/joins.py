@@ -227,7 +227,7 @@ def audit(directory, limits):
     blends = {}
     if splits:
         strips = info.get("strips",[])
-        required = {"human":220, "night-elf":568, "undead":1164}
+        required = {"human":220, "night-elf":680, "undead":1164}
         require(len(strips)==required[info["race"]], "incomplete half-pixel sweep")
         blends = sweep(directory,strips,d,layer_limit,split_limits,failed)
         if failed:
