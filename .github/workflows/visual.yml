@@ -1,0 +1,44 @@
+name: Visual regression
+on:
+  pull_request:
+  push:
+    branches: [main, rebuild/next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  visual:
+    name: visual-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tests/visual/storage.test.mjs
+      - uses: actions/cache@v5
+        with:
+          path: coverage/visual-cache
+          key: visual-v1-${{ hashFiles('tests/visual/manifest.json') }}
+      - run: pnpm build
+      - run: pnpm visual-check
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: visual-diffs
+          path: coverage/visual/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,19 +1,25 @@
 "use client";
 
-import * as React from "react";
-import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import {
+  Content as TooltipPrimitiveContent,
+  Portal as TooltipPrimitivePortal,
+  Provider as TooltipPrimitiveProvider,
+  Root as TooltipPrimitiveRoot,
+  Trigger as TooltipPrimitiveTrigger,
+} from "@radix-ui/react-tooltip";
 import { cva, type VariantProps } from "class-variance-authority";
+import { type ComponentProps, createContext, useContext } from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/tooltip.css";
 
 type TooltipVariant = "default" | "uncommon" | "rare" | "epic" | "legendary";
 
-const TooltipVariantContext = React.createContext<TooltipVariant>("default");
+const TooltipVariantContext = createContext<TooltipVariant>("default");
 
 const tooltipContentVariants = cva(
-  "fantasy z-50 w-fit max-w-xs rounded px-4 py-3 text-sm text-amber-100 wc-tooltip-base",
+  "fantasy wc-tooltip-base z-50 w-fit max-w-xs rounded px-4 py-3 text-amber-100 text-sm",
   {
     variants: {
       variant: {
@@ -41,9 +47,9 @@ const TOOLTIP_TITLE_COLORS: Record<TooltipVariant, string> = {
 function TooltipProvider({
   delayDuration = 0,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+}: ComponentProps<typeof TooltipPrimitiveProvider>) {
   return (
-    <TooltipPrimitive.Provider
+    <TooltipPrimitiveProvider
       data-slot="tooltip-provider"
       delayDuration={delayDuration}
       {...props}
@@ -51,22 +57,18 @@ function TooltipProvider({
   );
 }
 
-function Tooltip({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+function Tooltip({ ...props }: ComponentProps<typeof TooltipPrimitiveRoot>) {
   return (
     <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      <TooltipPrimitiveRoot data-slot="tooltip" {...props} />
     </TooltipProvider>
   );
 }
 
 function TooltipTrigger({
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return (
-    <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
-  );
+}: ComponentProps<typeof TooltipPrimitiveTrigger>) {
+  return <TooltipPrimitiveTrigger data-slot="tooltip-trigger" {...props} />;
 }
 
 function TooltipContent({
@@ -75,52 +77,46 @@ function TooltipContent({
   sideOffset = 8,
   children,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content> &
+}: ComponentProps<typeof TooltipPrimitiveContent> &
   VariantProps<typeof tooltipContentVariants>) {
   return (
-    <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Content
-        data-slot="tooltip-content"
-        sideOffset={sideOffset}
+    <TooltipPrimitivePortal>
+      <TooltipPrimitiveContent
         className={cn(
           tooltipContentVariants({ variant }),
-          "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+          "fade-in-0 zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 animate-in data-[state=closed]:animate-out",
           "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className
         )}
+        data-slot="tooltip-content"
+        sideOffset={sideOffset}
         {...props}
       >
         <TooltipVariantContext.Provider value={variant ?? "default"}>
           {children}
         </TooltipVariantContext.Provider>
-      </TooltipPrimitive.Content>
-    </TooltipPrimitive.Portal>
+      </TooltipPrimitiveContent>
+    </TooltipPrimitivePortal>
   );
 }
 
-function TooltipTitle({
-  className,
-  ...props
-}: React.ComponentProps<"p">) {
-  const variant = React.useContext(TooltipVariantContext);
+function TooltipTitle({ className, ...props }: ComponentProps<"p">) {
+  const variant = useContext(TooltipVariantContext);
 
   return (
     <p
-      data-slot="tooltip-title"
       className={cn("font-bold", TOOLTIP_TITLE_COLORS[variant], className)}
+      data-slot="tooltip-title"
       {...props}
     />
   );
 }
 
-function TooltipBody({
-  className,
-  ...props
-}: React.ComponentProps<"p">) {
+function TooltipBody({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
+      className={cn("mt-1 text-amber-100/80 text-xs", className)}
       data-slot="tooltip-body"
-      className={cn("mt-1 text-xs text-amber-100/80", className)}
       {...props}
     />
   );
@@ -128,10 +124,10 @@ function TooltipBody({
 
 export {
   Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipTitle,
   TooltipBody,
+  TooltipContent,
   TooltipProvider,
+  TooltipTitle,
+  TooltipTrigger,
   tooltipContentVariants,
 };

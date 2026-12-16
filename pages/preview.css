@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "../components/ui/warcraftcn/styles/recipes.css";
+@import "../components/ui/warcraftcn/styles/art.css";
+
+@custom-variant dark (&:is(.dark *));
+@theme {
+  --color-ring: #888;
+  --color-muted-foreground: #777;
+  --color-destructive: #dc2626;
+}

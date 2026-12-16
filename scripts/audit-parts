@@ -1,0 +1,271 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Measure decoded v2 WebPs. Supply the private stage to include master comparisons."""
+import argparse, csv, hashlib, json, re
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from assets import metrics as m
+from assets.delivery import SHEET, geometry as sheet_geometry
+from assets.delivery import validate_centre, location, record_source
+from assets.frames import require
+from assets.parts import tone_policy, validate_run, rail_settings
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--joins", type=Path, help="audit a Playwright Card grid")
+parser.add_argument("--stage", type=Path)
+parser.add_argument("--policy", type=Path, default=Path("scripts/assets/gate.json"))
+args = parser.parse_args()
+policy = json.loads(args.policy.read_text())
+if args.joins:
+    from assets.joins import audit
+    raise SystemExit(2 if audit(args.joins, policy["joins"]) else 0)
+manifest = args.stage / "parts-v2.csv" if args.stage else Path("scripts/assets/parts-v2.csv")
+root = args.stage or Path.cwd()
+bad = []
+states = {}
+runs = {}
+orientations = {}
+plates = {}
+caps = {}
+
+def score(label, metrics, *, waiver=None, light=None):
+    misses = {}
+    for key, value in metrics.items():
+        if key == "blockP90":
+            continue
+        low, high = policy["bounds"][key]
+        if key == "lighting" and light is not None:
+            low = light
+        if key == "ssim" and waiver:
+            low = waiver["ssim"]
+        if key == "gradient" and "blockP90" in metrics:
+            high = max(high, min(metrics["blockP90"], policy["decodedGradientCap"]))
+        if not np.isfinite(value) or low is not None and value < low or high is not None and value > high:
+            misses[key] = round(float(value), 6)
+    if misses:
+        bad.append([label, misses])
+    print(label, json.dumps({k:round(float(v), 6) for k,v in metrics.items()}))
+
+def check_seams(label, bands, file, measured, kind):
+    recorded = file["preSeams"]
+    require(recorded.keys() == bands.keys(), f"missing pre-encode seams {label}")
+    for side in bands:
+        before = recorded[side]
+        require(set(before) == {"jump", "gradient"}, label)
+        if measured is not None:
+            require(all(np.isclose(before[k], measured[side][k]) for k in before), f"stale seam {label}")
+            before = measured[side]
+        score(f"{label} {side} pre", before)
+    flat = policy["flatFillBelow"] if kind == "fill" else None
+    for side, (strip, origin) in bands.items():
+        decoded = m.seam(strip, decoded=True, origin=origin, flat_fill_below=flat)
+        if decoded:
+            score(f"{label} {side} decoded", decoded)
+
+def measure(row, file):
+    race, name, kind = row["race"], row["id"], row["kind"]
+    flip = json.loads(row.get("flipX", "null"))
+    require(flip is None or flip is False or (flip is True and kind == "run"), "only runs may flip")
+    if kind == "run":
+        group = (race, name.rpartition("-")[0])
+        require(orientations.setdefault(group, bool(flip)) == bool(flip), "partial run flip")
+    dpr = file["dpr"]
+    sha = file["sha256"]
+    require(race in policy["glow"] and re.fullmatch("[a-z0-9-]+", name), "bad name")
+    require(re.fullmatch("[a-f0-9]{64}", sha) and dpr in (1, 2), "bad export")
+    label = f"{race}/{name}@{dpr}x"
+    asset = file.get("sheet", file)
+    owner = dict(row, id=SHEET[name]) if "sheet" in file else row
+    path = root / "public/art/v2" / location(owner, asset)
+    require(asset["dpr"] == dpr and hashlib.sha256(path.read_bytes()).hexdigest() == asset["sha256"], label)
+    img = Image.open(path).convert("RGBA")
+    size = json.loads(row["size"])
+    if "sheet" in file:
+        dims, rect = sheet_geometry(name, size, dpr)
+        require(img.size == dims, f"invalid sheet {label}")
+        img = img.crop(rect)
+    require(img.size == tuple(n*dpr for n in size), label)
+    pixels = np.asarray(img)/255
+    rgb = pixels[..., :3]
+    values = {}
+    require(path.stat().st_size <= 1024*asset["kib"], label)
+    key = "#ff0080" if race == "night-elf" else "#ff00ff"
+    if kind == "jewel" and race == "undead":
+        key = "#00ff00"
+    plate = {"face":"interior","fill":"interior","shade":"white","glow":"black"}.get(kind)
+    if not plate:
+        require(kind in {"frame","run","cap","ornament","rhythm","plaque","divider","jewel"}, label)
+        require(row["key"] == row["plate"] == key, f"wrong key {label}")
+    else:
+        require(row["plate"] == plate and pixels[...,3].min() == 1, f"wrong plate {label}")
+        require(row["key"] == (key if plate == "interior" else "null"), f"wrong key {label}")
+    request = dict(row, toneGain=json.loads(row.get("toneGain", "null")))
+    sources = json.loads(row.get("sources") or "[]")
+    if dpr == 1:
+        record_source(plates, row, sources)
+        print(f"{race}/{name} source {sources[0]}")
+    waiver = tone_policy(request, sources, policy)
+    if waiver:
+        require("q95Bytes2x" in file and sha == waiver[f"export{dpr}x"],
+                "waiver only covers the gated Undead paper export")
+    q = policy["quality"][kind]
+    if kind == "fill" and "q95Bytes2x" in file:
+        fallback = policy["fillFallback"]
+        limit = fallback["maxKiB"] * 1024
+        require(file["q95Bytes2x"] > limit and path.stat().st_size <= limit, "invalid fill fallback")
+        q = (waiver or fallback)["quality"]
+    require(file.get("quality") == q, f"wrong {kind} quality {label}")
+    job = {"kind":kind, "size":size, "class":row["class"], "inset":json.loads(row["inset"]),
+           "vertical":json.loads(row["vertical"])}
+    job.update(race=race, id=name, centre=None if row.get("centre") == "null" else row.get("centre"))
+    validate_centre(job, policy)
+    job["motif"] = json.loads(row.get("motif") or "null")
+    job["cuts"] = json.loads(row.get("cuts") or "null")
+    stock = json.loads(row.get("stock", "{}")).get("part")
+    if kind == "run":
+        validate_run(job, stock)
+    elif job["motif"] is not None:
+        rail_settings(job, stock)
+    if (race, name) == ("undead", "plaque"):
+        require(job["motif"] is not None, "missing Undead plaque motif")
+    if args.stage and dpr == 1:
+        receipt = root / "private" / race / name / "receipt.json"
+        record = json.loads(receipt.read_text())
+        require(sorted(set(record["sources"].values())) == sources, f"stale source {label}")
+        output = record["output"]
+        require(job["motif"] == output.get("motif"), f"stale motif cut {label}")
+        # Earlier receipts only recorded cuts on the input job.
+        cuts = output["cuts"] if "cuts" in output else record["job"].get("cuts")
+        require(job["cuts"] == cuts, f"stale cuts {label}")
+    bands = m.strips(pixels, job, dpr)
+    if "centre" in bands:
+        strip, _ = bands["centre"]
+        if strip.shape[1] < 128*dpr:
+            score(f"{label} short centre", {"feature": m.centre_feature(strip, kind)})
+    measured = None
+    perceptual = dpr in policy["perceptualDpr"].get(kind, [])
+    if args.stage and (bands or perceptual or (dpr == 2 and not plate)):
+        from assets.parts import export_part
+        master = Image.open(root / "private" / race / name / "master.png").convert("RGBA")
+        require(list(master.size) == json.loads(row["master"]), label)
+        preencode = export_part(master, job, dpr)
+        measured = m.pre_seams(preencode, job, dpr)
+        if kind == "fill" and dpr == 2 and "q95Bytes2x" in file:
+            from assets.parts import encode
+            require(len(encode(preencode, policy["quality"]["fill"])) == file["q95Bytes2x"],
+                    "stale fill fallback")
+    check_seams(label, bands, file, measured, kind)
+    if kind == "shade":
+        values.update(m.white_plate(rgb))
+    elif kind == "glow":
+        values.update(m.black_plate(rgb, policy["glow"][race]))
+    elif dpr == 2:
+        native = json.loads(row["master"])
+        values["density"] = min(n/s for n,s in zip(native, size))
+    if perceptual:
+        recorded = file["retention"]
+        require(set(recorded) == {"ssim", "meanDelta", "p95Delta"}, label)
+        if args.stage:
+            measured = m.fill_retention(preencode, img)
+            require(all(np.isclose(measured[k], recorded[k]) for k in measured), f"stale {kind} {label}")
+            recorded = measured
+        values.update(recorded)
+    elif not plate and dpr == 2:
+        reference = float(row["variance"])
+        if args.stage:
+            require(np.isclose(reference, m.sharpness(preencode)), "stale master")
+        values["sharpness"] = m.sharpness(img)/reference if reference > 1e-10 else 1
+    if not plate:
+        values.update(m.halo(pixels, row["key"], dpr=dpr, **policy["halo"]))
+        if dpr != 2 or not json.loads(row["hard"]):
+            values.pop("rise")
+        if kind == "cap" and name not in {"crest-shoulder-left", "crest-shoulder-right"}:
+            stem, _, corner = name.rpartition("-")
+            require(stem and corner in {"ul","ur","bl","br"}, f"bad cap suffix {label}")
+            group = caps.setdefault((race, stem, dpr), {})
+            require(corner not in group, f"duplicate cap {label}")
+            if isinstance(job["cuts"], dict):
+                from assets.keep import extent
+                w,h = extent(corner,job["cuts"])
+                x = (size[0]-w)*dpr if "r" in corner else 0
+                y = (size[1]-h)*dpr if "b" in corner else 0
+                pixels = pixels[y:y+h*dpr,x:x+w*dpr]
+            group[corner] = pixels
+        if kind in policy["bevels"] or name.startswith("crest-shoulder-"):
+            gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
+            values["lighting"] = m.bevels(pixels, dpr, gem=gem)
+    if not plate or kind == "face" or waiver:
+        values.update(m.highlights(pixels))
+    if kind in {"face","fill"}:
+        mode = name.split("-")[-1] if kind == "face" else ("light" if name == "paper-fill" else "dark")
+        text, mean = m.text_metrics(rgb, mode, policy["inks"][mode])
+        values.update(text)
+        if kind == "face":
+            outline, crop = json.loads(row["outline"]), json.loads(row["crop"])
+            require(outline and crop and len(outline)==len(crop)==4, f"missing outline {label}")
+            states[race, name, dpr] = (mean, outline, crop, (size, job["inset"], job["centre"]))
+    if kind == "fill":
+        if row["class"] in {"surface","hero"}:
+            require(min(size) >= 256, "undersized tile")
+        values["repeat"] = m.repetition(rgb, policy["radius"]*dpr)
+    if kind in {"run","frame"}:
+        if kind == "frame":
+            bands = m.edges(pixels, json.loads(row["inset"]), dpr)
+            if name == "key-frame":
+                values["lighting"] = m.light_ratio(bands, policy["rim"])
+            else:
+                # edges() orients all four strips with their outside first.
+                for i, band in enumerate(bands[:2]):
+                    ratio = m.run_lighting(band, bands[i+2][::-1], dpr)
+                    score(f"{label} lit {i}", dict(lighting=ratio))
+        else:
+            vertical = json.loads(row["vertical"])
+            bands = [pixels.swapaxes(0, 1) if vertical else pixels]
+            sides = ("left", "right") if vertical else ("top", "bottom")
+            stem, _, side = name.rpartition("-")
+            require(side in sides and stem, f"expected paired run suffix {sides}: {label}")
+            pair = runs.setdefault((race, stem, bool(vertical), dpr), {})
+            require(side not in pair, f"duplicate run {label}")
+            pair[side] = bands[0]
+        if name != "key-frame":
+            for i, strip in enumerate(bands):
+                score(f"{label} edge {i}", dict(bump=m.silhouette(strip)/dpr))
+    light = m.piece_light(job, sources, file, policy)
+    score(label, values, waiver=waiver if dpr == 2 else None, light=light)
+
+with manifest.open() as stream:
+    for row in csv.DictReader(stream):
+        files = json.loads(row["files"])
+        require([f["dpr"] for f in files] == [1,2], "expected 1x and 2x")
+        if row["kind"] == "fill":
+            require(files[0].get("q95Bytes2x") == files[1].get("q95Bytes2x"), "mixed fill fallback")
+        for file in files:
+            measure(row, file)
+for (race, stem, vertical, dpr), pair in runs.items():
+    lit, shaded = ("left", "right") if vertical else ("top", "bottom")
+    label = f"{race}/{stem}@{dpr}x"
+    require(set(pair) == {lit, shaded}, f"incomplete run pair {label}")
+    score(label, dict(lighting=m.run_lighting(pair[lit], pair[shaded], dpr)))
+for (race, stem, dpr), group in caps.items():
+    label = f"{race}/{stem}@{dpr}x"
+    require(len(group) == 4, f"incomplete cap set {label}")
+    values = m.cap_lighting(group, dpr)
+    print(label, json.dumps({k: round(v, 6) for k,v in values.items()}))
+    if not m.cap_pass(values, policy):
+        bad.append([label, values])
+for (race, name, dpr), (mean, outline, crop, geometry) in states.items():
+    rest = re.sub("-(pressed|disabled)$", "-rest", name)
+    if rest != name:
+        base, original, box, shape = states[race, rest, dpr]
+        require(geometry == shape and crop == box and outline and original, f"unaligned {name}")
+        values = dict(alignment=max(abs(a-b) for a,b in zip(outline,original,strict=True)))
+        if name.endswith("-pressed"):
+            values["pressed"] = mean/max(base,1e-8)
+        score(f"{race}/{name}@{dpr}x", values)
+if bad:
+    raise SystemExit(f"Rejected: {bad}")

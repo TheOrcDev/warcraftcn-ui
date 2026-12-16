@@ -1,0 +1,239 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5"]
+# ///
+"""Exercise the sample on existing art without changing the shipped image."""
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+from shutil import copytree, ignore_patterns
+from subprocess import PIPE, run
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from assets.frames import audit_frame, audit_joins, export, matte, require, resize
+from assets.tiles import swatch as prepare_tile
+from PIL import Image
+
+run(["scripts/test-metrics"], check=True)
+run(["scripts/test-audit"], check=True)
+recipe = Path("scripts/assets/sample.json")
+spec = json.loads(recipe.read_text())
+art = Image.open("components/ui/warcraftcn/assets/button-bg-sm.webp")
+sample = Image.new("RGB", (art.width + 16, art.height + 16), spec["key"])
+sample.paste(art, (8, 8), art.getchannel("A"))
+with TemporaryDirectory() as tmp:
+    source = Path(tmp) / "source.png"
+    sample.save(source)
+    jpeg = Path(tmp) / "key.jpg"
+    sample.save(jpeg, quality=95, subsampling=0)
+    run(["scripts/process-assets", jpeg, recipe, Path(tmp) / "key.webp"], check=True, stdout=PIPE)
+    tile = Path(tmp) / "tile.json"
+    swatch = Image.new("RGB", (560, 560), spec["key"])
+    swatch.paste((50, 80, 90), (16, 16, 544, 544))
+    swatch.save(jpeg)
+    data = dict(version=1, key=spec["key"], size=[256, 256], kib=10)
+    for left, width, valid in [(24, 512, True), (24, 511, False), (0, 512, False), (60, 512, False)]:
+        tile.write_text(json.dumps(dict(data, crop=[left, 24, width, 512])))
+        result = run(["scripts/process-assets", jpeg, tile, Path(tmp) / "paper.webp"],
+                     capture_output=True)
+        require((result.returncode == 0) == valid, result.stderr)
+    skew = json.loads(recipe.read_text())
+    skew["crops"]["UL"][2] += 1  # 65 by 64 exceeds the 1% tolerance.
+    invalid = Path(tmp) / "skew.json"
+    invalid.write_text(json.dumps(skew))
+    result = run(["scripts/process-assets", source, invalid, Path(tmp) / "bad.webp"],
+                 capture_output=True, text=True)
+    require(result.returncode and "UL corner aspect" in result.stderr, result.stderr)
+    for field in ("inset", "crops"):
+        invalid = Path(tmp) / "invalid.json"
+        invalid.write_text(json.dumps({k: v for k, v in spec.items() if k != field}))
+        result = run(
+            ["scripts/process-assets", source, invalid, Path(tmp) / "bad.png"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        require(result.returncode and "inset and crops must be paired" in result.stderr, field)
+    for fmt in ["png", "webp"]:
+        out = Path(tmp) / f"frame.{fmt}"
+        command = ["scripts/process-assets", source, recipe, out]
+        run(command, check=True, stdout=PIPE)
+        data = out.read_bytes()
+        run(command, check=True, stdout=PIPE)
+        require(data == out.read_bytes(), "non-deterministic export")
+        frame = Image.open(out)
+        require(list(frame.size) == spec["size"], "wrong size")
+        require(frame.getpixel((0, 0))[3] == 0, "key survived")
+        audit_frame(frame, spec["inset"])
+        print(fmt, len(data), "bytes, repeat build identical")
+# Offset healing preserves untouched source pixels and softens both cuts.
+ramp = np.indices((96, 160)).sum(axis=0).astype("uint8")
+stock = Image.fromarray(ramp).convert("RGB")
+box = (16, 16, 144, 80)
+master, tile = prepare_tile(stock, box, (64, 32), "ff00ff", bleed=16)
+np.testing.assert_array_equal(np.asarray(master)[16:-16, 16:-16, 0], ramp[32:-32, 32:-32])
+require(tile.size == (64, 32) and tile.getchannel("A").getextrema() == (255, 255), "tile")
+for axis in (0, 1):
+    values = np.asarray(tile, dtype=float).swapaxes(0, axis)
+    require(abs(values[0] - values[-1]).max() < 15, "unhealed swatch cut")
+for key in ("ff00ff", "ffff00"):
+    dirty = stock.copy()
+    dirty.paste("#" + key, (8, 8, 9, 9))
+    try:
+        prepare_tile(dirty, box, (64, 32), key, bleed=16)
+    except ValueError as error:
+        require("key inside" in str(error), str(error))
+    else:
+        raise AssertionError("key inside bleed survived")
+
+try:
+    export(frame, "PNG", 0)
+except ValueError as error:
+    require("exceeds" in str(error), "unexpected error")
+else:
+    raise AssertionError("budget not enforced")
+
+# A key-colored highlight survives unless a hole seed explicitly selects it.
+sample.putpixel((400, 120), (255, 0, 255))
+for holes, expected in [([], 255), ([(400, 120)], 0)]:
+    result = matte(sample, spec["key"], 24, holes)
+    require(result.getpixel((400, 120))[3] == expected, "interior matte selection")
+
+# Preserve every fully opaque pixel, even at the edge of the real texture.
+original = np.asarray(art)
+opaque = original[:, :, 3] == 255
+sample.paste(art, (8, 8), art.getchannel("A"))
+actual = np.asarray(matte(sample, spec["key"], 24, []))[8:-8, 8:-8]
+np.testing.assert_array_equal(actual[opaque], original[opaque])
+for key, foreground in [
+    ("#ff00ff", (200, 170, 90)),
+    ("#ff00ff", (128, 128, 128)),
+    ("#808080", (200, 180, 120)),
+]:
+    swatch = Image.new("RGB", (11, 11), key)
+    swatch.paste(foreground, (2, 2, 9, 9))
+    if foreground == (200, 170, 90):
+        swatch.putpixel((1, 5), (228, 85, 173))
+    result = matte(swatch, key, 24, [])
+    require(
+        set(result.crop((2, 2, 9, 9)).get_flattened_data()) == {(*foreground, 255)}, "opaque edge"
+    )
+    if foreground == (200, 170, 90):
+        np.testing.assert_allclose(result.getpixel((1, 5)), (*foreground, 128), atol=1)
+
+patch = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+patch.paste((255, 10, 20, 255), (8, 8, 56, 56))
+for size in [(29, 29), patch.size]:
+    pixels = np.asarray(resize(patch, size))
+    require(not pixels[pixels[:, :, 3] == 0, :3].any(), "RGB in transparent pixels")
+
+for inset in [(0, 8), (8, 0), (-1, 8), (72, 24), (24, 160)]:
+    try:
+        audit_frame(frame, inset)
+    except ValueError as error:
+        require(str(error) == "invalid aperture", str(error))
+    else:
+        raise AssertionError(inset)
+
+
+
+# Check all eight joins. A four-pixel step in either painted edge must fail,
+# even if the opaque strip itself still passes its core and repeat checks.
+with Path("scripts/assets/batch1.csv").open() as f:
+    keep = next(r for r in csv.DictReader(f) if r["id"] == "keep" and r["race"] == "human")
+stock_frame = Image.open("components/ui/warcraftcn/assets/human/keep.webp").convert("RGBA")
+audit_joins(stock_frame, (48, 48), keep)
+try:
+    audit_joins(stock_frame, (48, 48), dict(keep, top="442 69 859 165"))
+except ValueError as error:
+    require("scale mismatch" in str(error), str(error))
+else:
+    raise AssertionError("squeezed strip accepted")
+for side in ("top", "bottom", "left", "right"):
+    for far in (False, True):
+        broken = np.array(stock_frame)
+        alpha = broken[:, :, 3]
+        if side in ("left", "right"):
+            alpha = alpha.T
+        if side in ("bottom", "right"):
+            alpha = alpha[::-1]
+        alpha[:48, -48 if far else 47] = np.roll(alpha[:48, -48 if far else 47], 4)
+        try:
+            audit_joins(Image.fromarray(broken), (48, 48), keep)
+        except ValueError as error:
+            require(f"{side} corner join" in str(error), str(error))
+        else:
+            raise AssertionError(f"{side} discontinuity accepted")
+
+
+def rejected(root, reason):
+    result = run(["scripts/check-assets"], cwd=root, capture_output=True, text=True, check=False)
+    require(result.returncode and reason in result.stderr, result.stderr or reason)
+
+
+# Run the real CLI against a minimal, isolated inventory.
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    copytree("scripts", root / "scripts", ignore=ignore_patterns("parts-v2.csv"))
+    tables = root / "scripts/assets"
+    (tables / "legacy.csv").write_text("path,bytes,sha256\n")
+    (tables / "retired-v2.txt").write_text("")
+    orphan = root / "public/art/v2/human" / f"unused@1x.{hashlib.sha256(b'garbage').hexdigest()[:10]}.webp"
+    orphan.parent.mkdir(parents=True)
+    orphan.write_bytes(b"garbage")
+    rejected(root, "orphan art")
+    orphan.unlink()
+    for filename, text, reason in [
+        ("app/test.css", "a{background:url(https://example.org/bg.png)}", "nonlocal"),
+        ("app/test.tsx", '<img src="/warcraftcn/old.webp" />', "nonlocal"),
+        ("content/docs/test.mdx", "![old](/warcraftcn/old.webp)", "nonlocal"),
+        ("content/docs/test.mdx", '<img src="https://warcraftcn.com/img" />', "nonlocal"),
+        ("components/ui/warcraftcn/test.tsx", 'import "./missing.cur"', "missing"),
+        ("app/test.tsx", 'import art from "./missing.avif"', "missing"),
+    ]:
+        path = root / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        rejected(root, reason)
+        path.unlink()
+    site = root / "public/site"
+    site.mkdir(parents=True)
+    sample.save(root / "source.jpg", quality=85, subsampling=2)
+    for race in ("human", "orc", "night-elf", "undead"):
+        target = root / "components/ui/warcraftcn/assets" / race / "key.webp"
+        target.parent.mkdir(parents=True)
+        run(["scripts/process-assets", root / "source.jpg", recipe, target], check=True, stdout=PIPE)
+    rejected(root, "magenta key fringe")
+    faded = frame.copy()
+    faded.putalpha(faded.getchannel("A").point(lambda a: min(a, 240)))
+    faded.save(root / "components/ui/warcraftcn/assets/human/key.webp", lossless=True)
+    rejected(root, "translucent solid band")
+    for target in root.glob("components/ui/warcraftcn/assets/*/key.webp"):
+        target.unlink()
+    # The old 8px inset exposes the host inside the replacement Panel.
+    for race in ("human", "orc", "night-elf", "undead"):
+        panel = Path("components/ui/warcraftcn/assets") / race / "panel.webp"
+        (root / panel).write_bytes(panel.read_bytes())
+    inset_table = tables / "face-insets.csv"
+    inset_table.write_text("id,human,orc,night-elf,undead\npanel,7,7,8,4\n")
+    rejected(root, "gap between rim and face")
+    for target in root.glob("components/ui/warcraftcn/assets/*/panel.webp"):
+        target.unlink()
+    # Verify a yellow-key painting outside batch 1 and outside Night Elf.
+    (tables / "batch2.csv").write_text("race,id,key,webp_sha256\nhuman,mini,#FFFF00,unused\n")
+    for folder in (root / "components/ui/warcraftcn/assets").iterdir():
+        Image.new("RGBA", (96, 96), (255, 255, 0, 192)).save(folder / "mini.webp", lossless=True)
+    rejected(root, "yellow key fringe")
+    for target in root.glob("components/ui/warcraftcn/assets/*/mini.webp"):
+        target.unlink()
+    Image.new("RGB", (32, 32), "white").save(site / "favicon.png")
+    rejected(root, "clipped highlights")
+    frame.save(site / "favicon.png")
+    (tables / "budgets.csv").write_text("file,width,height,y,x,kib\nfavicon.png,320,144,0,8,64\n")
+    rejected(root, "invalid aperture")
+run(["scripts/test-delivery"], check=True)
+print("Matte, transparent RGB, recipe, inset and reference regressions passed")

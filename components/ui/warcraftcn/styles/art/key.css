@@ -1,0 +1,14 @@
+@import "./human-key.css";
+@import "./orc-key.css";
+@import "./night-elf-key.css";
+@import "./undead-key.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-recipe="key"] {
+    --wc2-face-inset: var(--wc2-key-inset);
+    --wc2-y: 6px;
+    --wc2-x: 6px;
+    --wc2-slice: 24 24;
+    --wc2-image: var(--wc2-art-key, none);
+    --wc2-pending: none;
+  }
+}

@@ -8,7 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## Default (No Faction)
 
-<Tabs defaultValue="orc" className="w-[600px]">
+Use the arrow keys to switch panels. Home and End reach the first and last enabled tabs. Pass `dir="rtl"` to reverse horizontal navigation or `orientation="vertical"` to use Up and Down.
+
+Tabs inherit the nearest `data-wc2-race` and fall back to Human. Set `faction` to `human`, `orc`, `elf` (Night Elf) or `undead` to override it.
+
+<Tabs defaultValue="orc" className="w-full max-w-[600px]">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -50,7 +54,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 
-<Tabs defaultValue="orc" orientation="vertical" className="w-[400px] mt-10">
+<Tabs defaultValue="orc" orientation="vertical" className="w-full max-w-[600px] mt-10">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -94,7 +98,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## Human Faction
 
-<Tabs defaultValue="human" className="w-[600px] mt-10" faction="human">
+<Tabs defaultValue="human" className="w-full max-w-[600px] mt-10" faction="human">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -136,7 +140,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 
-<Tabs defaultValue="human" className="w-[600px] mt-10" faction="human" orientation="vertical">
+<Tabs defaultValue="human" className="w-full max-w-[600px] mt-10" faction="human" orientation="vertical">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -180,7 +184,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## Orc Faction
 
-<Tabs defaultValue="orc" className="w-[600px] mt-10" faction="orc">
+<Tabs defaultValue="orc" className="w-full max-w-[600px] mt-10 [&>[role=tabpanel]]:[direction:ltr]" faction="orc" dir="rtl">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -222,7 +226,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 
-<Tabs defaultValue="orc" className="w-[600px] mt-10" faction="orc" orientation="vertical">
+<Tabs defaultValue="orc" className="w-full max-w-[600px] mt-10" faction="orc" orientation="vertical">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -266,7 +270,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## Elf Faction
 
-<Tabs defaultValue="elf" className="w-[600px] mt-10" faction="elf">
+<Tabs defaultValue="elf" className="w-full max-w-[600px] mt-10" faction="elf">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -308,7 +312,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 
-<Tabs defaultValue="elf" className="w-[600px] mt-10" faction="elf" orientation="vertical">
+<Tabs defaultValue="elf" className="w-full max-w-[600px] mt-10" faction="elf" orientation="vertical">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -352,7 +356,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## Undead Faction
 
-<Tabs defaultValue="undead" className="w-[600px] mt-10" faction="undead">
+<Tabs defaultValue="undead" className="w-full max-w-[600px] mt-10" faction="undead">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>
@@ -393,7 +397,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 
-<Tabs defaultValue="undead" className="w-[600px] mt-10" faction="undead" orientation="vertical">
+<Tabs defaultValue="undead" className="w-full max-w-[600px] mt-10" faction="undead" orientation="vertical">
   <TabsList>
     <TabsTrigger value="orc">Orc</TabsTrigger>
     <TabsTrigger value="human">Human</TabsTrigger>

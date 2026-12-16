@@ -1,0 +1,5 @@
+@layer components.wc2-recipes {
+  [data-wc2-race="undead"] {
+    --wc2-art-grain: url("data:image/webp;base64,UklGRrABAABXRUJQVlA4IKQBAADwFACdASoAAQABPmEwlkikIqIiICgAgAwJaW7ezo5MQDVLzWlW7G+AC07mchnQ2M8nHey0kc7hOJFPoxi+EaJW+1UDNvHS7LTbJSzPxSB1FqcQGU2BCi/9CSfCu5kTfe8ICk82TPUHjEeUhc1RGb2Z8QiGRK4Wuy+UT4rHpcc5AIjtfBEU2lQHxWib4S5B8D5COLanMZ5sD+8Dr5gilp2c7V07Rqd7cxV39OoGeTkN4AD++OrebYgxP6VG5d5AI+3IbnL7N5ry+4ShxH1uh93qM0loCow/po6nP8kZ6HPDhzfNk75vvEMEPtoa/MY2sqnoDEwX9bpPr2tXt6Xxpbh6rXqrsImwaV9w289A2F8wFLYQbqy7lZ9EWNX5mSeXBw1joFokIXfovSedisT5wAmjsMFV1iB5gp6Ovjp+AaLU6RIq9mMHwp40q2w/mo/C/rEsvaJutpiQcWFP818d5nd6qLY7dLJto7CxtjfdqMS7J7GA2Woz/hkrrZd8mrCKzvHAdThQ/y2yWzWNnMch+PI9CsVgVRH+q7Ro9TK38DL6G9oAAAA=");
+  }
+}

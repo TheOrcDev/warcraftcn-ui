@@ -1,0 +1,6 @@
+@layer components.wc2-recipes {
+  [data-wc2-race="night-elf"],
+  [data-wc2-race="elf"] {
+    --wc2-art-enamel: url("data:image/webp;base64,UklGRrwBAABXRUJQVlA4ILABAAAQDwCdASoAAYAAPmEwk0ikIqIkIEhAgAwJaW7gSL4/4D75F+nZupWNoAPBv5BxOJiH+/lVoAM1FWuvexDbC+mvHC3Pju5jCXe4Z1sGplY12Qgfks8nyIb5tG+4Q9ODM19VnggSAmpYIH2J/1o5903DKXIO2PyCaZsifeBGYwmfFgAA/s6X/mbjq8DZ//O/v/Q3/kLp4n93vZMdrIq4l6xvkrFw8M0XzFoV4FJWNY00rbAcKjh7dvNoelMiqepoZQGauBTTLHuXMWu5ajBHl7LZTc2gwg4DvcWJskuqgApZZTQCfsKRzhexGl4g70cOhfM/0s8ssPSL5yq1TY3bSBwNvcfTKAHes9gFpnCGNKajWzbN2f4oIWIlo3Fxn7A0gXUWjcJCMUoISR6MI9FHA+lAsiRNRechViXGjiPdoYew9nsaMmfh9rLu6o9WVLuspqbuwWMIMwDKgjhv4JxisS4jvddvl7jLsPW0mtZalzUWHIbRg+K9bgeYUVsc8v1HntkD4AydqCzRqiQLrbGF42oHE+F8OZ/9+VznxsW594MEhPs0NCU5jMFDPNYHtMUY4AA=");
+  }
+}

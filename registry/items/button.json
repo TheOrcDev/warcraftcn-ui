@@ -1,4 +1,6 @@
 {
+  "rebuilt": true,
+  "art": ["key", "crest", "enamel"],
   "title": "Warcraft Button",
   "description": "A Warcraft-themed button component with fantasy styling"
 }

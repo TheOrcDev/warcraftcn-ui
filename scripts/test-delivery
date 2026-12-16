@@ -1,0 +1,151 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0"]
+# ///
+"""Isolated v2 manifest and transport regressions."""
+import base64
+import hashlib
+import json
+import os
+import re
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from assets.delivery import LIMITS, ORIGIN, RACES, ROOT, audit, button_face, inventory, location, render
+from PIL import Image
+
+# Undead P07 stays auditable without entering either Button transport.
+rows = inventory()
+assert {r["race"] for r in rows if r["id"] == "jewels"} == set(RACES) - {"undead"}
+assert len([r for r in inventory(individual=True)
+            if r["race"] == "undead" and r["kind"] == "jewel"]) == 4
+for local in (False, True):
+    button = dict(render(rows, {r: f"[data-wc2-race={r}]" for r in RACES}, local))["button"]
+    assert "--wc2-jewels:none;" in button.split("[data-wc2-race=undead]{")[1].split("}")[0]
+    assert button.count("--wc2-jewels:image-set(") == 3
+    assert "--wc2-key-face-container:wc2-plank wc2-undead / inline-size;" in button
+    assert "@container wc2-undead (154px <= width < 220px)" in button
+    assert button.count("--wc2-selected-light:0.28;") == 3
+    assert button.count("--wc2-selected-light:0.24;") == 1
+
+# A second face can have its own range without changing the Undead rule.
+policy = {"selectedLight": 0.28, "overrides": {"orc": {"crop": [156, 210], "selectedLight": 0.22}}}
+face = dict(race="orc", centre="stretch", size=[220, 32])
+crops = []
+settings = button_face(face, policy, crops)
+assert "wc2-plank wc2-orc / inline-size" in settings and "--wc2-selected-light:0.22;" in settings
+assert crops[0].startswith("@container wc2-orc (156px <= width < 210px)")
+for invalid in (dict(face, centre="repeat"), dict(face, size=[200, 32])):
+    try:
+        button_face(invalid, policy, [])
+    except ValueError as error:
+        assert "face crop" in str(error)
+    else:
+        raise AssertionError("invalid native crop accepted")
+
+
+paint = Image.open("components/ui/warcraftcn/assets/orc/keep.webp")
+with TemporaryDirectory() as tmp:
+    os.chdir(tmp)
+    row = dict(id="keep-frame", race="orc", kind="frame", component="card",
+               size=[80, 80], inset=[20, 20], slice="25% 25%", files=[])
+    row["class"] = "surface"
+    for dpr in [1, 2]:
+        paint.resize((80*dpr,)*2).save("frame.webp")
+        data = Path("frame.webp").read_bytes()
+        file = dict(dpr=dpr, kib=16 if dpr == 1 else 40, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+        path = ROOT / location(row, file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        row["files"].append(file)
+    audit([row])
+    races = {"orc": '[data-wc2-race="orc"]'}
+    (_, remote), = render([row], races)
+    (_, local), = render([row], races, local=True)
+    assert remote.count(ORIGIN) == 2 and "@media" in remote and ORIGIN not in local
+    assert [hashlib.sha256(base64.b64decode(b)).hexdigest()
+            for b in re.findall('base64,([^"]+)', local)] == [f["sha256"] for f in row["files"]]
+    # A future origin or filename change must not break out of url().
+    for unsafe in (" ", "\n", "'", '"', "(", ")", "\\", ";", "é"):
+        with patch("assets.delivery.ORIGIN", ORIGIN + unsafe):
+            try:
+                list(render([row], races))
+            except ValueError as error:
+                assert "unsafe art URL" in str(error)
+            else:
+                raise AssertionError(f"unquoted URL accepted {unsafe!r}")
+    for bad in [dict(row, race="../orc"), dict(row, id="a?b"), dict(row, slice="20%"),
+                dict(row, files=row["files"][1:]), dict(row, component="unknown")]:
+        try:
+            list(render([bad], races))
+        except ValueError:
+            continue
+        raise AssertionError(json.dumps(bad))
+    path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    try:
+        list(render([row], races))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("corrupt bytes accepted")
+
+    # One physical plate and one data URL per density, billed to each consumer.
+    races = {race: f'[data-wc2-race="{race}"]' for race in RACES}
+    shade = dict(row, kind="shade", id="keep-shade", files=[])
+    for d, kib in [(1,3), (2,8)]:
+        stream = BytesIO()
+        Image.new("RGB", (80*d,)*2, "white").save(stream, "WEBP")
+        data = stream.getvalue()
+        file = dict(dpr=d, kib=kib, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+        (ROOT / location(shade, file)).write_bytes(data)
+        shade["files"].append(file)
+    for local in (False, True):
+        (_, css), = render([shade], races, local)
+        assert css.count("[data-wc2-race=orc],[data-wc2-race=night-elf],[data-wc2-race=undead]") == 2
+        assert "human" not in css and css.count("data:image/" if local else ORIGIN) == 2
+    # Reuse the shade scope only while an ornament is absent from every
+    # consumer. When Orc adds one, the other two must still clear it.
+    def ornament(race, name):
+        piece = dict(shade, race=race, kind="ornament", id=name, inset=None,
+                     files=[dict(f, kib=k) for f,k in zip(shade["files"], (4,10))])
+        for file in piece["files"]:
+            dest = ROOT / location(piece, file)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((ROOT / location(shade, file)).read_bytes())
+        return piece
+
+    parts = [shade, ornament("human", "clasp"), ornament("human", "chain"),
+             ornament("orc", "chain"), ornament("night-elf", "stem"),
+             ornament("undead", "stem")]
+    for local in (False, True):
+        (_, css), = render(parts, races, local)
+        assert css.count("--wc2-clasp:none;") == 1
+        assert css.count("--wc2-chain:none;") == 2
+        assert css.count("--wc2-stem:none;") == 2
+        assert " 1x," not in css and css.count(" 2x)") == 5
+        assert css.count('url("data:image/' if local else "url("+ORIGIN) == 12
+    # Make the budget exactly one image. Adding another must fail even
+    # when that race does not own the original file.
+    LIMITS["card"] = tuple(file["bytes"]/1024 for file in shade["files"])
+    for target in ("night-elf", "undead"):
+        own = dict(shade, race=target, id="other-shade")
+        for file in own["files"]:
+            dest = ROOT / location(own, file)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((ROOT / location(shade, file)).read_bytes())
+        list(render([own], races))
+        try:
+            list(render([own, shade], races))
+        except ValueError as error:
+            assert f"card budget {target}" in str(error)
+        else:
+            raise AssertionError("shared shade excluded from race budget")
+        try:
+            list(render([shade, dict(shade, race=target)], races))
+        except ValueError as error:
+            assert "shared Orc P12" in str(error)
+        else:
+            raise AssertionError("duplicate shade accepted")

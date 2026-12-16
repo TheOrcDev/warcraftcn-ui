@@ -1,0 +1,75 @@
+@layer components {
+ :where(:root,[data-wc2-race]) {
+  --wc2-rise:120ms; --wc2-centre:120ms; --wc2-fade:initial;
+  --wc2-down:50ms; --wc2-up:100ms; --wc2-breathe:none;
+  --wc2-shade:wc2-lift 220ms; --wc2-left:none; --wc2-right:none;
+ }
+ [data-wc2-race=orc] {
+  --wc2-rise:70ms; --wc2-centre:150ms;
+  --wc2-down:60ms; --wc2-up:150ms;
+  --wc2-shade:none;
+ }
+ [data-wc2-race=night-elf],[data-wc2-race=elf] {
+  --wc2-rise:200ms; --wc2-centre:260ms;
+  --wc2-down:70ms; --wc2-up:180ms;
+  --wc2-breathe:wc2-breathe 1600ms ease-in-out 260ms;
+  --wc2-trough:.62;
+  --wc2-shade:none; --wc2-left:wc2-sway 420ms; --wc2-right:wc2-sway 420ms 60ms;
+  --wc2-left-pivot:24px 10px; --wc2-left-angle:2deg;
+  --wc2-right-pivot:16px 10px; --wc2-right-angle:-2deg;
+ }
+ [data-wc2-race=undead] {
+  --wc2-rise:100ms; --wc2-centre:100ms;
+  --wc2-fade:280ms; --wc2-up:140ms;
+  --wc2-breathe:wc2-breathe 800ms ease-in-out 100ms;
+  --wc2-trough:.58;
+  --wc2-shade:none; --wc2-right:wc2-sway 520ms;
+  --wc2-right-pivot:30px 3px; --wc2-right-angle:1.5deg;
+ }
+ @keyframes wc2-breathe {50%{opacity:var(--wc2-trough)}}
+ @keyframes wc2-sway {50%{transform:rotate(var(--angle))}}
+ @keyframes wc2-lift {50%{opacity:.9}}
+
+ .wc2-button[data-art=v2] {
+  --step:initial;--rim-time:var(--step,var(--wc2-rise));
+  --centre-time:var(--step,var(--wc2-fade,var(--wc2-centre)));
+  --travel:var(--wc2-up);
+  --rim-animation:none;
+  transition:color 0s var(--centre-time);
+  &>:is(.wc2-face,.wc2-label){transition:translate var(--travel) var(--wc2-ease)}
+  @media (hover:hover) and (pointer:fine) {
+   &:hover{--wc2-fade:initial;--rim-animation:var(--wc2-breathe);transition-delay:0s}
+  }
+  &[data-feedback=hover]{--wc2-fade:initial;--rim-animation:var(--wc2-breathe);transition-delay:0s}
+  &:is([aria-pressed=true],[aria-selected=true],[aria-checked=true],[data-feedback=selected],[data-feedback=armed],[data-state=armed],[data-state=active],[data-state=checked],[data-state=on]){--step:var(--wc2-expand);--rim-animation:none;transition-delay:0s}
+  &:is(:active,[data-feedback=press]){
+   --travel:var(--wc2-down);--step:var(--travel);--rim-animation:none;transition-delay:0s;
+  }
+  &:is(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled]){
+   --step:100ms;--centre-time:0s;--travel:0s;--rim-animation:none;transition-delay:0s;
+  }
+ }
+ @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .wc2-card[data-art=v2] {
+   --cue:initial;
+   /* Exclude nested actions per trigger so an outer focus can coexist with an inner hover. */
+   &:has(.wc2-button:focus-visible:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:focus-visible)),
+   &:has(.wc2-button:is(:active,[data-feedback=press]):not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:is(:active,[data-feedback=press]))),
+   &:has(.wc2-button[data-feedback=hover]:not(:disabled,[aria-disabled=true],[data-disabled])):not(:has(.wc2-card .wc2-button[data-feedback=hover])){--cue:1}
+   @media (hover:hover) and (pointer:fine) {
+    &:has(.wc2-button:hover:not(:disabled,[aria-disabled=true],[data-disabled],[data-feedback=disabled])):not(:has(.wc2-card .wc2-button:hover)){--cue:1}
+   }
+   &>.wc2-face::before{animation:var(--cue) var(--wc2-shade) ease-in-out}
+   &>.wc2-orn::before{
+    --angle:var(--wc2-left-angle);
+    transform-origin:var(--wc2-left-pivot);
+    animation:var(--cue) var(--wc2-left) ease-in-out;
+   }
+   &>.wc2-orn::after{
+    --angle:var(--wc2-right-angle);
+    transform-origin:var(--wc2-right-pivot);
+    animation:var(--cue) var(--wc2-right) ease-in-out;
+   }
+  }
+ }
+}

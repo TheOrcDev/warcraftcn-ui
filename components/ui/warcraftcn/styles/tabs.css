@@ -1,0 +1,18 @@
+@import "./recipes.css";
+@import "./art/tab.css";
+@import "./art/enamel.css";
+@import "./art/panel.css";
+@import "./art/stone.css";
+
+@layer components {
+  @scope ([data-wc2-theme="dark"]) to ([data-wc2-theme]) {
+    .wc2-tabs {
+      color-scheme: dark;
+    }
+  }
+  @scope ([data-wc2-theme="light"]) to ([data-wc2-theme]) {
+    .wc2-tabs {
+      color-scheme: light;
+    }
+  }
+}

@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Regenerate the recipe index after importing a four-race set."""
+from assets.delivery import inventory, render
+import base64
+import csv
+import re
+import json
+import sys
+from pathlib import Path
+from subprocess import run
+
+library = Path("components/ui/warcraftcn")
+races = {
+    "human": ':where(.wc2:not([data-wc2-race] *), [data-wc2-race="human"])',
+    "orc": '[data-wc2-race="orc"]',
+    "night-elf": '[data-wc2-race="night-elf"], [data-wc2-race="elf"]',
+    "undead": '[data-wc2-race="undead"]',
+}
+styles = library / "styles"
+with Path("scripts/assets/face-insets.csv").open() as table:
+    faces = {r["id"]: r for r in csv.DictReader(table)}
+index = []
+outputs = {}
+with Path("scripts/assets/budgets.csv").open() as table:
+    for row in csv.DictReader(table):
+        file = Path(row["file"])
+        name = file.stem
+        y, x = int(row["y"]), int(row["x"])
+        if not y and name not in {"enamel", "grain", "stone", "paper"}:
+            continue
+        if x % 4 or y % 4:
+            raise SystemExit(f"Non-integral CSS border width: {file}")
+        present = [(library / "assets" / race / file).is_file() for race in races]
+        if any(present) and not all(present):
+            raise SystemExit(f"Incomplete set: {file}")
+        index.append(f'@import "./art/{name}.css";')
+        css = []
+        if all(present):
+            for race, selector in races.items():
+                data = base64.b64encode((library / "assets" / race / file).read_bytes()).decode()
+                asset = f"{race}-{name}.css"
+                css.append(f'@import "./{asset}";')
+                inset = f'--wc2-{name}-inset:{faces[name][race]}px;' if name in faces else ""
+                outputs[styles / "art" / asset] = (
+                    f'@layer components.wc2-recipes {{ {selector} {{ --wc2-art-{name}: url("data:image/webp;base64,{data}"); {inset} }} }}')
+        css.append("@layer components.wc2-recipes {")
+        if y:
+            face = f'--wc2-face-inset:var(--wc2-{name}-inset);' if name in faces else ""
+            css.append(f'.wc2-frame[data-recipe="{name}"] {{'
+                       f'{face}--wc2-y:{y//4}px; --wc2-x:{x//4}px; --wc2-slice:{y} {x};'
+                       f'--wc2-image:var(--wc2-art-{name},none);'
+                       f'--wc2-pending:{"none" if all(present) else "initial"}; }}')
+            # Keep shoulders occupy 12px, but the painted rails cross at 6px.
+            # Tuck the opaque tile under the rails without moving the content.
+            if name == "keep" and all(present):
+                css.append('.wc2-frame[data-recipe="keep"] > .wc2-face { inset:6px; }')
+        else:
+            width, height = int(row["width"])//4, int(row["height"])//4
+            css.append(f'.wc2-frame[data-tile="{name}"] > .wc2-face {{'
+                       f'background-image:var(--wc2-art-{name},none);'
+                       f'background-size:{width}px {height}px; }}')
+            if not all(present):
+                css.append(f'.wc2-frame[data-recipe][data-tile="{name}"] {{ --wc2-pending:initial; }}')
+        outputs[styles / "art" / f"{name}.css"] = "\n".join([*css, "}"])
+outputs[styles / "art.css"] = "\n".join(index)
+parts = inventory()
+v2 = styles / "v2"
+# Update both opt-ins and their legacy inverses from one list. The registry
+# ships Button and Card independently, so each needs its own generated set.
+V2_RACES = ["human", "night-elf", "elf", "undead"]
+allowed = ", ".join(f'[data-wc2-race="{r}"]' for r in V2_RACES)
+unsupported = f'[data-wc2-race]:not({allowed}) :not([data-wc2-race])'
+for name in ("button", "card"):
+    path = library / f"{name}.tsx"
+    outputs[path] = re.sub(r"const V2_RACES = new Set\(.*?\);",
+                           f"const V2_RACES = new Set({json.dumps(V2_RACES)});", path.read_text(), flags=re.S)
+for name in ("planes", "recipes", "button", "card"):
+    path = styles / f"{name}.css"
+    # Positive gates and legacy inverses use the same unsupported scope.
+    outputs[path] = re.sub(r'\[data-wc2-race\]:not\([^)]+\)\s+:not\(\[data-wc2-race\]\)',
+                           unsupported, path.read_text())
+races["human"] = ':where(.wc2:not([data-wc2-race], [data-wc2-race] *), [data-wc2-race="human"])'
+
+for slug, source in render(parts, races):
+    outputs[v2 / f"{slug}.css"] = source
+for slug, source in render(parts, races, local=True):
+    if len(source.encode()) > 1.6 * 1024**2:
+        raise SystemExit(f"Local budget: {slug}")
+    if "--local" in sys.argv:
+        directory = Path(sys.argv[sys.argv.index("--local") + 1])
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{slug}.css").write_text(source)
+motion = v2 / "motion.css"
+if motion.stat().st_size > 4 * 1024:
+    raise SystemExit(f"Shared motion budget: {motion}")
+for path in set(v2.glob("*.css")) - outputs.keys() - {motion}:
+    raise SystemExit(f"Remove obsolete generated file {path}")
+for path, source in outputs.items():
+    text = source + "\n" if path.parent == v2 else run(["node_modules/.bin/biome", "format", f"--stdin-file-path={path}"],
+               input=source, text=True, capture_output=True, check=True).stdout
+    if path.parent == v2 and len(text.encode()) > 10 * 1024:
+        raise SystemExit(f"Remote budget: {path}")
+    if "--check" not in sys.argv:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+    elif not path.exists() or path.read_text() != text:
+        raise SystemExit(f"Stale {path}. Run scripts/index-art")
+for path in set((styles / "art").glob("*.css")) - outputs.keys():
+    raise SystemExit(f"Remove obsolete generated file {path}")

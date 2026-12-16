@@ -1,0 +1,10 @@
+@import "./human-enamel.css";
+@import "./orc-enamel.css";
+@import "./night-elf-enamel.css";
+@import "./undead-enamel.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-tile="enamel"] > .wc2-face {
+    background-image: var(--wc2-art-enamel, none);
+    background-size: 64px 32px;
+  }
+}

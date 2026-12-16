@@ -1,0 +1,16 @@
+@import "./human-keep.css";
+@import "./orc-keep.css";
+@import "./night-elf-keep.css";
+@import "./undead-keep.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-recipe="keep"] {
+    --wc2-y: 12px;
+    --wc2-x: 12px;
+    --wc2-slice: 48 48;
+    --wc2-image: var(--wc2-art-keep, none);
+    --wc2-pending: none;
+  }
+  .wc2-frame[data-recipe="keep"] > .wc2-face {
+    inset: 6px;
+  }
+}

@@ -1,20 +1,19 @@
 "use client";
 
-import * as React from "react";
-import * as LabelPrimitive from "@radix-ui/react-label";
+import { Root as LabelPrimitiveRoot } from "@radix-ui/react-label";
 import { cva, type VariantProps } from "class-variance-authority";
+import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/label.css";
 
 const labelVariants = cva(
-  "fantasy text-sm font-medium leading-none select-none",
+  "fantasy select-none font-medium text-sm leading-none",
   {
     variants: {
       variant: {
-        default:
-          "text-amber-200 [text-shadow:0_0_6px_rgba(251,191,36,0.25)]",
+        default: "text-amber-200 [text-shadow:0_0_6px_rgba(251,191,36,0.25)]",
         muted: "text-amber-200/60",
       },
     },
@@ -24,7 +23,7 @@ const labelVariants = cva(
   }
 );
 
-type LabelProps = React.ComponentProps<typeof LabelPrimitive.Root> &
+type LabelProps = React.ComponentProps<typeof LabelPrimitiveRoot> &
   VariantProps<typeof labelVariants> & {
     required?: boolean;
     disabled?: boolean;
@@ -39,14 +38,14 @@ function Label({
   ...props
 }: LabelProps) {
   return (
-    <LabelPrimitive.Root
-      data-slot="label"
-      data-disabled={disabled || undefined}
+    <LabelPrimitiveRoot
       className={cn(
         labelVariants({ variant }),
         disabled && "cursor-not-allowed opacity-50",
         className
       )}
+      data-disabled={disabled || undefined}
+      data-slot="label"
       {...props}
     >
       {children}
@@ -61,9 +60,9 @@ function Label({
           <span className="sr-only">(required)</span>
         </>
       )}
-    </LabelPrimitive.Root>
+    </LabelPrimitiveRoot>
   );
 }
 
-export { Label, labelVariants };
 export type { LabelProps };
+export { Label, labelVariants };

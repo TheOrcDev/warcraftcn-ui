@@ -1,15 +1,15 @@
 "use client";
 
-import * as React from "react";
-import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Checkbox as CheckboxPrimitive } from "radix-ui";
+import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/checkbox.css";
 
 const checkboxVariants = cva(
-  "inline-flex items-center gap-3 cursor-pointer select-none fantasy mb-2 font-bold",
+  "fantasy mb-2 inline-flex cursor-pointer select-none items-center gap-3 font-bold",
   {
     variants: {
       faction: {
@@ -34,8 +34,8 @@ interface CheckboxProps
       "children" | "asChild"
     >,
     VariantProps<typeof checkboxVariants> {
-  faction?: Faction;
   children?: React.ReactNode;
+  faction?: Faction;
 }
 
 function Checkbox({
@@ -48,15 +48,15 @@ function Checkbox({
 }: CheckboxProps) {
   return (
     <label
-      htmlFor={id}
       className={cn(
         checkboxVariants({ faction }),
-        disabled && "opacity-50 cursor-not-allowed"
+        disabled && "cursor-not-allowed opacity-50"
       )}
+      htmlFor={id}
     >
       <CheckboxPrimitive.Root
-        data-slot="checkbox"
         className={cn("wc-checkbox", `wc-checkbox-${faction}`, className)}
+        data-slot="checkbox"
         disabled={disabled}
         id={id}
         {...props}
@@ -68,5 +68,5 @@ function Checkbox({
   );
 }
 
-export { Checkbox, checkboxVariants };
 export type { CheckboxProps, Faction };
+export { Checkbox, checkboxVariants };

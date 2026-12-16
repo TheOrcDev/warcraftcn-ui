@@ -1,0 +1,77 @@
+{
+  "tag": "visual-baselines-v1",
+  "components": {
+    "accordion": {
+      "size": 1041380,
+      "sha256": "f1ad6c2964b100261d7869a660da76956efe4fe5e03ea5a3a9a9b528250c4707"
+    },
+    "avatar": {
+      "size": 3657717,
+      "sha256": "9b36203b44495f3a282fff5c810d8f32ea1175296ab4b4922d06b0fa830d8237"
+    },
+    "badge": {
+      "size": 32647,
+      "sha256": "5228a4aab50cd5cbe453b866d946b94635025d8001d9b00f236b07df6ff50b9d"
+    },
+    "button": {
+      "size": 153757,
+      "sha256": "7216f188a6b1cc3abc7afeeaeaea917c3b42d92c9d66629bcc1a8c978c4c8a36"
+    },
+    "card": {
+      "size": 607454,
+      "sha256": "56fac3a6bb987efd54e57feb9839dfafa6e8074cbc326f8c2c91c765ddac3bf0"
+    },
+    "checkbox": {
+      "size": 138565,
+      "sha256": "6872fba430a5a81c71464407776a5765343e83e73491ae29a51be3d571858555"
+    },
+    "cursor": {
+      "size": 567761,
+      "sha256": "0816d4c203526245cbcef2cdd2b265540f1c734bb2cb5cb17d07dfcd5276ba52"
+    },
+    "dropdown-menu": {
+      "size": 151646,
+      "sha256": "f4d28052f89c8a39a2106d66a8e8ad4c78f477c973b47aba578f071b795246a1"
+    },
+    "input": {
+      "size": 114895,
+      "sha256": "592497d945446a047febf011e5be2354423f82d6495722470229f7c735ce1204"
+    },
+    "label": {
+      "size": 53854,
+      "sha256": "6431853b130b651f8d3570ce03009ac0e88355f70573beca6a90caca313513a3"
+    },
+    "pagination": {
+      "size": 73172,
+      "sha256": "172b437fd580893b088398b53bca9508bc055c8b790f8291baa00170ad087bc6"
+    },
+    "radio-group": {
+      "size": 46383,
+      "sha256": "f99dfe8876e253c34a48147e315121d06a703b04d87b4f57f0e7d1a8aace6465"
+    },
+    "skeleton": {
+      "size": 165566,
+      "sha256": "3f9e6a419801acce3e8830cadba8be16045303212a87f9e4c777b995d67633c6"
+    },
+    "spinner": {
+      "size": 40256,
+      "sha256": "b1e5ab1defe758acd00e2c340aca53a748afc0d4ec2181684bf7e14ab2cc36af"
+    },
+    "tabs": {
+      "size": 4255386,
+      "sha256": "5297c3032864004131c6fad9c3e425bb716e02c73ec41a2df421e2ccb4718af3"
+    },
+    "textarea": {
+      "size": 305575,
+      "sha256": "076ec984bc5ebe7a66b8193d2eb3d31c1523269c53da6ab5b97548bbe752df31"
+    },
+    "toast": {
+      "size": 1152845,
+      "sha256": "07532c27ef0ba0335fb0015e5ad708c6ce3d40f43a7b5f12ad3fd067a815f871"
+    },
+    "tooltip": {
+      "size": 156171,
+      "sha256": "6d1b25771a481ffd581fea60f64060efffa012d78be9a94adb75c72bd0fa2128"
+    }
+  }
+}

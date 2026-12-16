@@ -1,0 +1,195 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Regression fixtures for measurement code, independent of pilot paintings."""
+import json
+from io import BytesIO
+from PIL import Image
+from pathlib import Path
+import numpy as np
+from assets import metrics as m
+from assets.parts import export_part, scaled
+
+stock = np.zeros((64, 64, 4))
+stock[8:-8,8:-8] = [.2, .2, .2, 1]
+args = ["ff00ff", 3, .1, .3, 25, 1]
+assert m.halo(stock, *args)["delta"] == 0
+stock[8, 8] = [1, 0, 1, .6]
+assert m.halo(stock, *args)["fringe"] == 1
+stock[10:12,10:12,:3] = 1
+assert m.highlights(stock)["clipped"]
+assert m.silhouette(stock[:, 10:50]) == 0
+stock[:9,12] = 1
+assert m.silhouette(stock[:, 10:50]) == 8
+assert m.seam(stock)["jump"] == 0
+stock[:,0] = 1
+assert m.seam(stock)["jump"] > 100
+
+# Rewriting invisible RGB is harmless. A real jump fails even if the
+# 16-pixel block noise would allow its relative gradient.
+noise = np.ones((8, 64, 4))
+noise[..., :3] = np.repeat([.4,.48,.4,.4], 16)[None, :, None]
+noise[:4, :, 3] = 0
+noise[:4, 0, :3] = 1
+assert m.seam(noise, decoded=True)["jump"] == 0
+assert m.seam(noise[:, :47], decoded=True) is None
+noise[:, -16:, :3] = .45
+noisy = m.seam(noise, decoded=True)
+assert 1.5 < noisy["gradient"] < noisy["blockP90"]
+assert noisy["jump"] > 3
+assert "blockP90" not in m.seam(noise)
+
+# Cropping a strip cannot move the 16 px block grid. X and Y insets differ.
+grid = np.ones((128,128,4))
+grid[..., :3] = (np.indices((128,128))//16).sum(axis=0)[...,None]/16
+for kind in ("frame", "divider", "plaque"):
+    for dpr in (1, 2):
+        job = {"kind":kind, "inset":[18, 11], "class":"surface"}
+        for side, (strip, origin) in m.strips(grid, job, dpr).items():
+            assert origin == (11 if side in ("left", "right") else 18)*dpr
+            assert m.seam(strip, decoded=True)["blockP90"] == 0
+            assert m.seam(strip, decoded=True, origin=origin)["blockP90"] > 10
+
+policy = json.loads(Path("scripts/assets/gate.json").read_text())
+# The low-signal rule applies to decoded fills only, separately per axis.
+flat = np.ones((64,64,4))
+flat[..., :3] = 0
+flat[:, -1, :3] = 1/255
+limit = policy["flatFillBelow"]
+assert m.seam(flat, decoded=True)["gradient"] > 2  # non-fill
+assert m.seam(flat, flat_fill_below=limit)["gradient"] > 2  # pre-encode
+quiet = m.seam(flat, decoded=True, flat_fill_below=limit)
+assert np.isclose(quiet["wrap"], 1) and "gradient" not in quiet
+flat[::2, :, :3] += 1/255
+assert "gradient" in m.seam(flat.swapaxes(0,1), decoded=True, flat_fill_below=limit)
+assert "wrap" in m.seam(flat, decoded=True, flat_fill_below=limit)
+
+# A bright blue gem in the shadowed half must not count as lit metal.
+bezel = np.full((12,12,4), [.8, .6, .2, 1.])
+bezel[6:,:,:3] = [.4, .3, .1]
+bezel[7:11,1:11,:3] = [.3, .75, 1.]
+assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"]["human"])
+bezel[:6,:,:3] = [.4, .3, .1]
+assert m.bevels(bezel, 2, gem=policy["litGem"]["human"]) < 1.2
+
+# Isolate each stone against neutral metal. An orange mask must leave blue alone.
+bezel = np.full((12,12,4), [.6, .6, .6, 1.])
+bezel[6:,:,:3] = .3
+for race, color in {"orc":"ff7a3d", "night-elf":"c09bff", "undead":"b380ed", "human":"4fc0ff"}.items():
+    bezel[7:11,1:11,:3] = m.color(color)
+    assert m.bevels(bezel, 2) < 1.2 <= m.bevels(bezel, 2, gem=policy["litGem"][race]), race
+assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) < 1.2
+
+# The Orc ember mask must preserve antique gold.
+bezel[7:11,1:11,:3] = m.color("d4a338")
+assert m.bevels(bezel, 2, gem=policy["litGem"]["orc"]) == m.bevels(bezel, 2)
+
+# A gold joint contaminates the short stone strips if the whole frame is filtered.
+frame = Image.new("RGBA", (336,176), "#353535")
+frame.paste((0,0,0,0), (72,72,264,104))
+frame.paste("#ffcc44", (0,0,72,72))
+job = dict(kind="frame", size=[84,44], inset=[18,18])
+for dpr in (1, 2):
+    pieces = export_part(frame, job, dpr)
+    flat = scaled(frame, pieces.size)
+    job["class"] = "control"
+    assert set(m.pre_seams(pieces, job, dpr)) == {"top", "bottom"}
+    job["class"] = "surface"
+    assert set(m.pre_seams(pieces, job, dpr)) == {"top", "bottom", "left", "right"}
+    old = m.edges(np.asarray(flat)/255, job["inset"], dpr)
+    new = m.edges(np.asarray(pieces)/255, job["inset"], dpr)
+    for strip in old[:2]:
+        assert m.seam(strip)["gradient"] > 1.5 and m.seam(strip)["jump"] > 3
+    for strip in new:
+        assert m.seam(strip) == dict(jump=0, gradient=0)
+    assert pieces.getpixel((42*dpr,22*dpr))[3] == 0
+
+# Only the outer quarter of the painted area faces the light. The dark
+# inner lip and the transparent overhang must stay outside the sample.
+lit = np.full((8, 24, 4), [.1, .1, .1, 1.])
+lit[:2,:,:3] = .7
+shade = np.full_like(lit, [.4, .4, .4, 1.])
+bands = [lit, lit, shade, shade]
+padded = [np.pad(b, ((6, 12),(0,0),(0,0))) for b in bands]
+assert m.light_ratio(padded, .25) == m.light_ratio(bands, .25) > 1.2
+assert m.light_ratio([lit, lit, shade, np.zeros_like(shade)], .25) == 0
+
+for color, light, ink in [(.2, False, "f3f4f6"), (.9, True, "281c12")]:
+    flat = np.full((32,32,3), color)
+    values, _ = m.text_metrics(flat, "light" if light else "dark", {"contrast":ink})
+    assert values["contrast"] > 4.5 and values["spread"] < 1e-8
+    flat[::2] = 0
+    assert m.repetition(flat, 8) > .99
+
+# A soft spot has a wide central lobe, but no secondary peak. A grid or
+# checkerboard repeats at a real offset, including across the tile boundary.
+y, x = np.indices((256,256))
+spot = np.exp(-((x-128)**2 + (y-128)**2)/256)
+def texture(values):
+    return np.repeat((.3 + .1*values)[...,None], 3, axis=2)
+assert m.repetition(texture(spot), 8) < .1
+for pattern in [(x%64 == 0) | (y%64 == 0), (x//64 + y//64)%2]:
+    assert m.repetition(texture(pattern), 8) > .99
+
+plate = np.zeros((64,64,3))
+plate[20:44,20:44] = m.color("4fa8ff")
+assert m.black_plate(plate, ["4fa8ff"])["hue"] < .01
+assert m.black_plate(plate, ["ff7a3d"])["hue"] > 15
+assert m.white_plate(np.ones_like(plate))["white"] == 255
+assert m.white_plate(plate)["white"] == 0
+assert abs(m.luminance(m.color("808080")) - .21586) < .0001
+
+thin = np.zeros_like(stock)
+thin[20:23] = [.4, .3, .2, .5]
+thin[21,:,3] = 1
+assert m.halo(thin, *args)["delta"] == 0
+thin[20,:,:3] = [.7, .3, .6]
+assert m.halo(thin, *args)["shift"] > 2
+
+for dpr in (1, 2, 4):
+    top = np.full((20*dpr, 128*dpr, 4), [.2, .2, .2, 1.])
+    top[:3*dpr,:,:3] = .55
+    top[-3*dpr:,:,:3] = [.9, .7, .2]  # brighter gold inner lip
+    bottom = top[::-1].copy()
+    bottom[-3*dpr:,:,:3] = .3
+    minimum = policy["bounds"]["lighting"][0]
+    assert m.bevels(top, dpr) < minimum
+    ratio = m.run_lighting(top, bottom, dpr)
+    assert ratio >= minimum
+    overhang = ((4*dpr, 5*dpr), (0,0), (0,0))
+    padded_top, padded_bottom = (np.pad(b, overhang) for b in (top, bottom))
+    assert m.run_lighting(padded_top, padded_bottom, dpr) == ratio
+    assert np.isnan(m.run_lighting(padded_top, np.zeros_like(padded_bottom), dpr))
+    assert m.run_lighting(top, top[::-1], dpr) < minimum
+    assert m.run_lighting(bottom, top, dpr) < minimum
+    frame = np.zeros((168*dpr, 168*dpr, 4))
+    t = 20*dpr
+    frame[:t,t:-t], frame[-t:,t:-t] = top, bottom
+    frame[t:-t,:t], frame[t:-t,-t:] = top.swapaxes(0,1), bottom.swapaxes(0,1)
+    bands = m.edges(frame, (20,20), dpr)
+    for i in (0,1):
+        assert m.run_lighting(bands[i], bands[i+2][::-1], dpr) >= minimum
+
+# A quiet, finely grained tile exposes low-quality WebP smoothing.
+grain = np.random.default_rng(42).normal(196, 3.5, (128,128))
+tile = Image.fromarray(grain.round().astype("uint8")).convert("RGB")
+for q in (84, policy["quality"]["fill"]):
+    buf = BytesIO()
+    tile.save(buf, format="WEBP", quality=q, method=6)
+    result = m.fill_retention(tile, Image.open(buf))
+    passes = all((lo is None or value >= lo) and (hi is None or value <= hi)
+                 for k, value in result.items() for lo, hi in [policy["bounds"][k]])
+    assert passes == (q == 95), result
+
+palette = policy["glow"]
+for race in ("night-elf", "undead"):
+    targets = palette[race]
+    plate[20:44,20:44] = np.linspace(*map(m.color, targets), 24)
+    plate[20:44,20:44] /= plate[20:44,20:44].max(axis=2, keepdims=True)
+    plate[28:35,28:35] = 1
+    plate[20,20] = [1, .1, .2]  # isolated colour outlier
+    assert m.black_plate(plate, targets)["hue"] <= 15
+    plate[20:28,20:28] = [1, .1, .2]
+    assert m.black_plate(plate, targets)["hue"] > 15

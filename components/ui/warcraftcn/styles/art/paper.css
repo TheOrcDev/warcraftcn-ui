@@ -1,0 +1,10 @@
+@import "./human-paper.css";
+@import "./orc-paper.css";
+@import "./night-elf-paper.css";
+@import "./undead-paper.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-tile="paper"] > .wc2-face {
+    background-image: var(--wc2-art-paper, none);
+    background-size: 64px 64px;
+  }
+}

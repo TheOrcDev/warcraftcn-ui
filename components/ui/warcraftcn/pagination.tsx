@@ -1,12 +1,11 @@
-import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-
-import { cn } from "@/lib/utils";
+import { type ComponentProps, forwardRef } from "react";
 import { buttonVariants } from "@/components/ui/warcraftcn/button";
+import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/pagination.css";
 
-const Pagination = ({ className, ...props }: React.ComponentProps<"nav">) => (
+const Pagination = ({ className, ...props }: ComponentProps<"nav">) => (
   <nav
     aria-label="pagination"
     className={cn("mx-auto flex w-full justify-center", className)}
@@ -15,30 +14,28 @@ const Pagination = ({ className, ...props }: React.ComponentProps<"nav">) => (
 );
 Pagination.displayName = "Pagination";
 
-const PaginationContent = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentProps<"ul">
->(({ className, ...props }, ref) => (
-  <ul
-    ref={ref}
-    className={cn("flex flex-row items-center gap-1 list-none", className)}
-    {...props}
-  />
-));
+const PaginationContent = forwardRef<HTMLUListElement, ComponentProps<"ul">>(
+  ({ className, ...props }, ref) => (
+    <ul
+      className={cn("flex list-none flex-row items-center gap-1", className)}
+      ref={ref}
+      {...props}
+    />
+  )
+);
 PaginationContent.displayName = "PaginationContent";
 
-const PaginationItem = React.forwardRef<
-  HTMLLIElement,
-  React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li ref={ref} className={cn("", className)} {...props} />
-));
+const PaginationItem = forwardRef<HTMLLIElement, ComponentProps<"li">>(
+  ({ className, ...props }, ref) => (
+    <li className={cn("", className)} ref={ref} {...props} />
+  )
+);
 PaginationItem.displayName = "PaginationItem";
 
 type PaginationLinkProps = {
   isActive?: boolean;
   disabled?: boolean;
-} & React.ComponentProps<"a">;
+} & ComponentProps<"a">;
 
 const PaginationLink = ({
   className,
@@ -49,19 +46,19 @@ const PaginationLink = ({
   <a
     aria-current={isActive ? "page" : undefined}
     aria-disabled={disabled ? "true" : undefined}
-    tabIndex={disabled ? -1 : undefined}
     className={cn(
       buttonVariants({
         variant: "frame",
       }),
-      "border-solid [border-image-repeat:stretch] border-5 [border-image-slice:16_fill] wc-btn-border-frame transition-all duration-200",
-      "w-10 h-10 px-0 sm:w-12 sm:h-12 flex items-center justify-center font-bold no-underline",
+      "wc-btn-border-frame border-5 border-solid transition-all duration-200 [border-image-repeat:stretch] [border-image-slice:16_fill]",
+      "flex h-10 w-10 items-center justify-center px-0 font-bold no-underline sm:h-12 sm:w-12",
       isActive
-        ? "text-amber-200 [text-shadow:0_0_8px_rgba(251,191,36,0.6)] shadow-[inset_0_0_10px_rgba(0,0,0,0.8)] brightness-110"
+        ? "text-amber-200 shadow-[inset_0_0_10px_rgba(0,0,0,0.8)] brightness-110 [text-shadow:0_0_8px_rgba(251,191,36,0.6)]"
         : "text-amber-100/70 hover:text-amber-100 hover:brightness-110",
-      disabled && "opacity-50 pointer-events-none cursor-not-allowed",
+      disabled && "pointer-events-none cursor-not-allowed opacity-50",
       className
     )}
+    tabIndex={disabled ? -1 : undefined}
     {...props}
   />
 );
@@ -70,13 +67,13 @@ PaginationLink.displayName = "PaginationLink";
 const PaginationPrevious = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
+}: ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to previous page"
     className={cn("gap-1 sm:w-auto sm:px-4 sm:pr-5", className)}
     {...props}
   >
-    <ChevronLeft className="h-4 w-4 text-amber-500 filter-[drop-shadow(0_0_2px_rgba(245,158,11,0.5))]" />
+    <ChevronLeft className="filter-[drop-shadow(0_0_2px_rgba(245,158,11,0.5))] h-4 w-4 text-amber-500" />
     <span className="hidden sm:block">Previous</span>
   </PaginationLink>
 );
@@ -85,14 +82,14 @@ PaginationPrevious.displayName = "PaginationPrevious";
 const PaginationNext = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
+}: ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
     aria-label="Go to next page"
     className={cn("gap-1 sm:w-auto sm:px-4 sm:pl-5", className)}
     {...props}
   >
     <span className="hidden sm:block">Next</span>
-    <ChevronRight className="h-4 w-4 text-amber-500 filter-[drop-shadow(0_0_2px_rgba(245,158,11,0.5))]" />
+    <ChevronRight className="filter-[drop-shadow(0_0_2px_rgba(245,158,11,0.5))] h-4 w-4 text-amber-500" />
   </PaginationLink>
 );
 PaginationNext.displayName = "PaginationNext";
@@ -100,17 +97,17 @@ PaginationNext.displayName = "PaginationNext";
 const PaginationEllipsis = ({
   className,
   ...props
-}: React.ComponentProps<"span">) => (
+}: ComponentProps<"span">) => (
   <span
     className={cn(
-      "flex h-9 w-10 sm:w-12 items-center justify-center select-none",
+      "flex h-9 w-10 select-none items-center justify-center sm:w-12",
       className
     )}
     {...props}
   >
-    <span 
+    <span
       aria-hidden="true"
-      className="text-amber-500/60 font-bold tracking-[2px] text-xs [text-shadow:0_0_4px_rgba(245,158,11,0.3)]"
+      className="font-bold text-amber-500/60 text-xs tracking-[2px] [text-shadow:0_0_4px_rgba(245,158,11,0.3)]"
     >
       ♦ ♦ ♦
     </span>

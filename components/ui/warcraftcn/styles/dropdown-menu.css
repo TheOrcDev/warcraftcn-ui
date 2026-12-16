@@ -1,0 +1,5 @@
+@import "./core.css";
+
+.wc-dropdown-border {
+  border-image-source: url("../assets/textarea-bg.png");
+}

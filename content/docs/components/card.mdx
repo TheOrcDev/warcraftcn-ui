@@ -1,34 +1,37 @@
 ---
 title: Card
-description: A Warcraft III styled card component with parchment textures and gothic frames.
+description: Group a title, description, actions and content in a card that grows with its contents.
 ---
 
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-  CardAction,
-} from "@/components/ui/warcraftcn/card";
-import { Button } from "@/components/ui/warcraftcn/button";
+import { KitDemo } from "@/components/kit-demo";
+import { CardExample } from "@/components/ui/warcraftcn/example/card";
 
-## Standard
+<KitDemo card />
 
-<Card className="max-w-lg min-h-[40rem]">
-  <CardHeader>
-    <CardTitle>Arthas Menethil</CardTitle>
-    <CardDescription>Prince of Lordaeron</CardDescription>
-  </CardHeader>
-  <CardContent className="text-white">
-    The former Crown Prince of Lordaeron, who became the Lich King after taking
-    up the cursed blade Frostmourne.
-  </CardContent>
-  <CardFooter className="flex items-center justify-center">
-    <Button size="sm">View Profile</Button>
-  </CardFooter>
-</Card>
+Choose a race and switch between Stone and Paper. Set `art="v2"` for painted corners, rails and ornaments. Orc keeps the original style, as do the examples below.
+
+## Stone
+
+<CardExample />
+
+## Paper
+
+<CardExample tile="paper" />
+
+Both surfaces use the Keep frame. Stone keeps a dark inset on light pages. Paper uses dark ink on parchment.
+
+## API
+
+| Prop | Values | Default |
+| --- | --- | --- |
+| `art` | `v2` | Original style when omitted |
+| `tile` | `stone` or `paper` | `stone` |
+| `data-size` | `default` or `sm` for tighter spacing | `default` |
+| `data-wc2-race` | `human`, `orc`, `night-elf` (alias `elf`) or `undead` | Nearest race provider, then `human` |
+
+Padding utilities such as `px-2` adjust the space inside the frame.
+
+The card itself is a static container. Put controls in `CardAction` or `CardFooter` so they keep their native keyboard and disabled behavior.
 
 ## Installation
 
@@ -48,9 +51,11 @@ import {
   CardFooter,
 } from "@/components/ui/warcraftcn/card";
 
-<Card>
+<Card art="v2" data-wc2-race="night-elf" tile="paper">
   <CardHeader>
-    <CardTitle>Card Title</CardTitle>
+    <CardTitle>
+      <h3>Card Title</h3>
+    </CardTitle>
     <CardDescription>Card description</CardDescription>
   </CardHeader>
   <CardContent>

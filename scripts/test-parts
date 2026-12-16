@@ -1,0 +1,514 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Exercise transport with existing paint without checking in any placeholders."""
+import csv
+import hashlib
+import json
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import numpy as np
+from PIL import Image
+from assets.frames import resize
+from assets.keep import calibrate, clean, expand, shade, rail_shift
+from assets.joins import measure, allowance
+from assets.tiles import heal_axis
+from assets.metrics import seam, strips, centre_feature, piece_light
+from assets.delivery import face_settings, validate_centre, record_source
+from assets.parts import (validate_run, align_rail, source, master, period, scaled, tile, balance_edges, linear,
+                          straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone, tone_policy, tone)
+
+registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
+                    frame=[51,52,1293,705])
+assert glow_box("glow", registration, [84,44]) == [34,29,1309,726]
+for kind, size in [("frame", [84,44]), ("glow", [84,70])]:
+    try:
+        glow_box(kind, registration, size)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid plate registration accepted")
+
+orc = dict(ridge=[174,198,1169,557], opening=[194,223,1150,537], frame=[91,122,1253,639])
+assert glow_box("glow", orc, [99,44]) == [67,83,1276,674]
+# The registered aspect still fits, but the required scale ratio exceeds 1.10.
+for ridge in ([184,198,1159,557], [174,220,1169,504]):
+    with np.testing.assert_raises_regex(ValueError, "glow scale ratio"):
+        glow_box("glow", dict(orc, ridge=ridge), [99,44])
+ring = Image.new("RGB", (200,100))
+ring.paste("white", (20,20,180,80))
+ring.paste("black", (30,30,170,70))
+wx, wy = glow_widths(ring, [100,50])
+assert wx == wy and wx > 0
+ring.paste("black", (25,30,175,70))
+with np.testing.assert_raises_regex(ValueError, "FWHM"):
+    glow_widths(ring, [100,50])
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    # Synthetic registration target with a continuous lip, dark joints and protruding corners.
+    # A five-pixel tuft and a four-pixel chip on different blocks are independent.
+    mask = np.zeros((120,500),dtype=bool)
+    mask[20:90] = True
+    mask[15:20,90:95] = True
+    mask[20:24,305:310] = False
+    assert clean(mask,50,450,70,3.5,False)
+    mask[10:20,201] = True
+    assert not clean(mask,50,450,70,3.5,False)
+    plate = Image.new("RGB",(1024,1024),"#ff00ff")
+    for x,c in [(50,120),(54,80),(102,162),(106,60),(110,0)]:
+        plate.paste((c,)*3 if c else "#ff00ff",(x,x,1024-x,1024-x))
+    for _ in range(4):
+        for x in range(240,784,90):
+            plate.paste("#202020",(x,53,x+4,100))
+        plate.paste("#cccccc",(34,38,92,92))
+        plate = plate.transpose(Image.Transpose.ROTATE_90)
+    plate.paste("#ff00ff",(63,63,76,76))
+    plate.save(root/"probe.png")
+    job = dict(kind="keep-frame",race="undead",key="#ff00ff",file="probe.png",
+               blocks={s:[165,165] for s in ("top","bottom","left","right")})
+    pieces = expand(job,root)
+    top,_,left,_,ul,*_ = [p["crops"]["part"]["box"] for p in pieces]
+    assert len(pieces)==8 and ul[2]==top[0]==242 and ul[3]==left[1]
+    assert len(pieces[4]["crops"]["part"]["holes"]) == 2
+    # A marginal 1x result must not end the search while 2x still misses.
+    probe = [(1.19,1.21),(1.22,1.219),(1.23,1.22),(1.3,1.3)]
+    with patch("assets.keep.lit_pair", side_effect=probe):
+        registered = calibrate(expand(job,root),root)
+        for part in registered:
+            ramps = part["cuts"]["ramps"]
+            assert ramps["bottom"][-1] == .98 and ramps["right"][-1] == 1
+    with patch("assets.keep.lit_pair",return_value=[1.15,1.19]):
+        with np.testing.assert_raises_regex(ValueError,"below 0.60"):
+            calibrate(expand(job,root),root)
+    with np.testing.assert_raises_regex(ValueError,"block silhouette"):
+        expand(dict(job,blockFace=True),root)
+    run90 = dict(kind="run",id="keep-run-h-top",size=[90,20],
+                 cuts={"sides":{"top":[20,20]},"joints":{"top":[40,220]}})
+    validate_run(run90,[180,40])
+    for invalid in [dict(run90,size=[89,20]),dict(run90,cuts=None)]:
+        with np.testing.assert_raises(ValueError):
+            validate_run(invalid,[180,40])
+    with np.testing.assert_raises_regex(ValueError,"span"):
+        validate_run(run90,[182,40])
+    assert pieces[4]["bleed"] < pieces[4]["cuts"]["anchor"]
+    for part in pieces:
+        prepared = master(part,root)
+        for d in (1,2):
+            assert export_part(prepared,part,d).size == tuple(v*d for v in part["size"])
+    with np.testing.assert_raises_regex(ValueError,"short run"):
+        expand(dict(job,blocks={"top":[320,320]}),root)
+    for d in (1,2):
+        alpha = np.zeros((32*d,40*d))
+        alpha[6*d:26*d] = 1
+        color = np.repeat(alpha[...,None],3,axis=2)*.3
+        color[23*d:25*d] = .8
+        assert max(measure(color,alpha,d,20).values()) == 0
+        alpha[:8*d,20*d:] = 0
+        color[:,20*d:] *= .5
+        bad = measure(color,alpha,d,20)
+        assert max(measure(color,alpha,d,20,block=True).values()) == 0
+        alpha[8*d:10*d,20*d:24*d] = 0
+        assert measure(color,alpha,d,20,block=True)["outer"] == 2
+        assert bad["outer"]==2 and bad["delta"]>6 and bad["brightness"]>4
+
+    # The contact trench affects the band silhouette, never the exposed lip comparison.
+    color[:] = .4
+    color[23*d:25*d] = .8
+    color[:,20*d:23*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] == 0
+    color[:,24*d:26*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] > 10
+    limits = dict(centre=.5, brightness=3., outer=.5, inner=.5)
+    high = [[0,2,12]]*10
+    low = [[0,.25,2]]*10
+    assert allowance(limits,high,False,1,True) == dict(limits,outer=1,inner=1,thickness=1,brightness=6)
+    assert allowance(limits,high,False,1,False)["outer"] == .5
+    assert allowance(limits,high,False,2,True)["inner"] == .5
+    assert allowance(limits,low,False,1,True)["thickness"] == .5
+    assert allowance(limits,low,True,1,False)["brightness"] == 2
+    assert allowance(limits,high,True,1,False) == dict(limits,thickness=1,brightness=10)
+    white = Image.new("RGBA",(1024,1024),"white")
+    ramp = linear(shade(white, {"bottom":[900,1001,.6],"right":[900,1001,.8]}))
+    np.testing.assert_allclose(ramp[[880,900,950,1000,880,1000],[880,0,0,0,1000,1000],0],
+                               [1,1,.8,.6,.8,.48],atol=.005)
+    for gain in (.59,1.01):
+        with np.testing.assert_raises_regex(ValueError,"light ramp"):
+            shade(white,{"bottom":[900,1001,gain]})
+    for block, delta in [(False,1),(True,16)]:
+        with np.testing.assert_raises_regex(ValueError,"rail pitch"):
+            rail_shift(dict(blockFace=block,rail={"left":delta}),"left",622)
+
+    rose = Image.new("RGB", (20, 20), "#ff0080")
+    rose.paste("#6A4A2E", (4, 4, 16, 16))
+    rose.putpixel((3, 8), (181, 37, 87))  # 50% bark on hot rose
+    rose.putpixel((4, 9), (166, 74, 46))  # within tolerance, wrong chroma
+    rose.save(root / "bark.png")
+    keyed = source(root / "bark.png", "#ff0080", 96, (), False)
+    assert keyed.getpixel((4,8)) == (106,74,46,255)
+    assert keyed.getpixel((4,9)) == (166,74,46,255)
+    assert keyed.getpixel((2,8))[3] == 0
+    np.testing.assert_allclose(keyed.getpixel((3,8)), (106,74,46,128), atol=2)
+    sprite = dict(kind="cap", size=[4,4], anchor=[10,10], key="#FF0080",
+                  crops=dict(part=dict(file="bark.png", box=[0,0,20,20])))
+    master(sprite,root)
+    assert sprite["key"] == "#ff0080" and sprite["anchor"] == [8,8]
+    # Preserve a measured corner crop and its source-relative anchor.
+    exact = dict(sprite, trim=False, anchor=[5, 10])
+    master(exact, root)
+    assert exact["anchor"] == [4, 8]
+
+    gold = Image.new("RGB", (24,16), "#ff00ff")
+    gold.paste((160,110,30), (5,0,24,16))
+    gold.paste((202,55,140), (4,0,5,16))  # JPEG spill on warm paint
+    gold.save(root/"gold.png")
+    edge = source(root/"gold.png", "#ff00ff", 96, (), True).getpixel((4,8))
+    assert edge[:3] == (160,110,30) and 0 < edge[3] < 250
+
+    # Negative Lanczos lobes push green below zero on the brown outline.
+    patch = Image.new("RGBA", (24,16))
+    patch.paste((92,49,46,255), (5,0,7,16))
+    patch.paste((180,157,72,255), (7,0,24,16))
+    raw = resize(patch, (12,8)).getpixel((2,4))
+    assert raw[1] < min(raw[0], raw[2]) and 0 < raw[3] < 250
+    clean = scaled(patch, (12,8))
+    assert clean.getpixel((2,4)) == (*clean.getpixel((3,4))[:3], raw[3])
+    assert clean.getpixel((2,4))[1] > clean.getpixel((2,4))[2]
+
+    # Periodise only the centre strip. Verify the wrap filter at every scale.
+    gradient = np.tile(np.arange(256, dtype="uint8"), (64, 1))
+    strip = Image.fromarray(gradient).convert("RGB")
+    strip.paste("#daa520", (0,0,32,64))
+    strip.paste("#333333", (224,0,256,64))
+    strip.save(root / "strip.png")
+    shaft = period(strip.convert("RGBA").crop((32,0,224,64)))
+    expected = scaled(shaft, (64,64), "x")
+    for kind in ("plaque", "divider"):
+        job = dict(kind=kind, size=[32,16], inset=[8,0], cuts=[32,224],
+                   crops=dict(part=dict(file="strip.png", box=[0,0,256,64])))
+        assembled = master(job, root)
+        assert assembled.crop((32,0,96,64)) == expected
+        for d in (1,2):
+            out = export_part(assembled, job, d)
+            assert out.crop((8*d,0,24*d,16*d)) == scaled(expected, (16*d,16*d), "x")
+            assert out.getpixel((8*d-1,0)) == (218,165,32,255)
+            assert out.getpixel((24*d,0)) == (51,51,51,255)
+
+    # Correct the lower band, preserving both end caps and the opposite rail.
+    spec = dict(rail=[44,64], fromPitch=120, pitch=126, count=1, start=30, period=126)
+    short = dict(job, kind="plaque", motif=spec)
+    corrected = master(short, root)
+    for x in (0,96):
+        box = (x,0,x+32,64)
+        assert corrected.crop(box) == assembled.crop(box)
+    band = align_rail(strip, dict(short, kind="run"), list(strip.size))
+    assert np.array_equal(np.asarray(band)[:44], np.asarray(strip)[:44])
+    assert not np.array_equal(np.asarray(band)[52:], np.asarray(strip)[52:])
+    vertical = dict(short, kind="run", vertical=True)
+    transposed = strip.transpose(Image.Transpose.TRANSPOSE)
+    assert align_rail(transposed, vertical, list(transposed.size)) == band.transpose(Image.Transpose.TRANSPOSE)
+    for bad in (dict(fromPitch=119), dict(rail=[0,64]), dict(start=80), dict(period=120)):
+        with np.testing.assert_raises(ValueError):
+            master(dict(short, motif=dict(spec, **bad)), root)
+    for kind in ("frame", "face", "cap", "ornament", "jewel", "glow"):
+        with np.testing.assert_raises_regex(ValueError, "motif"):
+            master(dict(short, kind=kind), root)
+    for kind in ("plaque", "divider", "face"):
+        panel = np.full((40,60,4), .2)
+        panel[..., 3] = 1
+        panel[:6] = 1
+        assert centre_feature(panel, kind) < 1
+        panel[12:28,20] = 1
+        assert centre_feature(panel, kind) > 12
+    # A thin shaft with a gap and a bright hidden stripe. Only painted
+    # highlights should register, even at the edge of a transparent gap.
+    shaft = np.zeros((40,60,4))
+    shaft[20] = [.2, .2, .2, 1]
+    shaft[:,20] = [1,1,1,.5]
+    for kind in ("plaque", "divider"):
+        assert centre_feature(shaft, kind) < 1
+        marked = shaft.copy()
+        marked[20,21] = 1
+        assert centre_feature(marked, kind) > 12
+    policy = json.loads(Path("scripts/assets/gate.json").read_text())
+    for name, rule in policy["pieceLighting"].items():
+        race, part_id = name.split("/")
+        target = dict(race=race, kind=rule["kind"], id=part_id)
+        for d in (1,2):
+            spec = rule.get(f"{d}x")
+            if not spec:
+                continue
+            file = dict(dpr=d, sha256=spec["sha256"])
+            def limit(job=target, src=rule["source"], export=file):
+                return piece_light(job,[src],export,policy)
+            assert limit() == spec["lighting"] < 1.2
+            assert limit(src="other") == limit(dict(target,race="orc")) == 1.2
+            assert limit(dict(target,id="other")) == limit(dict(target,kind="other")) == 1.2
+            assert limit(export=dict(file,dpr=3-d)) == limit(export=dict(file,sha256="other")) == 1.2
+    assert policy["pieceLighting"]["undead/plaque"]["2x"]["lighting"] == 1.192
+    for kind, first, second in [("cap","keep-cap-ul","keep-cap-ur"), ("jewel","jewel-lit","stud"),
+                                ("run","keep-run-h-top","keep-run-h-bottom"),
+                                ("cap","crest-shoulder-left","crest-shoulder-right"),
+                                ("cap","new-left","new-right"), ("glow","new-core","new-rim")]:
+        seen = {}
+        record_source(seen, dict(race="orc",kind=kind,id=first), ["a"*64])
+        with np.testing.assert_raises_regex(ValueError, "different plates"):
+            record_source(seen, dict(race="orc",kind=kind,id=second), ["b"*64])
+    seen = {}
+    for part, kind, sha in [("orn-left","ornament","a"), ("orn-right","ornament","b"),
+                            ("rhythm","rhythm","c")]:
+        record_source(seen, dict(race="undead",id=part,kind=kind), [sha*64])
+    for part, kind in [("orn-new","ornament"), ("orn-left","rhythm"), ("rhythm","ornament"),
+                       ("orn-left","cap")]:
+        with np.testing.assert_raises_regex(ValueError, "unknown P17 piece"):
+            record_source({}, dict(race="undead",id=part,kind=kind), ["d"*64])
+
+    # A perfect pixel match can still leave a partial motif at the wrap.
+    bones = Image.new("RGBA", (1344,32), "#232323")
+    for x in range(68,1344,306):
+        bones.paste("#dddddd", (x,8,x+168,24))
+    assert abs(period(bones).width - 4*306) > 6
+    for vertical in (False, True):
+        stock = bones.transpose(Image.Transpose.TRANSPOSE) if vertical else bones
+        motif = dict(threshold=150, pitchRange=[150,600])
+        joined = period(stock, vertical, motif)
+        assert motif["pitch"] == 306 and motif["count"] == 4
+        assert abs(joined.size[int(vertical)]/(4*306)-1) <= .005
+        assert motif["period"] == joined.size[int(vertical)]
+    with np.testing.assert_raises_regex(ValueError, "phase"):
+        period(bones, motif=dict(motif, phase=40))
+    with np.testing.assert_raises_regex(ValueError, "motif threshold"):
+        period(bones, motif=dict(pitchRange=[150,600]))
+    with np.testing.assert_raises_regex(ValueError, "gap period"):
+        period(bones, motif=dict(motif, gapPeriod=1200), css_size=[145,8])
+    # Match the reported cut to the actual edge pixels, including both sides
+    # of the healed join. A circular offset would break this equality.
+    stock = np.asarray(bones).copy()
+    stock[:4,:,:3] = np.arange(1344)[None,:,None] % 119
+    gap = dict(threshold=150, pitchRange=[150,600], gapPeriod=1222)
+    result = period(Image.fromarray(stock), motif=gap, css_size=[145,8])
+    i = gap["start"]
+    assert gap["period"] == 1222 and stock[12,i,0] < 150 and stock[12,i+1222,0] < 150
+    cut = linear(Image.fromarray(stock)).swapaxes(0,1)[i-16:i+1222+16]
+    assert np.array_equal(result, straight(heal_axis(cut,16).swapaxes(0,1)))
+    with np.testing.assert_raises_regex(ValueError, "missing motif peak"):
+        period(Image.new("RGBA", bones.size, "black"), motif=motif)
+    with np.testing.assert_raises_regex(ValueError, "only valid on runs"):
+        master(dict(sprite, motif=motif), root)
+
+    bump = Image.new("RGBA", (256,64))
+    bump.paste("black",(0,20,256,50))
+    bump.paste("black",(80,0,100,30))
+    try:
+        period(bump)
+    except ValueError as exc:
+        assert "hardware bump" in str(exc)
+    else:
+        raise AssertionError("strap left in run")
+    rose.putpixel((4,9), (240,10,210))
+    rose.save(root / "halo.png")
+    repaired = source(root/"halo.png","#ff0080",96,(),False)
+    assert repaired.getpixel((4,9)) == (106,74,46,255)
+    crown = Image.new("RGBA", (40,40))
+    crown.paste("#6a4a2e", (4,4,36,36))
+    crown.putpixel((4,10), (130,77,220,255))  # violet crystal
+    crown.putpixel((4,20), (165,32,91,150))   # compressed edge
+    crown.putpixel((11,20), (165,32,91,255))  # real rose at depth eight
+    cleaned = rematte_rose(crown)
+    assert cleaned.getpixel((4,20)) == (106,74,46,150)
+    for xy in [(4,10),(11,20)]:
+        assert cleaned.getpixel(xy) == crown.getpixel(xy)
+    try:
+        rematte_rose(Image.new("RGBA", (12,12), "#ff0080"))
+    except ValueError as exc:
+        assert "donor" in str(exc)
+    else:
+        raise AssertionError("unrepairable rose plate accepted")
+    for level in (3,10):
+        plate = Image.new("RGBA", (100,100), (level,0,0,255))
+        plate.paste("white", (4,4,96,96))
+        plate.putpixel((0,0),(255,255,255,255))
+        corrected, floor = black_floor(plate)
+        assert floor == min(level,4)
+        assert corrected.getpixel((1,1))[0] == max(0,level-4)
+        assert corrected.getpixel((50,50)) == (255,255,255,255)
+    rest = Image.new("RGBA", (40,40), "#777777")
+    for mode, target in [("pressed",.6), ("disabled",.5)]:
+        state = rest.copy()
+        state.paste("black",(0,0,40,9))
+        result, gain = state_tone(state, rest, mode)
+        assert np.isclose(gain, target)
+        assert abs(linear(result)[20,20,0]/linear(rest)[20,20,0] - target) < .01
+        for color in ("#111111", "white"):
+            try:
+                state_tone(Image.new("RGBA",rest.size,color),rest,mode)
+            except ValueError as exc:
+                assert "gain" in str(exc)
+            else:
+                raise AssertionError("state gain outside bounds")
+    paint = Image.open("components/ui/warcraftcn/assets/orc/stone.webp").convert("RGB")
+    # The colour offset alone must leave a broken edge detectable. Only
+    # heal_axis has continuous stock extending beyond both sides of the cut.
+    y, x = np.indices((320, 320))
+    grain = np.random.default_rng(42).normal(110, 4, x.shape)
+    grain += 16*((x > 300)*np.sin(y*.35) + (y > 300)*np.sin(x*.35))
+    sample = Image.fromarray(grain.round().astype("uint8")).convert("RGBA")
+    raw = np.asarray(straight(balance_edges(linear(sample)))) / 255
+    healed = np.asarray(tile(sample)) / 255
+    # Check every policy quality. A rough encode must not conceal a real
+    # join even when the tile's internal block-edge p90 rises.
+    policy = json.loads(Path("scripts/assets/gate.json").read_text())
+    plank = dict(kind="face", id="key-face-rest", race="orc", size=[220,32],
+                 inset=[44,8], centre="stretch")
+    rest = dict(plank, toneGain=.88)
+    assert tone_policy(rest, [], policy) is None
+    for bad in [dict(rest, toneGain=.79), dict(rest, toneGain=1.01),
+                dict(rest, id="key-face-pressed"), dict(rest, kind="frame")]:
+        with np.testing.assert_raises(ValueError):
+            tone_policy(bad, [], policy)
+    waiver = policy["undeadP14"]
+    paper = dict(kind="fill", race="undead", id="paper-fill", toneGain=1.46)
+    assert tone_policy(paper, [waiver["source"]], policy) == waiver
+    for bad in [dict(paper, id="stone-fill"), dict(paper, race="orc"), dict(paper, toneGain=1.45)]:
+        with np.testing.assert_raises(ValueError):
+            tone_policy(bad, [waiver["source"]], policy)
+    with np.testing.assert_raises(ValueError):
+        tone_policy(paper, ["another candidate"], policy)
+    with np.testing.assert_raises_regex(ValueError, "clips"):
+        tone(Image.new("RGBA", (2,2), "white"), 1.46)
+    for state in ("rest", "pressed", "disabled"):
+        assert policy["inks"][state]["gold"] == "ffcc00" and policy["bounds"]["gold"][0] == 4.5
+    for race in ("orc", "night-elf", "undead"):
+        for state in ("rest", "pressed", "disabled"):
+            validate_centre(dict(plank, race=race, id="key-face-"+state), policy)
+    def settings(mode):
+        return dict(pair.split(":") for pair in face_settings(mode).rstrip(";").split(";"))
+    props = settings(plank["centre"])
+    end = plank["inset"][0]
+    preferred = int(props["--wc2-key-face-preferred"].removesuffix("px"))
+    assert preferred - 2*(6 + end) == (plank["size"][0] - 2*end)/2
+    assert props["--wc2-key-face-limit"] == "520px"
+    assert props["--wc2-key-face-container"] == "wc2-plank / inline-size"
+    assert settings("repeat")["--wc2-key-face-preferred"] == "116px"
+    assert settings("repeat")["--wc2-key-face-container"] == "none"
+    for bad in [dict(plank, race="human"), dict(plank, id="other"), dict(plank, kind="plaque"),
+                dict(plank, vertical=True), dict(plank, size=[110,32]), dict(plank, inset=[22,8])]:
+        try:
+            validate_centre(bad, policy)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+    stock = sample.resize((880,128))
+    for d in (1,2):
+        pixels = np.asarray(export_part(stock, plank, d))
+        assert not strips(pixels, plank, d)
+        middle, x = strips(pixels, dict(plank, centre="repeat"), d)["centre"]
+        assert x == 44*d and middle.shape == (32*d,132*d,4)
+        assert np.array_equal(middle, scaled(stock.crop((176,0,704,128)), (132*d,32*d)))
+    base = policy["bounds"]["gradient"][1]
+    Image.fromarray((raw*255).round().astype("uint8")).save(root / "unhealed.png")
+    for q in set(policy["quality"].values()):
+        run(["cwebp", "-quiet", "-sharp_yuv", "-m", "6", "-q", str(q), "-alpha_q", "100",
+             "-o", root / "trial.webp", root / "unhealed.png"], check=True)
+        decoded = np.asarray(Image.open(root / "trial.webp").convert("RGBA")) / 255
+        for axis in (0, 1):
+            values = seam(decoded.swapaxes(axis, 0), decoded=True)
+            limit = max(base, min(values["blockP90"], policy["decodedGradientCap"]))
+            assert values["gradient"] > limit and values["jump"] > 3, (q, values)
+    for axis in (0, 1):
+        a, b = raw.swapaxes(axis, 0), healed.swapaxes(axis, 0)
+        assert seam(a)["gradient"] > 1.5 and seam(a)["jump"] > 3
+        assert seam(b)["gradient"] <= 1.5 and seam(b)["jump"] <= 3
+        detail = np.diff(b[..., :3], axis=1)
+        mirror = np.corrcoef(detail[:12].ravel(), detail[::-1][:12].ravel())
+        assert abs(mirror[0, 1]) < .1
+    bands = Image.new("RGB", (128,640), "#222222")
+    bands.paste("#888888", (96,0,128,640))
+    bands.paste("#dddddd", (64,0,96,640))
+    bands.save(root / "bands.png")
+    flipped = dict(kind="run", vertical=True, flipX=True, size=[16,128],
+                   crops={"part":dict(file="bands.png", box=[0,0,64,640])})
+    with np.testing.assert_raises_regex(ValueError, "128 CSS"):
+        master(dict(flipped, size=[16,127]), root)
+    lit = master(flipped, root)
+    assert lit.getpixel((0,0))[0] == 136 and lit.getpixel((63,0))[0] == 221
+    assert master(dict(flipped, flipX=False), root).getpixel((0,0))[0] == 34
+    for kind in ("frame", "face", "cap", "glow", "ornament"):
+        with np.testing.assert_raises_regex(ValueError, "only runs"):
+            master(dict(flipped, kind=kind), root)
+    paint.save(root / "paint.png")
+    part = dict(file="paint.png", box=[0, 0, 256, 256])
+    jobs = []
+    for kind in "frame run fill face glow shade cap rhythm ornament jewel plaque divider".split():
+        job = dict(kind=kind, id=f"keep-{kind}", race="orc", component="card",
+                   size=[32, 32], crops=dict(part=part))
+        job["class"] = "surface"
+        if kind in {"rhythm", "ornament"}:
+            job["id"] = "rhythm" if kind == "rhythm" else "orn-left"
+        if kind == "run":
+            bones.convert("RGB").save(root / "bones.png")
+            job.update(size=[145,8], motif=dict(threshold=150,pitchRange=[150,600]),
+                       crops=dict(part=dict(file="bones.png", box=[0,0,1344,32])))
+        if kind == "rhythm":
+            job.update(gap=16, crops=dict(part=dict(part,box=[0,0,48,128])))
+        if kind in {"plaque", "divider"}:
+            job.update(inset=[8,0])
+        if kind == "frame":
+            job.update(inset=[8, 8], crops=dict.fromkeys("TBLR", part))
+        if kind == "face":
+            sheet = Image.new("RGB", (320,320), "#ff00ff")
+            sheet.paste((50,60,70), (10,12,310,300))
+            sheet.save(root / "face.png")
+            job.update(key="#ff00ff", inset=[8,8], crops=dict(part=dict(file="face.png", box=[32,32,288,288])))
+        if kind == "glow":
+            glow = Image.new("RGB", (256,256))
+            glow.paste((50,130,200),(64,64,192,192))
+            glow.save(root / "glow.png")
+            job["crops"] = dict(part=dict(part, file="glow.png"))
+        if kind == "shade":
+            Image.new("RGB", (256, 256), "white").save(root / "white.png")
+            job["crops"] = dict(part=dict(part, file="white.png"))
+        jobs.append(job)
+    face = next(j for j in jobs if j["kind"] == "face")
+    jobs.insert(0, dict(face, id="key-face-pressed"))
+    face.update(id="key-face-rest", toneGain=.88)
+    recipe = root / "jobs.json"
+    recipe.write_text(json.dumps(jobs))
+    cmd = [Path("scripts/ingest-frames").resolve(), "--v2", recipe, root]
+    run(cmd, check=True, cwd=root)
+    receipt = json.loads((root/"private/orc/key-face-pressed/receipt.json").read_text())
+    assert np.isclose(receipt["gain"], .6*.88, atol=.01) and receipt["reference"] == receipt["sources"]["face.png"]
+    jobs.pop(0)
+    for row in csv.DictReader((root / "parts-v2.csv").read_text().splitlines()):
+        for file in json.loads(row["files"]):
+            dpr = file["dpr"]
+            path, = root.glob(f"public/art/v2/orc/{row['id']}@{dpr}x.*.webp")
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == file["sha256"]
+            image = Image.open(path)
+            assert image.size == tuple(v*dpr for v in json.loads(row["size"]))
+            if row["kind"] == "run":
+                proof = json.loads(row["motif"])
+                assert proof["count"] == 4 and abs(proof["period"]-1224) <= 6
+            if row["kind"] == "rhythm":
+                assert image.getpixel((0,0))[3] == 0 and image.getpixel((15*dpr,15*dpr))[3] == 255
+            expected = dict(fill=95, face=92, frame=88, run=88, divider=88, plaque=88,
+                            cap=90, ornament=90, jewel=90, rhythm=90, glow=80, shade=80)
+            assert file["quality"] == expected[row["kind"]]
+            if row["kind"] == "face" or (row["kind"] == "fill" and dpr == 2):
+                assert set(file["retention"]) == {"ssim","meanDelta","p95Delta"}
+            if row["kind"] == "face":
+                assert row["plate"] == "interior" and json.loads(row["outline"]) == [10,12,310,300]
+            if row["kind"] == "frame":
+                assert row["slice"] == "25% 25%"
+                assert np.asarray(image)[3, 8*dpr:24*dpr, 0].std() > 0
+            if row["kind"] in {"glow", "shade"}:
+                assert image.mode == "RGB"
+    for job in [dict(jobs[4], key="#ff00ff"), dict(jobs[2], size=[128, 128]),
+                dict(jobs[4], crops=jobs[5]["crops"]), dict(jobs[7], gap=32)]:
+        recipe.write_text(json.dumps([job]))
+        assert run(cmd, capture_output=True).returncode

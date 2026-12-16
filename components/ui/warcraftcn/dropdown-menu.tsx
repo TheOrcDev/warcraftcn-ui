@@ -1,12 +1,12 @@
 "use client";
 
-import * as React from "react";
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
+import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/dropdown-menu.css";
 
 function DropdownMenu({
   ...props
@@ -42,16 +42,16 @@ function DropdownMenuContent({
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
-        data-slot="dropdown-menu-content"
-        sideOffset={sideOffset}
         align={align}
         className={cn(
-          "fantasy z-50 min-w-40 pb-4 overflow-hidden text-amber-100",
-          "border-solid wc-dropdown-border [border-image-repeat:stretch] border-12 [border-image-slice:12_fill]",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "fantasy z-50 min-w-40 overflow-hidden pb-4 text-amber-100",
+          "wc-dropdown-border border-12 border-solid [border-image-repeat:stretch] [border-image-slice:12_fill]",
+          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=open]:animate-in",
           "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className
         )}
+        data-slot="dropdown-menu-content"
+        sideOffset={sideOffset}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
@@ -75,10 +75,8 @@ function DropdownMenuItem({
 }) {
   return (
     <DropdownMenuPrimitive.Item
-      data-slot="dropdown-menu-item"
-      data-inset={inset}
       className={cn(
-        "fantasy relative flex cursor-pointer select-none items-center gap-2 px-5 py-2 text-sm text-amber-100 outline-none transition-all",
+        "fantasy relative flex cursor-pointer select-none items-center gap-2 px-5 py-2 text-amber-100 text-sm outline-none transition-all",
         "hover:bg-amber-900/30",
         "focus:bg-amber-900/30",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -86,6 +84,8 @@ function DropdownMenuItem({
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
+      data-inset={inset}
+      data-slot="dropdown-menu-item"
       {...props}
     />
   );
@@ -102,10 +102,9 @@ function DropdownMenuCheckboxItem({
 }) {
   return (
     <DropdownMenuPrimitive.CheckboxItem
-      data-slot="dropdown-menu-checkbox-item"
-      data-inset={inset}
+      checked={checked}
       className={cn(
-        "fantasy relative flex cursor-pointer select-none items-center gap-2 py-2 pr-8 pl-3 text-sm text-amber-100 outline-none transition-all",
+        "fantasy relative flex cursor-pointer select-none items-center gap-2 py-2 pr-8 pl-3 text-amber-100 text-sm outline-none transition-all",
         "hover:bg-amber-900/30",
         "focus:bg-amber-900/30",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -113,10 +112,11 @@ function DropdownMenuCheckboxItem({
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
-      checked={checked}
+      data-inset={inset}
+      data-slot="dropdown-menu-checkbox-item"
       {...props}
     >
-      <span className="absolute right-2 flex items-center justify-center pointer-events-none">
+      <span className="pointer-events-none absolute right-2 flex items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
           <CheckIcon className="text-amber-400" />
         </DropdownMenuPrimitive.ItemIndicator>
@@ -147,10 +147,8 @@ function DropdownMenuRadioItem({
 }) {
   return (
     <DropdownMenuPrimitive.RadioItem
-      data-slot="dropdown-menu-radio-item"
-      data-inset={inset}
       className={cn(
-        "fantasy relative flex cursor-pointer select-none items-center gap-2 py-2 pr-8 pl-3 text-sm text-amber-100 outline-none transition-all",
+        "fantasy relative flex cursor-pointer select-none items-center gap-2 py-2 pr-8 pl-3 text-amber-100 text-sm outline-none transition-all",
         "hover:bg-amber-900/30",
         "focus:bg-amber-900/30",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -158,9 +156,11 @@ function DropdownMenuRadioItem({
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
+      data-inset={inset}
+      data-slot="dropdown-menu-radio-item"
       {...props}
     >
-      <span className="absolute right-2 flex items-center justify-center pointer-events-none">
+      <span className="pointer-events-none absolute right-2 flex items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
           <CheckIcon className="text-amber-400" />
         </DropdownMenuPrimitive.ItemIndicator>
@@ -179,13 +179,13 @@ function DropdownMenuLabel({
 }) {
   return (
     <DropdownMenuPrimitive.Label
-      data-slot="dropdown-menu-label"
-      data-inset={inset}
       className={cn(
-        "fantasy px-5 pt-5 pb-2 text-xs font-semibold uppercase tracking-wider text-amber-400/80",
+        "fantasy px-5 pt-5 pb-2 font-semibold text-amber-400/80 text-xs uppercase tracking-wider",
         "data-inset:pl-8",
         className
       )}
+      data-inset={inset}
+      data-slot="dropdown-menu-label"
       {...props}
     />
   );
@@ -197,8 +197,8 @@ function DropdownMenuSeparator({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
   return (
     <DropdownMenuPrimitive.Separator
-      data-slot="dropdown-menu-separator"
       className={cn("mx-2 my-1 h-px bg-amber-700/10", className)}
+      data-slot="dropdown-menu-separator"
       {...props}
     />
   );
@@ -210,11 +210,11 @@ function DropdownMenuShortcut({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="dropdown-menu-shortcut"
       className={cn(
-        "fantasy ml-auto text-xs tracking-widest text-amber-500/70",
+        "fantasy ml-auto text-amber-500/70 text-xs tracking-widest",
         className
       )}
+      data-slot="dropdown-menu-shortcut"
       {...props}
     />
   );
@@ -236,10 +236,8 @@ function DropdownMenuSubTrigger({
 }) {
   return (
     <DropdownMenuPrimitive.SubTrigger
-      data-slot="dropdown-menu-sub-trigger"
-      data-inset={inset}
       className={cn(
-        "fantasy flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-sm text-amber-100 outline-none transition-all",
+        "fantasy flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-amber-100 text-sm outline-none transition-all",
         "hover:bg-amber-900/30",
         "focus:bg-amber-900/30",
         "data-[state=open]:bg-amber-900/30",
@@ -247,6 +245,8 @@ function DropdownMenuSubTrigger({
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
+      data-inset={inset}
+      data-slot="dropdown-menu-sub-trigger"
       {...props}
     >
       {children}
@@ -261,14 +261,14 @@ function DropdownMenuSubContent({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
   return (
     <DropdownMenuPrimitive.SubContent
-      data-slot="dropdown-menu-sub-content"
       className={cn(
         "fantasy z-50 min-w-32 overflow-hidden text-amber-100",
-        "border-solid wc-dropdown-border [border-image-repeat:stretch] border-12 [border-image-slice:12_fill]",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "wc-dropdown-border border-12 border-solid [border-image-repeat:stretch] [border-image-slice:12_fill]",
+        "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=open]:animate-in",
         "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         className
       )}
+      data-slot="dropdown-menu-sub-content"
       {...props}
     />
   );
@@ -276,18 +276,18 @@ function DropdownMenuSubContent({
 
 export {
   DropdownMenu,
-  DropdownMenuPortal,
-  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuLabel,
   DropdownMenuItem,
-  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
-  DropdownMenuSubTrigger,
   DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 };

@@ -1,99 +1,134 @@
-import * as React from "react"
+import type * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-import "@/components/ui/warcraftcn/styles/warcraft.css";
+import "./styles/card.css";
+
+const V2_RACES = new Set(["human", "night-elf", "elf", "undead"]);
 
 function Card({
+  art: requested,
+  faction,
+  children,
   className,
+  tile = "stone",
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & {
+  tile?: "stone" | "paper";
+  art?: "v2";
+  faction?: string;
+  "data-wc2-race"?: string;
+}) {
+  const race = props["data-wc2-race"] ?? faction;
+  const art = V2_RACES.has(race ?? "human") ? requested : undefined;
   return (
     <div
+      className={cn("wc2 wc2-frame wc2-card group/card", className)}
+      data-art={art}
+      data-class={art ? "surface" : undefined}
+      data-material={art ? tile : undefined}
+      data-recipe="keep"
+      data-rule="surface"
       data-slot="card"
-      className={cn(
-        "fantasy text-card-foreground gap-4 overflow-hidden rounded-xl text-sm has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col border-solid wc-card-border [border-image-repeat:stretch]",
-        "border-24 px-6 [border-image-slice:24_fill]",
-        "data-[size=sm]:border-16 data-[size=sm]:p-4 data-[size=sm]:py-3 data-[size=sm]:[border-image-slice:16_fill]",
-        className
-      )}
+      data-tile={tile}
+      data-wc2-race={race}
       {...props}
-    />
-  )
+    >
+      <span aria-hidden="true" className="wc2-face" />
+      {art && (
+        <>
+          <span aria-hidden="true" className="wc2-rails">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+          <span aria-hidden="true" className="wc2-orn">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+          <span aria-hidden="true" className="wc2-straps" />
+        </>
+      )}
+      {children}
+    </div>
+  );
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-header"
       className={cn(
-        "gap-1 pt-14 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]",
         className
       )}
+      data-slot="card-header"
       {...props}
     />
-  )
+  );
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      className={cn("wc2-card-title", className)}
       data-slot="card-title"
-      className={cn("text-base leading-snug font-medium group-data-[size=sm]/card:text-sm", className)}
       {...props}
     />
-  )
+  );
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      className={cn("wc2-card-description", className)}
       data-slot="card-description"
-      className={cn("text-muted-foreground text-sm", className)}
       {...props}
     />
-  )
+  );
 }
 
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-action"
       className={cn(
         "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
         className
       )}
+      data-slot="card-action"
       {...props}
     />
-  )
+  );
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      className={cn("min-w-0", className)}
       data-slot="card-content"
-      className={cn("px-4 group-data-[size=sm]/card:px-3", className)}
       {...props}
     />
-  )
+  );
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
+      className={cn("flex flex-wrap items-center gap-3", className)}
       data-slot="card-footer"
-      className={cn("rounded-b-xl p-4 group-data-[size=sm]/card:p-3 flex items-center", className)}
       {...props}
     />
-  )
+  );
 }
 
 export {
   Card,
-  CardHeader,
-  CardFooter,
-  CardTitle,
   CardAction,
-  CardDescription,
   CardContent,
-}
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+};

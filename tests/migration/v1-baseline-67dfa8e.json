@@ -1,0 +1,654 @@
+{
+  "baselineCommit": "67dfa8e30442ae042b3d63030c17cb00590542ff",
+  "baselineShortSha": "67dfa8e",
+  "untouchedFailureFixture": {
+    "description": "Untouched v1 baseline reconstructed from 67dfa8e. Preserves the exact failure modes preventing standalone CLI builds.",
+    "registryItemCount": 16,
+    "expectedComponentCount": 18,
+    "missingRegistryItems": ["tabs", "toast"],
+    "dependencyGaps": {
+      "accordion": {
+        "declared": ["radix-ui"],
+        "imported": ["class-variance-authority", "radix-ui"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "avatar": {
+        "declared": [],
+        "imported": ["class-variance-authority"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "badge": {
+        "declared": [],
+        "imported": ["@radix-ui/react-slot", "class-variance-authority"],
+        "missing": ["@radix-ui/react-slot", "class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "button": {
+        "declared": [],
+        "imported": ["@radix-ui/react-slot", "class-variance-authority"],
+        "missing": ["@radix-ui/react-slot", "class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "checkbox": {
+        "declared": ["radix-ui"],
+        "imported": ["class-variance-authority", "radix-ui"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "cursor": {
+        "declared": [],
+        "imported": ["class-variance-authority"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "label": {
+        "declared": ["@radix-ui/react-label"],
+        "imported": ["@radix-ui/react-label", "class-variance-authority"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "skeleton": {
+        "declared": [],
+        "imported": ["class-variance-authority"],
+        "missing": ["class-variance-authority"],
+        "unusedDeclared": []
+      },
+      "tooltip": {
+        "declared": ["radix-ui"],
+        "imported": ["@radix-ui/react-tooltip", "class-variance-authority"],
+        "missing": ["@radix-ui/react-tooltip", "class-variance-authority"],
+        "unusedDeclared": ["radix-ui"]
+      }
+    },
+    "registryDependencyBugs": {
+      "pagination": {
+        "declaredRegistryDependencies": ["button"],
+        "actualImport": "@/components/ui/warcraftcn/button",
+        "issue": "Declares bare shadcn button instead of Warcraftcn button and omits warcraft.css"
+      }
+    },
+    "utf8BinaryTransportBug": {
+      "source": "lib/package.ts",
+      "readsAllFilesAsUtf8": true,
+      "buttonBinarySamples": [
+        {
+          "path": "components/ui/warcraftcn/assets/button-bg.webp",
+          "sha256": "3f84b0a0332bba841dd49038f19f1b4ae9409fb0f8520753105b36081e73fa5a",
+          "rawBytes": 28578,
+          "utf8Bytes": 51881,
+          "replacementChars": 11879,
+          "corrupted": true
+        },
+        {
+          "path": "components/ui/warcraftcn/assets/button-bg-with-frame.webp",
+          "sha256": "fa50ff174d4be1aab436f71998da401dbff962388cec384f0af6175efc809f6e",
+          "rawBytes": 48812,
+          "utf8Bytes": 88336,
+          "replacementChars": 20126,
+          "corrupted": true
+        },
+        {
+          "path": "components/ui/warcraftcn/assets/button-bg-with-frame-sm.webp",
+          "sha256": "d612ad76de567a3d16e9374a5560bf5f08fc0c0e01709826fe36e77caa37c026",
+          "rawBytes": 35118,
+          "utf8Bytes": 63416,
+          "replacementChars": 14373,
+          "corrupted": true
+        },
+        {
+          "path": "components/ui/warcraftcn/assets/button-bg-sm.webp",
+          "sha256": "31ebcb5b41cfdcb326fa4a56d8fa9bb3d41feefdf81b55873a178811fc81d1c5",
+          "rawBytes": 10408,
+          "utf8Bytes": 18738,
+          "replacementChars": 4237,
+          "corrupted": true
+        }
+      ]
+    },
+    "componentsJsonCssMismatch": {
+      "configuredCssPath": "app/globals.css",
+      "actualRepoCssPath": "app/global.css"
+    },
+    "monolithRemoteUrls": [
+      "https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap",
+      "https://warcraftcn.com/warcraftcn/avatar-default.webp",
+      "https://warcraftcn.com/warcraftcn/avatar-elf.webp",
+      "https://warcraftcn.com/warcraftcn/avatar-human.webp",
+      "https://warcraftcn.com/warcraftcn/avatar-orc.webp",
+      "https://warcraftcn.com/warcraftcn/avatar-undead.webp",
+      "https://warcraftcn.com/warcraftcn/button-bg-sm.webp",
+      "https://warcraftcn.com/warcraftcn/button-bg-with-frame-sm.webp",
+      "https://warcraftcn.com/warcraftcn/button-bg-with-frame.webp",
+      "https://warcraftcn.com/warcraftcn/button-bg.webp",
+      "https://warcraftcn.com/warcraftcn/card-bg.webp",
+      "https://warcraftcn.com/warcraftcn/dropdown-menu-bg.webp",
+      "https://warcraftcn.com/warcraftcn/input-frame.webp",
+      "https://warcraftcn.com/warcraftcn/textarea-bg.webp"
+    ]
+  },
+  "coexistenceFixture": {
+    "description": "Coexistence v1 fixture containing complete 67dfa8e sources, intact binary assets, and explicit dependency repairs for staged v1 -> wc2 migration.",
+    "repairedNpmDependencies": [
+      "@radix-ui/react-label",
+      "@radix-ui/react-slot",
+      "@radix-ui/react-tabs",
+      "@radix-ui/react-tooltip",
+      "class-variance-authority",
+      "lucide-react",
+      "motion",
+      "radix-ui",
+      "sonner"
+    ],
+    "explicitRepairs": [
+      "Install all direct npm imports omitted by v1 registry.json (class-variance-authority, @radix-ui/react-slot, @radix-ui/react-tabs, @radix-ui/react-tooltip, motion, sonner, lucide-react).",
+      "Copy binary assets directly from 67dfa8e without lib/package.ts UTF-8 round-trip.",
+      "Resolve pagination import against @/components/ui/warcraftcn/button instead of bare shadcn button.",
+      "Include missing tabs.tsx and toast.tsx omitted from 67dfa8e registry.json."
+    ],
+    "stagedUpgradePlan": [
+      "Stage 1: Snapshot working v1 coexistence app (Button, Checkbox, Tabs on warcraft.css monolith).",
+      "Stage 2: Upgrade Button in place to wc2 with reviewed diff; keep legacy Checkbox and Tabs on monolith.",
+      "Stage 3: Verify both import orders (v1-then-wc2 and wc2-then-v1) have zero selector/keyframe/variable collisions and preserve legacy computed styles.",
+      "Stage 4: Upgrade remaining components, remove warcraft.css and legacy duplicate assets, assert zero external network requests."
+    ],
+    "monolithStylesheet": {
+      "path": "components/ui/warcraftcn/styles/warcraft.css",
+      "bytes": 25416,
+      "sha256": "af042dd7ad0faa19a48c2fce779be5713002b0481232f158afb6609af647c90c",
+      "lineCount": 982,
+      "classNames": [
+        "clip-path-banner",
+        "fantasy",
+        "no-scrollbar",
+        "scroll-center-default",
+        "scroll-center-elf",
+        "scroll-center-human",
+        "scroll-center-orc",
+        "scroll-center-undead",
+        "scroll-handle-default",
+        "scroll-handle-elf",
+        "scroll-handle-flip",
+        "scroll-handle-human",
+        "scroll-handle-orc",
+        "scroll-handle-undead",
+        "tab-label-base",
+        "tab-label-vertical",
+        "wc-accordion-content-border",
+        "wc-accordion-header-border",
+        "wc-accordion-medieval-icon--rune-stone",
+        "wc-accordion-medieval-icon--shield",
+        "wc-accordion-medieval-icon--sword",
+        "wc-avatar-default",
+        "wc-avatar-elf",
+        "wc-avatar-frame",
+        "wc-avatar-human",
+        "wc-avatar-orc",
+        "wc-avatar-undead",
+        "wc-btn-bg",
+        "wc-btn-border",
+        "wc-btn-border-frame",
+        "wc-btn-border-frame-sm",
+        "wc-btn-border-sm",
+        "wc-card-bg",
+        "wc-card-border",
+        "wc-checkbox",
+        "wc-checkbox-default",
+        "wc-checkbox-elf",
+        "wc-checkbox-human",
+        "wc-checkbox-orc",
+        "wc-checkbox-undead",
+        "wc-dropdown-border",
+        "wc-elf-cursor",
+        "wc-human-cursor",
+        "wc-input-border",
+        "wc-orc-cursor",
+        "wc-radio-gem",
+        "wc-radio-socket",
+        "wc-skeleton",
+        "wc-skeleton-elf",
+        "wc-skeleton-human",
+        "wc-skeleton-icons",
+        "wc-skeleton-orc",
+        "wc-skeleton-shimmer",
+        "wc-skeleton-undead",
+        "wc-spinner",
+        "wc-spinner-core",
+        "wc-spinner-glow",
+        "wc-spinner-wrap",
+        "wc-tab-content",
+        "wc-tab-trigger",
+        "wc-tabs-default",
+        "wc-tabs-elf",
+        "wc-tabs-human",
+        "wc-tabs-orc",
+        "wc-tabs-undead",
+        "wc-textarea-border",
+        "wc-tooltip",
+        "wc-tooltip-base",
+        "wc-tooltip-epic",
+        "wc-tooltip-legendary",
+        "wc-tooltip-rare",
+        "wc-tooltip-uncommon",
+        "wc-undead-cursor"
+      ],
+      "keyframes": [
+        "wc-accordion-down",
+        "wc-accordion-up",
+        "wc-gem-pulse",
+        "wc-icon-pulse",
+        "wc-light-sweep",
+        "wc-shimmer",
+        "wc-spinner-core-dark",
+        "wc-spinner-core-light",
+        "wc-spinner-flicker",
+        "wc-spinner-glow-dark",
+        "wc-spinner-glow-light"
+      ],
+      "customProperties": ["--wc-frame-url"]
+    },
+    "sourceFiles": [
+      {
+        "slug": "accordion",
+        "path": "components/ui/warcraftcn/accordion.tsx",
+        "bytes": 5130,
+        "sha256": "971e59e0b12438aca47418ba7fbe80130fc8a995379f2e01c9c8a73924dbad44"
+      },
+      {
+        "slug": "avatar",
+        "path": "components/ui/warcraftcn/avatar.tsx",
+        "bytes": 1992,
+        "sha256": "2a3badcc328d655eeb6df191c6e2bbafc94df2465cc057401c0f55c52b169c46"
+      },
+      {
+        "slug": "badge",
+        "path": "components/ui/warcraftcn/badge.tsx",
+        "bytes": 2307,
+        "sha256": "dca4a10681086b7db7fee72fce969742a79b4459e2ce652b9f65d1484d401d31"
+      },
+      {
+        "slug": "button",
+        "path": "components/ui/warcraftcn/button.tsx",
+        "bytes": 1773,
+        "sha256": "e5de247925def223f77da56335c3905ba201cdff673a031812e821a13e2b0dbc"
+      },
+      {
+        "slug": "card",
+        "path": "components/ui/warcraftcn/card.tsx",
+        "bytes": 2671,
+        "sha256": "0c0c07fc321881f0d0f7fb0a85876f6c2bb00b46700835d811fcd9b8b7aa0e6e"
+      },
+      {
+        "slug": "checkbox",
+        "path": "components/ui/warcraftcn/checkbox.tsx",
+        "bytes": 1736,
+        "sha256": "0f49440c15023d84e98134642874b9daf566f2b4afe9b55abe121a5f31982295"
+      },
+      {
+        "slug": "cursor",
+        "path": "components/ui/warcraftcn/cursor.tsx",
+        "bytes": 931,
+        "sha256": "1a79db02854c6ab02488e39af215b215a16b4bc4759270842740d295d7fb52ff"
+      },
+      {
+        "slug": "dropdown-menu",
+        "path": "components/ui/warcraftcn/dropdown-menu.tsx",
+        "bytes": 8554,
+        "sha256": "001ba75919e93aba29eb9ad1c9fa8fe73554008911e97705a1891abf70206757"
+      },
+      {
+        "slug": "input",
+        "path": "components/ui/warcraftcn/input.tsx",
+        "bytes": 884,
+        "sha256": "e8707f90a90d8b14c4a299a43cefe1f78e31dadafe6559f76ba38342875f42c3"
+      },
+      {
+        "slug": "label",
+        "path": "components/ui/warcraftcn/label.tsx",
+        "bytes": 1538,
+        "sha256": "6983f7c229bb0c4f541b4648417a49509c4747707ee62cf014fff8b1c066265a"
+      },
+      {
+        "slug": "pagination",
+        "path": "components/ui/warcraftcn/pagination.tsx",
+        "bytes": 3711,
+        "sha256": "58de0bbb20f5bbb0753fc6648e0dedd4c71be6d4627b098de1a2ad2bf9541102"
+      },
+      {
+        "slug": "radio-group",
+        "path": "components/ui/warcraftcn/radio-group.tsx",
+        "bytes": 1235,
+        "sha256": "be0a2a23a87469ddf628b69d8a06c01a9a11436e3b3e816a6c1b8e30005bdd90"
+      },
+      {
+        "slug": "skeleton",
+        "path": "components/ui/warcraftcn/skeleton.tsx",
+        "bytes": 1231,
+        "sha256": "5b0ab2ceb5f148679651423f47f08c6c24299f31ac5d3f22950a9a473a14dd7b"
+      },
+      {
+        "slug": "spinner",
+        "path": "components/ui/warcraftcn/spinner.tsx",
+        "bytes": 1324,
+        "sha256": "3bf34c64b40e0c485f8fd02e2d45f1432e49d580741d6fdd3c607649921fad90"
+      },
+      {
+        "slug": "tabs",
+        "path": "components/ui/warcraftcn/tabs.tsx",
+        "bytes": 5940,
+        "sha256": "45db90fdd76006cdd92f9b7f6942e98208bac977af7d24f9d25ad63af9974f92"
+      },
+      {
+        "slug": "textarea",
+        "path": "components/ui/warcraftcn/textarea.tsx",
+        "bytes": 798,
+        "sha256": "a45ef9eb38c780ec133f05dcdcd959258d82ea3852eb0d2a80b7d90480a2c6ff"
+      },
+      {
+        "slug": "toast",
+        "path": "components/ui/warcraftcn/toast.tsx",
+        "bytes": 5865,
+        "sha256": "d7423d7427e61686bec955f52bc810e648b8719655a1318194b6411dbb39727e"
+      },
+      {
+        "slug": "tooltip",
+        "path": "components/ui/warcraftcn/tooltip.tsx",
+        "bytes": 3382,
+        "sha256": "812906713caf6efe76f4213e2d2ae0d22ca1ffea2d8e18015fffa1bcd0bac62d"
+      }
+    ],
+    "assets": [
+      {
+        "path": "components/ui/warcraftcn/assets/accordion-content-bg.webp",
+        "bytes": 190512,
+        "sha256": "fe443bb792fa22c74e00478108ddf553c4c20eae495dda7915ba1b883f44ed61"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/accordion-header.webp",
+        "bytes": 36898,
+        "sha256": "9b1afd6fe84dca380f25a811c324338f74c2d10cc6da74b6bb4476a8491cd400"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/avatar-default.webp",
+        "bytes": 245180,
+        "sha256": "f49506be110b8745c68b7ca2607e878a37acc22ff46e9a16083383fce45670f0"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/avatar-elf.webp",
+        "bytes": 280596,
+        "sha256": "f1a33519e17e5049641b585013e63edb1f27e679df6dd77a5a949c15b3b843be"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/avatar-human.webp",
+        "bytes": 214218,
+        "sha256": "1cfca8a3c1dd224c84f508e405af2787671aa52753783b20c2080f41f6e08597"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/avatar-orc.webp",
+        "bytes": 214618,
+        "sha256": "0fe93a0e15e9fedeeb34b93f539d7e4d00b1d76deb04ba616c9192d097015978"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/avatar-undead.webp",
+        "bytes": 315672,
+        "sha256": "bc834e050729dbf93a5096bb45d151babe542f4f382c92d2c597363bcd8306db"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/button-bg-sm.webp",
+        "bytes": 10408,
+        "sha256": "31ebcb5b41cfdcb326fa4a56d8fa9bb3d41feefdf81b55873a178811fc81d1c5"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/button-bg-with-frame-sm.webp",
+        "bytes": 35118,
+        "sha256": "d612ad76de567a3d16e9374a5560bf5f08fc0c0e01709826fe36e77caa37c026"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/button-bg-with-frame.webp",
+        "bytes": 48812,
+        "sha256": "fa50ff174d4be1aab436f71998da401dbff962388cec384f0af6175efc809f6e"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/button-bg.webp",
+        "bytes": 28578,
+        "sha256": "3f84b0a0332bba841dd49038f19f1b4ae9409fb0f8520753105b36081e73fa5a"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/card-bg.webp",
+        "bytes": 39268,
+        "sha256": "51dcc506f89f77e84d9cd8459a92300857dccef62847f9f5629a3f1fdab1854a"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-default-checked.webp",
+        "bytes": 6474,
+        "sha256": "474ea00343b801cbe4428b6b2899969b6f3173315e99eac6b6d47b139708048c"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-default.webp",
+        "bytes": 3378,
+        "sha256": "f5ab8c5955b76fdc2ffad519c4ced03213f7d338b1d069e097cba62fb14f47d9"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-elf-checked.webp",
+        "bytes": 4920,
+        "sha256": "657d48bc889ae317735155649bda622e899249647308b6b21ca95137368ea758"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-elf.webp",
+        "bytes": 2930,
+        "sha256": "23429f3d6985482711d0084830f2ae0c4476123e90b76ba1169b891b48409623"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-human-checked.webp",
+        "bytes": 4926,
+        "sha256": "1cc0b384369700e584a1b0520a6b21a281b6d6694fbbf09e85528c78aa9c0d3d"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-human.webp",
+        "bytes": 2836,
+        "sha256": "8730e0b49a1a7e3d08c6ccfeab10526fc64a4101067f634eeae21901ffb03afc"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-orc-checked.webp",
+        "bytes": 5220,
+        "sha256": "fb36b1f9041b3805592a2613ee276470e32a66d53c54277a67e97bf1057f1bec"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-orc.webp",
+        "bytes": 3014,
+        "sha256": "0d9cd0180a399f6dacfb57a96d5340e6885407b9b6317fb1c24b724cc4cf7c9b"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-undead-checked.webp",
+        "bytes": 5150,
+        "sha256": "223d4aa5d42366febc94950348708b2af0c5d4d975140b4d1185d6d5001d1768"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/checkbox-undead.webp",
+        "bytes": 2976,
+        "sha256": "dcf11676fee7ce2ba29d238c74be2931c4ed452bdb22905c7b4dd75c56d8fffc"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/cursors/elf.cur",
+        "bytes": 3262,
+        "sha256": "ff0df8ab466209e4fa57a5f6e1fae8e1e5db688cd4339870f3c4b49b06c54691"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/cursors/human.cur",
+        "bytes": 3262,
+        "sha256": "af608ee46accf0b3b8921690efe3e3e6bed6aed9e3fb67badcf3f7bd22169afa"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/cursors/orc.cur",
+        "bytes": 3262,
+        "sha256": "d2974b616a208f4d8de9edee08da0229c74e48d0d184032eb160585f36071956"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/cursors/undead.cur",
+        "bytes": 3262,
+        "sha256": "a9b64b35785c32ea688c36193f948ebd0c7eacfb69bddc60ed13431cba2e8057"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/dropdown-menu-bg.webp",
+        "bytes": 143890,
+        "sha256": "3fc029cf9111dd6b1aec6b27a981c50d52d9450346b1e8bbc52a7021a5eec80f"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/input-frame.webp",
+        "bytes": 24852,
+        "sha256": "9b5e31c80fdf990f25d0eee982fedeeb32f4da8e1b9cff20138970b1ad53bec2"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/spinner-path.ts",
+        "bytes": 16642,
+        "sha256": "ae27d49aa2920a7007e3873843bed0b4af7e9964b458fae347b11a1f803a3cd9"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/svg/rune-stone.svg",
+        "bytes": 1119,
+        "sha256": "85aa94b490875c2ecf9b6f6517c7a3c646952acc0e0f4370e05fa792b04d0ab1"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/svg/shield.svg",
+        "bytes": 34921,
+        "sha256": "afadb6bf9d78a74ebfec14566f0dea9b477bc8367ea89df73f48afeda847a9bb"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/svg/sword.svg",
+        "bytes": 25186,
+        "sha256": "7b8f92aa3f724167608630c43bfabb9c2d66f9cebb46410a7fb0762b9e145866"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-content-elf.webp",
+        "bytes": 45644,
+        "sha256": "f276878847bee9bee2b028af47f6a04bd4187ee8290965d2eb6cbe5b405c15fe"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-content-human.webp",
+        "bytes": 51130,
+        "sha256": "ddf0144507bebf04d4e49acf9d356162adee698202edb95f946fca7ec1bd7897"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-content-orc.webp",
+        "bytes": 73178,
+        "sha256": "dffae831e04ad9f377fcf43ebc009507ecc7d00a00bde80dc4ad28195baeab40"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-content-undead.webp",
+        "bytes": 66740,
+        "sha256": "9aba5527d0f6edccd0eafd3994714d7190763e654bcf074134224b196b68648c"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-content.webp",
+        "bytes": 104936,
+        "sha256": "bdfefadfb30d40d187b6ac5cac1905bb539ca3ceab67e078a7680d00a820d004"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-active-elf.webp",
+        "bytes": 14142,
+        "sha256": "cac6d56eaaa9b994dfdf0a6a381280490b256c667897ef5f372ca4820466c742"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-active-human.webp",
+        "bytes": 10724,
+        "sha256": "38855190676f769470a683a9d8bde0f0adfc3bebf3a98c6f3f416d12c4396aa1"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-active-orc.webp",
+        "bytes": 16992,
+        "sha256": "9881fc5228be8c46c2c1510927f87680326308ba79f71eb176968c83f82e7bd8"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-active-undead.webp",
+        "bytes": 18838,
+        "sha256": "aeb86eae8cde5061859e3027a0d64284edbd8352410e31871452a2ed5a53cad1"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-active.webp",
+        "bytes": 10582,
+        "sha256": "90436584ac9937daf2f0204326d702497233104b00fdcb18bfe20e3cb7d5b3c1"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-elf.webp",
+        "bytes": 17302,
+        "sha256": "d6e240f4229a7c4424d544f319094bb8938b0c37f1e8f4bd59f0c4648322ccd0"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-human.webp",
+        "bytes": 12418,
+        "sha256": "82822d74e323aa0f49dc3b34cb2befe6a402a6c9b4cd363ea4a685595af5edf2"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-orc.webp",
+        "bytes": 16094,
+        "sha256": "24aa51eb63e63c82f250476339357dbb9b5cc201956849574ac3288cf74dbb0b"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list-undead.webp",
+        "bytes": 18372,
+        "sha256": "a364c2566aae31606fd1a53d6a87f60a1bd7c595ee746ff36792e1c1b94ce48f"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/tabs/tab-list.webp",
+        "bytes": 10382,
+        "sha256": "895b5bdb5bdb5187dc92892143b8c0f34f659c948068d8964e81e66c5cd2e886"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/textarea-bg.webp",
+        "bytes": 143890,
+        "sha256": "3fc029cf9111dd6b1aec6b27a981c50d52d9450346b1e8bbc52a7021a5eec80f"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-content-elf.webp",
+        "bytes": 44176,
+        "sha256": "83f809961843d543a0696d90a351fc867dc69e9007735f1986348344eab172eb"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-content-human.webp",
+        "bytes": 46208,
+        "sha256": "b64097f479c1262668ccb65af3d62cdbcc628c5f70f0e03cb87d0b4abd119333"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-content-orc.webp",
+        "bytes": 11542,
+        "sha256": "8d0d55034212154fd899037c224e5a90d99b08e7c660a37df252fbe8283960d9"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-content-undead.webp",
+        "bytes": 11038,
+        "sha256": "40617513424d487f88d2f11be4af780adac1ef0fce469ed142aeaa3b4b33d9dc"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-content.webp",
+        "bytes": 7840,
+        "sha256": "ebb2d554fd5217cbd85cd5e054c2eadb4ebad7178b0ec870472940e34a2d864c"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-handle-elf.png",
+        "bytes": 4862,
+        "sha256": "b2855acef833cdedda0ecdcf0de3d50503d3b156eb1c3d67a893c52dd82fd89c"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-handle-human.png",
+        "bytes": 4616,
+        "sha256": "c588ef51bbcae55e703201742195d29a860bda4ae0844e310a15a8924fed50fe"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-handle-orc.png",
+        "bytes": 5118,
+        "sha256": "2960167014aeca30cf156e391c1f2f05db56691f74169fc8d1ca3035c77ac3b8"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-handle-undead.png",
+        "bytes": 5980,
+        "sha256": "9912f83185ef7f43a3445c2154808a805974bc8b7114ac438a5adda48ff0dc60"
+      },
+      {
+        "path": "components/ui/warcraftcn/assets/toast/scroll-handle.png",
+        "bytes": 4159,
+        "sha256": "b4fcb6703b25506f0a7d376b6ba2d60cb975fcbd3a8c3aa50c1b3c1b6f4c9b20"
+      }
+    ]
+  }
+}

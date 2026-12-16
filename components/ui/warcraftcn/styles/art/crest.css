@@ -1,0 +1,9 @@
+@layer components.wc2-recipes {
+  .wc2-frame[data-recipe="crest"] {
+    --wc2-y: 8px;
+    --wc2-x: 8px;
+    --wc2-slice: 32 32;
+    --wc2-image: var(--wc2-art-crest, none);
+    --wc2-pending: initial;
+  }
+}

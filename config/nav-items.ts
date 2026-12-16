@@ -1,6 +1,6 @@
 interface NavMainItem {
-  title: string;
   items: { title: string; url: string }[];
+  title: string;
 }
 
 export const navItems = {

@@ -1,0 +1,295 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0"]
+# ///
+"""Exercise the audit CLI with a temporary manifest and synthetic, lossless pixels."""
+import csv, hashlib, json
+from io import BytesIO
+from pathlib import Path
+from subprocess import run
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+from assets.delivery import ROOT, inventory, location
+from assets.delivery import geometry, packed
+from assets.joins import layer_delta
+from assets.metrics import sharpness, pre_seams, cap_lighting, cap_pass
+
+# Same mean, same midpoint, displaced mortar on opposite ends of the mask.
+for d in (1,2):
+    rail = np.full((20*d,20*d,3),150,dtype=np.uint8)
+    rail[:,:3*d] = 45
+    assert layer_delta(rail,rail)==0
+    assert layer_delta(rail,rail[:,::-1])>10
+
+policy = json.loads(Path("scripts/assets/gate.json").read_text())
+# Gate sheet measurements: the bevels are UL after each transformation.
+old_false_positives = 0
+for race, (a,b), (c,d), (ul,lr,tb,rot) in [
+    ("night-elf", (1.66,1.69), (.99,1.18), (1.00,.92,.66,.63)),
+    ("human", (1.69,1.65), (1.35,1.37), (1.22,1.03,.86,.71)),
+    ("orc", (1.49,1.68), (.99,1.08), (1.58,1.45,.97,.93)),
+]:
+    def passes(left, right, top, bottom, bevel):
+        return cap_pass(dict(tbLeft=left, tbRight=right, lrTop=top,
+                             lrBottom=bottom, bevel=bevel), policy)
+
+    assert passes(a,b,c,d,ul), race
+    for negative in [(b,a,1/c,1/d,lr), (1/a,1/b,d,c,tb),
+                     (1/b,1/a,1/d,1/c,rot), (1,1,1,1,ul)]:
+        assert not passes(*negative), (race, negative)
+        old_false_positives += negative[-1] >= 1.2
+assert old_false_positives == 3
+assert passes(1.2,1.2,.95,1.1,1)
+assert not passes(1.2,1.2,.95,1.09,1.19)
+
+# Exercise the sampler with real pixels and their reflections, at both DPRs.
+human = [r for r in inventory(individual=True) if r["race"] == "human" and r["id"].startswith("keep-cap-")]
+assert len(packed(human)) == 1
+with np.testing.assert_raises_regex(ValueError, "incomplete"):
+    packed(human[:-1])
+with np.testing.assert_raises_regex(ValueError, "inconsistent"):
+    packed([*human[:-1],dict(human[-1], size=[47,48])])
+for dpr in (1,2):
+    pieces = {}
+    for row in human:
+        key = row["id"].split("-")[-1]
+        path = ROOT / location(dict(row,id="keep-caps"), row["files"][dpr-1]["sheet"])
+        _, box = geometry(row["id"], row["size"], dpr)
+        pieces[key] = np.asarray(Image.open(path).convert("RGBA").crop(box))/255
+    assert cap_pass(cap_lighting(pieces, dpr), policy)
+    corners = np.array([["ul", "ur"], ["bl", "br"]])
+    for y,x in ((1,-1),(-1,1),(-1,-1)):
+        flipped = {dst: pieces[src][::y, ::x]
+                   for dst, src in zip(corners.flat, corners[::y, ::x].flat)}
+        assert not cap_pass(cap_lighting(flipped, dpr), policy)
+    copies = {k: pieces["ul"][::-1 if "b" in k else 1, ::-1 if "r" in k else 1]
+              for k in pieces}
+    assert not cap_pass(cap_lighting(copies, dpr), policy)
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    public = root / "public/art/v2/human"
+    public.mkdir(parents=True)
+    (root / "scripts/assets").mkdir(parents=True)
+
+    source_hash = "b"*64
+    def part(name, kind, color, vertical=False):
+        fill = kind == "fill"
+        size = ((32,128) if vertical else (128,32)) if kind == "run" else (32,32)
+        img = Image.new("RGBA", tuple(2*v for v in size), color)
+        if kind == "divider":
+            img.paste("#bbbbbb", (30,0,34,64))
+        if kind == "frame":
+            img.paste("#444444", (16,48,48,64))
+            img.paste("#444444", (48,16,64,48))
+            img.paste((0,0,0,0), (16,16,48,48))
+        master = root / "private/human" / name
+        master.mkdir(parents=True)
+        img.save(master / "master.png")
+        (master / "receipt.json").write_text(json.dumps(dict(job={}, output={}, sources={"fixture":source_hash})))
+        files = []
+        job = {"kind":kind, "class":"surface" if kind == "frame" else "control",
+               "vertical":vertical, "inset":[8,8]}
+        for d in (1, 2):
+            stream = BytesIO()
+            sample = img.resize(tuple(v*d for v in size), Image.Resampling.NEAREST)
+            sample.save(stream, "WEBP", lossless=True)
+            data = stream.getvalue()
+            sha = hashlib.sha256(data).hexdigest()
+            (public / f"{name}@{d}x.{sha[:10]}.webp").write_bytes(data)
+            files.append(dict(dpr=d, sha256=sha, kib=10, quality=95 if fill else 90 if kind == "cap" else 88,
+                              preSeams=pre_seams(sample, job, d)))
+        if fill:
+            files[1].update(retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+        return dict(race="human", id=name, kind=kind, sources=json.dumps([source_hash]), size=json.dumps(size), master=json.dumps(img.size),
+                    inset="[8,8]", key="#ff00ff", plate="interior" if fill else "#ff00ff",
+                    vertical=json.dumps(vertical), hard="false", variance=sharpness(img),
+                    files=json.dumps(files), **{"class":job["class"]})
+
+    def audit(rows, error=None, public_only=False):
+        path = root / ("scripts/assets/parts-v2.csv" if public_only else "parts-v2.csv")
+        with path.open("w") as stream:
+            writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+        cmd = [Path("scripts/audit-parts").resolve(), "--policy", Path("scripts/assets/gate.json").resolve()]
+        if not public_only:
+            cmd.extend(["--stage", root])
+        result = run(cmd, cwd=root, capture_output=True, text=True)
+        assert result.returncode == 0 if not error else result.returncode and error in result.stderr, result
+        return result.stdout
+
+    pairs = [part("keep-h-bottom", "run", "#444444"), part("keep-h-top", "run", "#888888"),
+             part("keep-v-right", "run", "#444444", True), part("keep-v-left", "run", "#888888", True)]
+    caps = [part("keep-cap-"+key, "cap", "#444444") for key in ("ul","ur","bl","br")]
+    audit(caps[:3], "incomplete cap set")
+    audit(caps + caps[:1], "duplicate cap")
+    assert '"lrBottom":' in audit(caps, "Rejected:")
+    frame = part("keep-frame", "frame", "#888888")
+    fill = part("stone-fill", "fill", "#222222")
+    for mode in (False, True):
+        log = audit([frame, fill, *pairs], public_only=mode)
+        for tag in ("keep-frame@2x lit 0", "keep-frame@2x lit 1", "keep-v@1x", "keep-h@2x"):
+            assert f'{tag} {{"lighting":' in log
+    audit([dict(frame, sources=json.dumps(["a"*64]))], "stale source")
+    audit([dict(frame, sources="[]")], "source SHA-256", public_only=True)
+    audit([pairs[0], dict(pairs[1], sources=json.dumps(["c"*64]))],
+          "different plates", public_only=True)
+    # Manifest-only checks remain enforceable without the private source.
+    motif = dict(threshold=150, pitchRange=[150,600], start=61, pitch=306, count=4, period=1222)
+    def tagged(row, record):
+        return dict(row, motif=json.dumps(record), stock='{"part":[1344,168]}')
+    audit([tagged(row,motif) for row in pairs[:2]], public_only=True)
+    for change in (dict(period=1216), dict(count=3), dict(start=120), dict(phase=40)):
+        audit([tagged(pairs[0],dict(motif, **change))], "motif", public_only=True)
+    audit([dict(tagged(pairs[0],motif), stock='{"part":[1344,310]}')], "128 CSS", public_only=True)
+    divider = part("divider", "divider", "#444444")
+    audit([divider], "short centre", public_only=True)
+    shoulder = part("crest-shoulder-right", "cap", "#444444")
+    audit([shoulder], "lighting", public_only=True)
+
+    # Reuse the approved plaque so each negative alters only one field.
+    with Path("scripts/assets/parts-v2.csv").open() as stream:
+        plaque = next(r for r in csv.DictReader(stream)
+                      if (r["race"],r["id"]) == ("undead","plaque"))
+    for file in json.loads(plaque["files"]):
+        source = ROOT / location(plaque, file)
+        (root / source).parent.mkdir(parents=True, exist_ok=True)
+        (root / source).write_bytes(source.read_bytes())
+    audit([plaque], public_only=True)
+    audit([dict(plaque, motif="null")], "missing Undead plaque motif", public_only=True)
+    rail = json.loads(plaque["motif"])
+    audit([dict(plaque, motif=json.dumps(dict(rail, fromPitch=390)))],
+          "pitch change over 5%", public_only=True)
+    audit([dict(plaque, cuts="null")], "missing rail cuts", public_only=True)
+    folder = root / "private/undead/plaque"
+    folder.mkdir(parents=True)
+    start, end = json.loads(plaque["cuts"])
+    for record in (dict(output=dict(motif=rail, cuts=[start,end])),
+                   dict(output=dict(motif=rail), job=dict(cuts=[start,end]))):
+        (folder / "receipt.json").write_text(json.dumps(dict(record, sources={"plaque":json.loads(plaque["sources"])[0]})))
+        audit([dict(plaque, cuts=json.dumps([start+1,end]))], "stale cuts")
+
+    # The same fine grain pushes both 2x exports over budget at q95.
+    # q92 fits, but the lighter tile still fails the decoded dark-field limit.
+    grain = np.random.default_rng(42).standard_normal((900,900))
+    sheet = root / "grain.png"
+    jobs = root / "jobs.json"
+    job = dict(kind="fill", size=[256,256], component="card", id="stone-fill",
+               race="human", key="#ff00ff", crops={"part":dict(file=sheet.name, box=[0,0,900,900])})
+    job["class"] = "surface"
+    jobs.write_text(json.dumps([job]))
+    for level in (45,125):
+        stage = root / str(level)
+        Image.fromarray(np.round(level + 6*grain).astype("uint8")).convert("RGB").save(sheet)
+        run(["scripts/ingest-parts", jobs, stage], check=True)
+        with (stage / "parts-v2.csv").open() as stream:
+            exports = json.loads(next(csv.DictReader(stream))["files"])
+        assert all(f["quality"] == 92 and f["q95Bytes2x"] > 49152 for f in exports)
+        assert exports[1]["bytes"] <= 49152
+        check = run(["scripts/audit-parts", "--stage", stage], text=True, capture_output=True)
+        assert check.returncode == 0 if level == 45 else check.returncode and "dark" in check.stderr
+    # A single level is invisible even though its gradient exceeds 2.
+    # A two-level join still passes the excess jump check, but misses the
+    # absolute limit. A visible stripe must fail even on a flat background.
+    for levels, error in [(1, None), (2, "wrap"), (20, "wrap")]:
+        files = json.loads(fill["files"])
+        # Sparse interior grain keeps the independent repetition check active.
+        gray = np.full((64,64), 34, dtype=np.uint8)
+        gray[1:-1,1:-1] += (np.random.default_rng(42).random((62,62)) < .01).astype("uint8") * 6
+        stripe = Image.fromarray(gray).convert("RGB")
+        stripe.paste((34+levels,)*3, (63,0,64,64))
+        stream = BytesIO()
+        stripe.save(stream, "WEBP", lossless=True)
+        data = stream.getvalue()
+        sha = hashlib.sha256(data).hexdigest()
+        (public / f"stone-fill@2x.{sha[:10]}.webp").write_bytes(data)
+        files[1]["sha256"] = sha
+        trial = dict(fill, files=json.dumps(files))
+        log = audit([trial], error, public_only=True)
+        assert 'stone-fill@2x x decoded {"jump":' in log and '"wrap":' in log
+    files = json.loads(fill["files"])
+    files[1]["preSeams"]["x"]["gradient"] = 1.51
+    audit([dict(fill, files=json.dumps(files))], "gradient", public_only=True)
+    flipped = [dict(p, flipX="true") for p in pairs[2:]]
+    audit(flipped)
+    audit([flipped[0], dict(flipped[1], flipX="false")], "partial run flip")
+    audit([flipped[0], dict(flipped[1], sources=json.dumps(["c"*64]))], "different plates")
+    audit([dict(frame, flipX="true")], "only runs may flip")
+    audit(pairs[1:], "incomplete run pair")
+    audit(pairs + pairs[:1], "duplicate run")
+    files = json.loads(fill["files"])
+    fallback = [dict(f, quality=92, q95Bytes2x=49153) for f in files]
+    audit([dict(fill, files=json.dumps(fallback))], public_only=True)
+    audit([dict(fill, files=json.dumps(fallback))], "stale fill fallback")
+    fallback[1]["retention"]["ssim"] = .94
+    audit([dict(fill, files=json.dumps(fallback))], "ssim", public_only=True)
+    for f in fallback:
+        f["q95Bytes2x"] = 49152
+    audit([dict(fill, files=json.dumps(fallback))], "invalid fill fallback", public_only=True)
+    files[1]["quality"] = 84
+    audit([dict(fill, files=json.dumps(files))], "wrong fill quality")
+    files[1]["quality"] = 95
+    files[1]["retention"]["ssim"] = .94
+    bad = [dict(fill, files=json.dumps(files))]
+    audit(bad, "stale fill")
+    audit(bad, "ssim", public_only=True)
+    face = part("key-face-rest", "face", "#222222")
+    face.update(centre="repeat", plate="interior", crop="[1,1,63,63]", outline="[0,0,64,64]", variance="null")
+    files = json.loads(face["files"])
+    for f in files:
+        f.update(quality=92, retention=dict(ssim=1, meanDelta=0, p95Delta=0))
+    face.update(files=json.dumps(files))
+    audit([dict(face, centre="stretch")], "unapproved plank stretch")
+    files[0]["quality"] = 86
+    audit([dict(face, files=json.dumps(files))], "wrong face quality")
+    log = audit([face])
+    assert log.count('"ssim"') == 2 and '"sharpness"' not in log
+    for i, key, value in [(0, "ssim", .94), (1, "meanDelta", 1.51), (1, "p95Delta", 3.01)]:
+        files = json.loads(face["files"])
+        files[i]["retention"][key] = value
+        bad = [dict(face, files=json.dumps(files))]
+        audit(bad, "stale face")
+        audit(bad, key, public_only=True)
+    files = json.loads(frame["files"])
+    files[0]["quality"] = 95
+    audit([dict(frame, files=json.dumps(files))], "wrong frame quality", public_only=True)
+    files[0]["quality"] = 88
+    files[0]["preSeams"]["left"]["gradient"] = 1.51
+    stale = [dict(frame, files=json.dumps(files))]
+    audit(stale, "stale seam")
+    audit(stale, "gradient", public_only=True)
+    # Same noisy decoded strip and clean pre-encode metadata. Block edges
+    # permit a relative spike, but never excuse an absolute jump above 3.
+    # All three strips have block p90 above 2. A two-level jump passes
+    # at low relative contrast but fails when the ratio rises above four.
+    for contrast, jump, error in [(32, 2, None), (12, 2, "gradient"), (32, 6, "jump")]:
+        files = json.loads(pairs[0]["files"])
+        blocks = Image.new("RGB", (256,64), "#444444")
+        for x in range(0,256,64):
+            blocks.paste((68+contrast,)*3, (x+16,0,x+32,64))
+            blocks.paste((68+jump,)*3, (x+48,0,x+64,64))
+        stream = BytesIO()
+        blocks.save(stream, "WEBP", lossless=True)
+        data = stream.getvalue()
+        sha = hashlib.sha256(data).hexdigest()
+        (public / f"keep-h-bottom@2x.{sha[:10]}.webp").write_bytes(data)
+        files[1]["sha256"] = sha
+        trial = dict(pairs[0], files=json.dumps(files))
+        log = audit([trial, pairs[1]], error, public_only=True)
+        if error is None:
+            assert log.index("bottom@2x run pre") < log.index("bottom@2x run decoded")
+            files[1]["preSeams"]["run"]["gradient"] = 1.51
+            trial = dict(pairs[0], files=json.dumps(files))
+            audit([trial, pairs[1]], "bottom@2x run pre", public_only=True)
+    # A different valid cut must still match the private receipt.
+    recorded = [tagged(row,motif) for row in pairs[:2]]
+    for row in recorded:
+        receipt = root / "private/human" / row["id"] / "receipt.json"
+        receipt.write_text(json.dumps(dict(job={}, output=dict(motif=motif), sources={"fixture":source_hash})))
+    audit(recorded)
+    audit([tagged(pairs[0],dict(motif,start=62))], "stale motif cut")
+    print("Private and public audit regressions passed")

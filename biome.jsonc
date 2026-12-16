@@ -4,10 +4,29 @@
   "files": {
     "includes": [
       "!public",
-      "!components/ui",
+      "!docs/art-v2/art-v2-review.html",
+      "!components/ui/*.tsx",
       "!hooks/use-mobile.ts",
       "!lib/utils.ts",
       "!.source"
     ]
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["components/ui/warcraftcn/styles/v2/*.css"],
+      "formatter": { "enabled": false }
+    },
+    {
+      // Preserve legacy PascalCase filename referenced by content/docs/components/toast.mdx
+      // until Phase 2 replaces it with components/ui/warcraftcn/example/toast/.
+      "includes": ["components/ui/warcraftcn/example/ToastExample.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    }
+  ]
 }

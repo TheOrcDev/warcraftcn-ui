@@ -1,4 +1,6 @@
 {
   "title": "Warcraft Tabs",
-  "description": "Faction-themed tab lists, triggers and content panels."
+  "description": "Faction-themed tab lists, triggers and content panels.",
+  "rebuilt": true,
+  "art": ["tab", "enamel", "panel", "stone"]
 }

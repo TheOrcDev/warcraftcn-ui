@@ -1,0 +1,14 @@
+@import "./human-tab.css";
+@import "./orc-tab.css";
+@import "./night-elf-tab.css";
+@import "./undead-tab.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-recipe="tab"] {
+    --wc2-face-inset: var(--wc2-tab-inset);
+    --wc2-y: 4px;
+    --wc2-x: 4px;
+    --wc2-slice: 16 16;
+    --wc2-image: var(--wc2-art-tab, none);
+    --wc2-pending: none;
+  }
+}

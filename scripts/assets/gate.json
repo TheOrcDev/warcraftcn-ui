@@ -1,0 +1,206 @@
+{
+  "hang": { "human": 3, "night-elf": 9, "undead": 5, "orc": 11 },
+  "joins": {
+    "outer": 0.5,
+    "inner": 0.5,
+    "centre": 0.5,
+    "thickness": 0.5,
+    "brightness": 4,
+    "delta": 6,
+    "light": 2,
+    "face": 2
+  },
+  "quality": {
+    "fill": 95,
+    "face": 92,
+    "frame": 88,
+    "run": 88,
+    "plaque": 88,
+    "divider": 88,
+    "cap": 90,
+    "ornament": 90,
+    "jewel": 90,
+    "rhythm": 90,
+    "glow": 80,
+    "shade": 80
+  },
+  "perceptualDpr": { "face": [1, 2], "fill": [2] },
+  "restGain": [0.8, 1],
+  "pieceLighting": {
+    "undead/plaque": {
+      "kind": "plaque",
+      "source": "f8f558d1631e4e6ff8fd461bee6b0599a2d8c8fd0525392508b18df2cf105231",
+      "2x": {
+        "sha256": "c009db7864e8988777b1510b6364520913bae33553bd36b2b1ead384b6ee4b3d",
+        "lighting": 1.192
+      }
+    },
+    "night-elf/orn-left": {
+      "kind": "ornament",
+      "source": "f87930c1c5db091550a2505f25d8aa2f8ae323e6f721c56adebb5fb23ccfe91c",
+      "1x": {
+        "sha256": "45f32b54582c3030f3a8a8975238794b970ea90c26d4c29f6ff6709e491e0dd4",
+        "lighting": 1.19
+      },
+      "2x": {
+        "sha256": "c4351dc15a07853c99d463bbc4b8e841b37896fdb021d0c04d0f73ed1aa3885f",
+        "lighting": 1.15
+      }
+    },
+    "night-elf/orn-right": {
+      "kind": "ornament",
+      "source": "f87930c1c5db091550a2505f25d8aa2f8ae323e6f721c56adebb5fb23ccfe91c",
+      "1x": {
+        "sha256": "53e47e5e6ba914b4e13cc857ad933c9801585cb89f0f5ab858fbe9ccdf5dbc3b",
+        "lighting": 1.1
+      },
+      "2x": {
+        "sha256": "514ffe53ed3ad3722fe299670dba40b63af1902cdfdee6a2ffb1c1b0ca7f0a30",
+        "lighting": 1.07
+      }
+    },
+    "night-elf/crest-shoulder-left": {
+      "kind": "cap",
+      "source": "ea3f97fe60e2c7997b1b3f581acd9d05967593f32745980fee9d2e378450b304",
+      "1x": {
+        "sha256": "e87fee2828c2e108936593a1fc35a8304531dfbd5c0afc2d1aa43ed7a686715e",
+        "lighting": 0.97
+      },
+      "2x": {
+        "sha256": "d6a7cd73184a19a4baa1ca7d2049f3163ca943b22b3e6aa9ca553d37dda39c51",
+        "lighting": 0.97
+      }
+    },
+    "undead/orn-right": {
+      "kind": "ornament",
+      "source": "2f830eba5cb2fe4e57d1f47b012a5735e095aad382e6c6b15c22743db71b4335",
+      "1x": {
+        "sha256": "93875b124b41311fdde53d2f6b9b4ccc4c225675cd3deb520a4c0144bc02d683",
+        "lighting": 1.1
+      },
+      "2x": {
+        "sha256": "5de52f500df65e253708926a815b98cdcca22dc84e5f5078a46d49d10cd1643e",
+        "lighting": 1.14
+      }
+    },
+    "undead/orn-badge": {
+      "kind": "ornament",
+      "source": "2f830eba5cb2fe4e57d1f47b012a5735e095aad382e6c6b15c22743db71b4335",
+      "1x": {
+        "sha256": "144d3557b0c09811f4073326ec70e2e39f66b7073581fce0e859d0397427d5d2",
+        "lighting": 1.12
+      },
+      "2x": {
+        "sha256": "6cf9c49408aed24fd4ea4bb215cd59a79f102848cdbb09e7013146f383e25639",
+        "lighting": 1.17
+      }
+    },
+    "undead/crest-shoulder-left": {
+      "kind": "cap",
+      "source": "97be9359f775ce0e81471a3eb2407a8cad4e12ef5ee6cbf7c6e53008f04c8214",
+      "1x": {
+        "sha256": "a1beea3d7089de8a350441a46ca6a480f5506a4bb7dd0f92b14f60ca939ec564",
+        "lighting": 1.14
+      },
+      "2x": {
+        "sha256": "cd827a741f0b8855ded5cf98d2bcc22f396c15b822323cfca5f3d6b9a307eb45",
+        "lighting": 1.15
+      }
+    },
+    "undead/crest-shoulder-right": {
+      "kind": "cap",
+      "source": "97be9359f775ce0e81471a3eb2407a8cad4e12ef5ee6cbf7c6e53008f04c8214",
+      "1x": {
+        "sha256": "16511719c3aaa9c821a1d1cfed984b2eef8085de280fd667a6b2579e59475653",
+        "lighting": 1.17
+      }
+    }
+  },
+  "undeadP14": {
+    "source": "71ed98617cf32f00d8f90a1787c7ba7e1409ae7aafc60ddecc59e390cffe5ceb",
+    "export1x": "7c9ac2f4b8be42e4c491c8bedf87257496cd1f6f8a43d7ca617eceda994b0c37",
+    "export2x": "973d9ac25607ff3058bac7da533ea863b35feafc9c361302c5363fa27a6dc201",
+    "gain": 1.46,
+    "quality": 93,
+    "ssim": 0.948
+  },
+  "fillFallback": { "quality": 92, "maxKiB": 48 },
+  "decodedGradientCap": 2.0,
+  "flatFillBelow": 0.6,
+  "blackFloorCap": 4,
+  "registration": { "scaleRatio": 1.1, "widthRatio": 1.15 },
+  "stateTone": {
+    "gain": [0.4, 1.25],
+    "targets": { "pressed": 0.6, "disabled": 0.5 }
+  },
+  "radius": 8,
+  "buttonFace": {
+    "selectedLight": 0.28,
+    "overrides": {
+      "undead": { "crop": [154, 220], "selectedLight": 0.24 }
+    }
+  },
+  "plankFaces": {
+    "orc": ["key-face-rest", "key-face-pressed", "key-face-disabled"],
+    "night-elf": ["key-face-rest", "key-face-pressed", "key-face-disabled"],
+    "undead": ["key-face-rest", "key-face-pressed", "key-face-disabled"]
+  },
+  "capLight": { "top": 1.2, "side": 0.95, "strongSide": 1.1 },
+  "rim": 0.25,
+  "halo": { "width": 3, "opacity": 0.1, "saturation": 0.3, "angle": 25 },
+  "bounds": {
+    "density": [2, null],
+    "sharpness": [0.9, null],
+    "ssim": [0.95, null],
+    "meanDelta": [null, 1.5],
+    "p95Delta": [null, 3],
+    "rise": [null, 2],
+    "fringe": [null, 0],
+    "delta": [null, 10],
+    "jump": [null, 3],
+    "gradient": [null, 1.5],
+    "wrap": [null, 1.5],
+    "repeat": [null, 0.35],
+    "feature": [null, 12],
+    "dark": [null, 32],
+    "light": [78, null],
+    "spread": [null, 12],
+    "bump": [null, 2],
+    "lighting": [1.2, null],
+    "bright": [null, 0.02],
+    "clipped": [null, 0],
+    "alignment": [null, 2],
+    "labelSpread": [null, 20],
+    "shift": [null, 2],
+    "hue": [null, 15],
+    "white": [253, null],
+    "black": [null, 2],
+    "chroma": [null, 8],
+    "tint": [null, 4],
+    "pressed": [0.55, 0.65],
+    "body": [4.5, null],
+    "gold": [4.5, null],
+    "heading": [3, null],
+    "muted": [3, null]
+  },
+  "inks": {
+    "dark": { "body": "f3f4f6", "gold": "ffcc00" },
+    "light": { "body": "281c12", "heading": "774100" },
+    "rest": { "body": "ffffff", "gold": "ffcc00" },
+    "pressed": { "body": "ffffff", "gold": "ffcc00" },
+    "disabled": { "muted": "8b929e", "gold": "ffcc00" }
+  },
+  "glow": {
+    "human": ["4fa8ff"],
+    "night-elf": ["14b8a6", "8b5cf6"],
+    "orc": ["ff7a3d"],
+    "undead": ["4ade80", "8f6eba"]
+  },
+  "litGem": {
+    "human": { "hue": [200, 320], "chroma": 15 },
+    "orc": { "hue": [30, 65], "chroma": 15 },
+    "night-elf": { "hue": [275, 345], "chroma": 15 },
+    "undead": { "hue": [275, 345], "chroma": 15 }
+  },
+  "bevels": ["jewel", "plaque", "divider", "ornament", "rhythm"]
+}

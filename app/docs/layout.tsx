@@ -7,7 +7,7 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
   return (
     <SidebarProvider>
       <DocsSidebar tree={source.pageTree} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <div className="container flex-1 px-3 py-6">{children}</div>
         <DocsFooter />
       </SidebarInset>

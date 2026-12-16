@@ -1,0 +1,10 @@
+@import "./human-grain.css";
+@import "./orc-grain.css";
+@import "./night-elf-grain.css";
+@import "./undead-grain.css";
+@layer components.wc2-recipes {
+  .wc2-frame[data-tile="grain"] > .wc2-face {
+    background-image: var(--wc2-art-grain, none);
+    background-size: 64px 64px;
+  }
+}

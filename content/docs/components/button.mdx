@@ -1,19 +1,21 @@
 ---
 title: Button
-description: A Warcraft III styled button component.
+description: Send an order, follow a link or arm a command with a race-specific button.
 ---
 
+import { KitDemo } from "@/components/kit-demo";
 import { Button } from "@/components/ui/warcraftcn/button";
+import { ButtonExample } from "@/components/ui/warcraftcn/example/button";
 
-## Standard
+<KitDemo />
 
-<Button className="min-w-xs">CAMPAIGN</Button>
+Choose a race, then press Train to enable Cancel. Set `art="v2"` for painted Key and Crest buttons with motion. Omit it for the original appearance.
 
-## With Frame
+## Standard and command buttons
 
-<Button variant="frame" className="text-2xl min-w-sm">
-  CAMPAIGN
-</Button>
+<ButtonExample />
+
+Use Enter or Space on Campaign to submit an order. Commands follows a link. Heal toggles a persistent pressed state. Scout is a passive label.
 
 ## Installation
 
@@ -26,5 +28,49 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/button.json
 ```tsx
 import { Button } from "@/components/ui/warcraftcn/button";
 
-<Button>Button</Button>;
+<Button art="v2">Button</Button>
 ```
+
+With the Warcraftcn namespace configured, run `pnpm dlx shadcn@latest add @warcraftcn/button`. The installer includes the styles and local fonts. Keep Tailwind's utilities layer enabled so classes such as `px-2` can override the recipe.
+
+## Choose a kit
+
+<div className="not-prose flex flex-wrap items-center gap-4">
+  <Button art="v2" faction="human">Human</Button><Button faction="orc">Orc</Button><Button art="v2" faction="elf">Night Elf</Button><Button art="v2" faction="undead">Undead</Button>
+</div>
+
+Set `data-wc2-race` on a parent to switch a group. The closest kit wins and Human is the fallback. Use `data-wc2-theme="light"` or `"dark"` for the focus outline. Command buttons use the original style.
+
+Orc uses the original artwork even when you request `art="v2"`. Use `gap-4` (16 pixels by default) to space adjacent buttons and `flex-wrap` so narrow rows can wrap.
+
+```tsx
+<div className="flex flex-wrap gap-4" data-wc2-race="orc">
+  <Button>Train</Button>
+  <Button>Build</Button>
+  <Button>Scout</Button>
+</div>
+```
+
+## Composition
+
+<Button asChild disabled><a href="#commands">Locked orders</a></Button>
+
+```tsx
+<Button type="submit">Send</Button>
+<Button size="sm" variant="frame">Map</Button>
+<Button asChild><a href="#orders">Orders</a></Button>
+<Button command aria-pressed={armed} onClick={() => setArmed(!armed)} type="button">
+  Heal
+</Button>
+```
+
+| Prop | Values and default |
+| --- | --- |
+| `art` | `v2` for painted controls. Omit for the original style. |
+| `variant` | `default` (Key) or `frame` (Crest) |
+| `size` | `sm`, `default` or `lg`. Labels wrap. |
+| `faction` | `default` inherits. Use `human`, `orc`, `elf`, `night-elf` or `undead`. |
+| `asChild` | Defaults to false. Pass one link to keep its native navigation and ref. |
+| `command` | Defaults to false. Set `aria-pressed` to control arming. Disabled takes precedence. |
+
+Button forwards native button props, events and ref. Set `type="button"` inside forms for actions that should skip submission. Supply visible text or an accessible name. Use `disabled` to skip keyboard focus or `aria-disabled` to retain it. Import `PassiveCommand` for static content without activation. The v1 `buttonVariants` helper remains available for existing class consumers.

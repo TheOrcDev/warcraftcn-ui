@@ -1,0 +1,101 @@
+@layer properties, theme, base, components, utilities;
+
+@import "@fontsource/cinzel/latin-400.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/marcellus/latin-400.css";
+@import "@fontsource/alegreya-sans/latin-400.css";
+@import "@fontsource/alegreya-sans/latin-500.css";
+@import "@fontsource/alegreya-sans/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+
+.fantasy {
+  font-family: "Cinzel", serif;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+/* Opt-in v2 roots. The legacy .fantasy face and painted surfaces stay intact. */
+:where(.wc2, [data-wc2-race]) {
+  --wc2-command: "Marcellus", Georgia, serif;
+  --wc2-display: "Cinzel", Georgia, serif;
+  --wc2-prose: "Alegreya Sans", system-ui, sans-serif;
+  --wc2-mono: "JetBrains Mono", ui-monospace, monospace;
+  --wc2-void: #06080b;
+  --wc2-obsidian: #11161c;
+  --wc2-slate: #1d232b;
+  --wc2-tooltip: rgb(8 10 14 / 92%);
+  --wc2-iron: #2e3136;
+  --wc2-shadow: #121417;
+  --wc2-gold-highlight: #f4cf1f;
+  --wc2-gold-trim: #b88a36;
+  --wc2-gold-shadow: #5c3b0e;
+  --wc2-label: #fc0;
+  --wc2-active: #fff;
+  --wc2-body: #f3f4f6;
+  --wc2-muted: #8b929e;
+  --wc2-health: #22c55e;
+  --wc2-health-low: #facc15;
+  --wc2-health-critical: #ef4444;
+  --wc2-mana: #3b82f6;
+  --wc2-xp: #9333ea;
+  --wc2-training: #eab308;
+  --wc2-parchment: #f6ead1;
+  --wc2-ink: #281c12;
+  --wc2-dark-gold: #774100;
+  --wc2-focus: #87deff;
+  --wc2-focus-light: #005983;
+  --wc2-space: 4px;
+}
+
+@layer components {
+  :where(.wc2, [data-wc2-race]) {
+    --wc2-cobalt-highlight: #224be0;
+    --wc2-cobalt-mid: #0e238a;
+    --wc2-cobalt-deep: #060f47;
+    --wc2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --wc2-motion: 1;
+    --wc2-hover: calc(120ms * var(--wc2-motion));
+    --wc2-press: calc(50ms * var(--wc2-motion));
+    --wc2-release: calc(100ms * var(--wc2-motion));
+    --wc2-enter: calc(220ms * var(--wc2-motion));
+    --wc2-exit: calc(130ms * var(--wc2-motion));
+    --wc2-lift: calc(80ms * var(--wc2-motion));
+    --wc2-expand: calc(160ms * var(--wc2-motion));
+    --wc2-flash: calc(180ms * var(--wc2-motion));
+    --wc2-spark: calc(2.2s * var(--wc2-motion));
+    --wc2-spin: calc(1.4s * var(--wc2-motion));
+    --wc2-pulse: calc(2.4s * var(--wc2-motion));
+    @media (prefers-reduced-motion: reduce) {
+      --wc2-motion: 0;
+    }
+  }
+  :where(.wc2:not([data-wc2-race] *), [data-wc2-race="human"]) {
+    --wc2-frame: #464a52;
+    --wc2-highlight: #7e848f;
+    --wc2-deep: #121721;
+    --wc2-accent: #d4a338;
+    --wc2-enamel: #2563eb;
+  }
+  [data-wc2-race="orc"] {
+    --wc2-frame: #4a3524;
+    --wc2-highlight: #78583d;
+    --wc2-deep: #18120e;
+    --wc2-accent: #d97706;
+    --wc2-enamel: #c53030;
+  }
+  [data-wc2-race="night-elf"],
+  [data-wc2-race="elf"] {
+    --wc2-frame: #3a2d1f;
+    --wc2-highlight: #4f7a28;
+    --wc2-deep: #0f1716;
+    --wc2-accent: #14b8a6;
+    --wc2-enamel: #8b5cf6;
+  }
+  [data-wc2-race="undead"] {
+    --wc2-frame: #2a2c33;
+    --wc2-highlight: #525663;
+    --wc2-deep: #0d0f14;
+    --wc2-accent: #4ade80;
+    --wc2-enamel: #a68a4b;
+  }
+}

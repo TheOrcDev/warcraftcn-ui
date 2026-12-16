@@ -1,0 +1,244 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "numpy==2.5.5", "cairosvg==2.9.1"]
+# ///
+"""Audit shipped images and component references from the repo root."""
+
+import csv
+import hashlib
+import json
+import re
+from io import BytesIO
+from pathlib import Path
+from subprocess import run
+
+import cairosvg
+import numpy as np
+from assets.delivery import ORIGIN, audit, inventory, location
+from assets.frames import audit_frame, audit_joins, require
+from PIL import Image
+
+library = Path("components/ui/warcraftcn")
+assets = library / "assets"
+site = Path("public/site")
+races = {"human", "orc", "night-elf", "undead"}
+tiles = {"enamel", "grain", "stone", "paper"}
+with (Path(__file__).parent / "assets/face-insets.csv").open() as table_file:
+    face_insets = {row["id"]: row for row in csv.DictReader(table_file)}
+paintings = {}
+for manifest in sorted((Path(__file__).parent / "assets").glob("*.csv")):
+    if manifest.name == "parts-v2.csv":
+        continue
+    with manifest.open() as sources:
+        rows = csv.DictReader(sources)
+        if not {"race", "id", "key"}.issubset(rows.fieldnames or ()):
+            continue
+        for row in rows:
+            asset = assets / row["race"] / (row["id"] + ".webp")
+            require(asset not in paintings, f"duplicate painting record for {asset}")
+            row["key"] = row["key"].lower().removeprefix("#")
+            require(row["key"] in {"ffff00", "ff00ff"}, f"unknown key for {asset}")
+            paintings[asset] = row
+
+
+def table(name):
+    with (Path(__file__).parent / "assets" / name).open() as data:
+        next(data)
+        return {Path(path): row for path, *row in csv.reader(data)}
+
+
+def decode(path):
+    if path.suffix == ".svg":
+        return Image.open(
+            BytesIO(cairosvg.svg2png(bytestring=path.read_bytes(), output_width=128))
+        ).convert("RGBA")
+    image = Image.open(path)
+    require(image.format == path.suffix[1:].upper(), f"{path} contains {image.format}")
+    image.load()
+    return image
+
+
+def seam(strip):
+    rgb = strip[:, :, :3].astype(float) * (strip[:, :, 3:] / 255)
+    jump = abs(rgb[:, 0] - rgb[:, -1]).mean()
+    nearby = abs(np.diff(rgb[:, [0, 1, -2, -1]], axis=1))[:, [0, 2]].mean()
+    require(jump <= nearby + 5, f"seam jump {jump:.1f} over neighboring {nearby:.1f}")
+
+
+def audit_export(path, image, contract):
+    width, height, y, x, kib = map(int, contract)
+    require(image.size == (width, height), f"{path} expected {width}x{height}")
+    require(path.stat().st_size <= 1024 * kib, f"{path} exceeds {kib} KiB")
+    pixels = np.asarray(image.convert("RGBA"))
+    if y or x:
+        audit_frame(image, (y, x))
+        for band in [
+            pixels[:y, x:-x],
+            pixels[-y:, x:-x],
+            pixels[y:-y, :x].swapaxes(0, 1),
+            pixels[y:-y, -x:].swapaxes(0, 1),
+        ]:
+            seam(band)
+            # Ignore the feathered edges, but require an opaque core through
+            # every cross-section of the painted strip, including its joins.
+            alpha = band[:, :, 3]
+            painted = alpha >= 128
+            start = painted.argmax(axis=0)
+            end = len(alpha) - painted[::-1].argmax(axis=0)
+            margin = (end - start) // 4
+            row = np.arange(len(alpha))[:, None]
+            core = (row >= start + margin) & (row < end - margin)
+            require((alpha[core] >= 245).all(), "translucent solid band")
+        if path in paintings:
+            audit_joins(image, (y, x), paintings[path])
+    elif path.stem in tiles:
+        require(pixels[:, :, 3].min() == 255, f"transparent tile {path}")
+        seam(pixels)
+        seam(pixels.swapaxes(0, 1))
+    red, green, blue, alpha = pixels.astype(np.int16).transpose(2, 0, 1)
+    if path.name == "social.png":
+        return  # White type is intentional.
+    yellow = paintings.get(path, {}).get("key") == "ffff00"
+    other, low = (green, blue) if yellow else (blue, green)
+    cast = np.minimum(red, other) - low
+    fringe = (alpha >= 16) & (alpha < 255) & (cast >= 64) & (abs(red - other) < 48)
+    require(not fringe.any(), "yellow key fringe" if yellow else "magenta key fringe")
+    white = (pixels[:, :, :3].min(axis=2) == 255) & (alpha >= 128)
+    require(not (white[:-1, :-1] & white[1:, :-1] & white[:-1, 1:] & white[1:, 1:]).any(),
+            "clipped highlights")
+
+
+def references():
+    # Registry builds mirror only the URLs used by already-installed v1 CSS.
+    public = Path("public/warcraftcn")
+    if public.exists():
+        shipped = json.loads(Path("registry/shipped-v1.json").read_text())["assets"]
+        actual = {
+            path.relative_to(public).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in public.rglob("*") if path.is_file()
+        }
+        require(actual == shipped, "public/warcraftcn differs from shipped v1 assets")
+    for root in (library, Path("app"), Path("content/docs")):
+        for path in root.rglob("*"):
+            if path.is_file() and path.suffix in {
+                ".css",
+                ".tsx",
+                ".ts",
+                ".js",
+                ".jsx",
+                ".mdx",
+                ".md",
+            }:
+                check_source(path, root == library)
+
+
+def check_source(path, component):
+    text = path.read_text()
+    if path.parent == library / "styles/v2" and path.suffix == ".css":
+        # Restrict the exception to the exact generated URL tokens. The index
+        # check below also verifies selectors, part ownership and CSS bytes.
+        for url in art_urls:
+            text = text.replace(f'url({url})', 'url("data:image/webp;base64,")')
+    # Docs can link to the registry and other websites. Asset references
+    # and font CSS must still work without contacting another origin.
+    forbidden = r"""wc3-refs|/archive/|(?<![\w.-])/warcraftcn/|(?:https?:)?//(?:www\.)?warcraftcn\.com/(?!r/)"""
+    external = r"""(?:https?:)?//"""
+    remote_asset = (
+        rf"""{external}[^\s"'()]+\.(?:avif|cur|gif|ico|jpe?g|png|svg|webp|woff2?|ttf)\b"""
+    )
+    remote_source = rf"""(?:src\s*=\s*{{?\s*|url\(\s*|@import\s+|!\[[^\]]*\]\()["']?{external}"""
+    require(
+        not re.search(f"{forbidden}|{remote_asset}|{remote_source}", text, re.IGNORECASE),
+        f"nonlocal reference in {path}",
+    )
+    for ref in re.findall(r"""(?:url\(\s*|@import\s+)["']?([^"'\s)]+)""", text):
+        if ref.startswith(("data:image/", "@fontsource/", "${")):
+            continue
+        if not component:
+            continue
+        target = (path.parent / ref).resolve()
+        require(
+            target.is_relative_to(library.resolve()) and target.is_file(),
+            f"{path}: invalid URL {ref}",
+        )
+    for ref in re.findall(
+        r"""(?:from |import )["'](\.[^"']+\.(?:png|webp|css|svg|cur|avif))["']""", text
+    ):
+        require((path.parent / ref).is_file(), f"{path}: missing {ref}")
+    if path.suffix == ".css":
+        for rule in text.split("}"):
+            for tile in tiles:
+                if f"/{tile}.webp" in rule or (
+                    f'data-tile="{tile}"' in rule and ".wc2-face" in rule
+                ):
+                    size = (
+                        "64px 32px"
+                        if tile == "enamel"
+                        else (r"80px(?: 80px)?" if tile == "stone" else r"64px(?: 64px)?")
+                    )
+                    require(
+                        re.search(rf"background-size:\s*{size}\s*;", rule),
+                        f"{path}: invalid {tile} scale",
+                    )
+
+
+parts = inventory()
+audit(parts)
+# Pinned historical URLs still serve installed registries. New unreferenced files fail.
+retired = set(map(Path, Path("scripts/assets/retired-v2.txt").read_text().splitlines()))
+live = {Path("public/art/v2") / location(row, f) for row in parts for f in row["files"]}
+art = {p for p in Path("public/art").rglob("*") if p.is_file()}
+require(retired <= art, f"missing historical art: {sorted(retired-art)}")
+require(art <= live | retired, f"orphan art: {sorted(art-live-retired)}")
+art_urls = {ORIGIN + location(row, f) for row in parts for f in row["files"]}
+references()
+if parts or (library / "styles/art.css").exists():
+    run(["scripts/index-art", "--check"], check=True)
+legacy = table("legacy.csv")
+budgets = table("budgets.csv")
+files = set(legacy)
+for root in (assets, site):
+    files.update(p for p in root.rglob("*") if p.is_file() and p.suffix not in {".ts", ".txt"})
+seen = {}
+for path in sorted(files):
+    require(path.is_file(), f"missing {path}")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(sha not in seen, f"{path} duplicates {seen.get(sha)}")
+    seen[sha] = path
+    image = decode(path)
+    if path in legacy:
+        size, expected = legacy[path]
+        require(
+            path.stat().st_size <= int(size) and sha == expected,
+            f"changed legacy art {path}",
+        )
+        continue
+    require(Path(path.name) in budgets, f"unknown export {path}")
+    if path.name in {"emblem.webp", "vista.avif", "social.png", "favicon.png"}:
+        require(path.parent == site, f"site asset outside public/site: {path}")
+    else:
+        require(
+            path.parent in {assets / race for race in races},
+            f"invalid race folder {path}",
+        )
+        for race in races:
+            require((assets / race / path.name).is_file(), f"missing {race}/{path.name}")
+    try:
+        audit_export(path, image, budgets[Path(path.name)])
+        if path in paintings:
+            require(sha == paintings[path]["webp_sha256"], "changed painting hash")
+            if path.stem in face_insets:
+                # The last 4x pixel outside the face must still be painted on
+                # all four sides, including the lengths inside corner cells.
+                offset = 4 * float(face_insets[path.stem][path.parent.name])
+                require(offset.is_integer() and 1 < offset < min(image.size) / 2, "face inset")
+                edge = int(offset) - 1
+                alpha = np.asarray(image.getchannel("A"))
+                for side in (alpha, alpha[::-1], alpha.T, alpha.T[::-1]):
+                    require(side[edge, edge:-edge].min() >= 245, "gap between rim and face")
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from error
+if Path("scripts/assets/parts-v2.csv").is_file():
+    run(["scripts/audit-parts"], check=True)
+print(f"check-assets passed: {len(files)} unique images, {len(legacy)} frozen legacy files")
