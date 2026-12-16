@@ -12,6 +12,7 @@ import re
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from assets.delivery import LIMITS, ORIGIN, RACES, ROOT, audit, location, render
 from PIL import Image
@@ -37,6 +38,15 @@ with TemporaryDirectory() as tmp:
     assert remote.count(ORIGIN) == 2 and "@media" in remote and ORIGIN not in local
     assert [hashlib.sha256(base64.b64decode(b)).hexdigest()
             for b in re.findall('base64,([^"]+)', local)] == [f["sha256"] for f in row["files"]]
+    # A future origin or filename change must not break out of url().
+    for unsafe in (" ", "\n", "'", '"', "(", ")", "\\", ";", "é"):
+        with patch("assets.delivery.ORIGIN", ORIGIN + unsafe):
+            try:
+                list(render([row], races))
+            except ValueError as error:
+                assert "unsafe art URL" in str(error)
+            else:
+                raise AssertionError(f"unquoted URL accepted {unsafe!r}")
     for bad in [dict(row, race="../orc"), dict(row, id="a?b"), dict(row, slice="20%"),
                 dict(row, files=row["files"][1:]), dict(row, component="unknown")]:
         try:
