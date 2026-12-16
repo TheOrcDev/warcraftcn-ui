@@ -14,10 +14,17 @@ const kits = {
   "night-elf": "Night Elf",
   undead: "Undead",
 };
+const cues: Record<string, string> = {
+  human: "Watch the inner shade lift.",
+  orc: "Iron and rawhide stay still.",
+  "night-elf": "Watch the two leaf sprays sway.",
+  undead: "Watch the cloth swing from its rod.",
+};
 const actions = ["Recruit", "Send scout"];
 
 export default function Motion({ paint }: { paint: string }) {
   const [race, setRace] = useState("human");
+  const [paper, setPaper] = useState(false);
   const [light, setLight] = useState(false);
   const [disabled, setDisabled] = useState(false);
   const [selected, setSelected] = useState("");
@@ -37,13 +44,13 @@ export default function Motion({ paint }: { paint: string }) {
       data-wc2-theme={light ? "light" : "dark"}
     >
       <Head>
-        <title>Button motion · warcraftcn</title>
+        <title>Button and Card motion · warcraftcn</title>
         <meta content="noindex" name="robots" />
       </Head>
       <style>{paint}</style>
       <div className="mx-auto max-w-[660px] text-center [font-family:var(--wc2-prose)]">
         <h1 className="text-sm uppercase tracking-[.19em]">
-          Warcraftcn · Button motion
+          Warcraftcn · Button and Card motion
         </h1>
         <div className="my-4 flex flex-wrap justify-evenly text-lg">
           {Object.entries(kits).map(([id, name]) => (
@@ -62,7 +69,12 @@ export default function Motion({ paint }: { paint: string }) {
             </button>
           ))}
         </div>
-        <Card art="v2" className="items-center gap-6 py-12" key={race}>
+        <Card
+          art="v2"
+          className="items-center gap-5 py-10"
+          key={race}
+          tile={paper ? "paper" : "stone"}
+        >
           <h2 className="wc2-plaque w-full max-w-[310px] text-(--wc2-label) [font:1.15rem/40px_var(--wc2-command)]">
             War council
           </h2>
@@ -94,9 +106,13 @@ export default function Motion({ paint }: { paint: string }) {
             ))}
           </div>
           <div aria-hidden="true" className="wc2-divider w-full max-w-96" />
-          <p>Hold to press. Tap to select or clear.</p>
+          <p>
+            Hold to press. Tap to select or clear.
+            <br />
+            {cues[race]}
+          </p>
         </Card>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-7 text-lg">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 text-lg">
           <button
             className="min-h-11 w-28 cursor-pointer underline underline-offset-4 disabled:opacity-60"
             disabled={disabled || replay}
@@ -108,6 +124,14 @@ export default function Motion({ paint }: { paint: string }) {
           >
             {replay ? "Replaying…" : "Replay hover"}
           </button>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              checked={paper}
+              onChange={() => setPaper(!paper)}
+              type="checkbox"
+            />
+            Paper
+          </label>
           <label className="flex min-h-11 items-center gap-2">
             <input
               checked={disabled}
