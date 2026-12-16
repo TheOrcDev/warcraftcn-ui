@@ -154,6 +154,7 @@
     &::before {
       display: none;
     }
+    /* Round from the cut. Pin the cross axis to the packed sheet and gutter. */
     & > .wc2-rails {
       position: absolute;
       inset: 0;
@@ -161,7 +162,7 @@
       container: var(--wc2-rails) / size;
       pointer-events: none;
       /* Cross-fade existing paint only. The far end stays on its cut.
-         The 50% point of each 20px mask is the audited split. */
+         Check the full 20px overlap for ghosting and its midpoint for steps. */
       & > span {
         --span: 0;
         --split: none;
@@ -193,21 +194,31 @@
         background:
           var(--wc2-keep-h) left top / var(--wc2-keep-h-period) 58px round
           no-repeat;
+        /* A full tile cannot fit at 0.75–1.35× below ¾ or between
+           1.35 and 1½ periods. Keep both painted ends at those widths. */
         @container wc2-human (223px < width < 239px) {
           --span: 115.5;
           background-repeat: repeat-x;
           background-size: calc(9900% / var(--span)) 58px;
+        }
+        @container wc2-human (118px <= width < 126px) {
+          &:first-child {
+            --cut: 11px;
+          }
         }
         @container wc2-human (width < 165px) {
           --split: "";
           background-repeat: no-repeat;
         }
         @container wc2-night-elf (width < 230px) or (287px < width < 302px) {
-          --cut: 4px;
+          --cut: 17px;
           --split: "";
           background-repeat: no-repeat;
-          @container wc2-night-elf (width >= 215px) {
-            --cut: 7px;
+          @container wc2-night-elf (width < 194px) {
+            --cut: 10px;
+          }
+          @container wc2-night-elf (217px <= width < 230px) {
+            --cut: 6px;
           }
           @container wc2-night-elf (width > 287px) {
             --cut: 11px;
@@ -216,24 +227,47 @@
             --cut: 19px;
           }
         }
+        /* Fit a second bone by placing the original pair of knobs at
+           centre. Keep the two outer ends and the centre at native pitch. */
         @container wc2-undead (width < 319px) {
           --cut: 3px;
           --split: "";
           background-repeat: no-repeat;
+          /* On very short rails the two painted shaft highlights are at
+             different positions. Keep the mask clear of each highlight. */
+          @container wc2-undead (width < 130px) {
+            --cut: 15px;
+            &:first-child {
+              @container wc2-undead (width < 91px) {
+                --cut: 9px;
+              }
+              @container wc2-undead (width >= 101.5px) {
+                --cut: 0px;
+              }
+              @container wc2-undead (width >= 120px) {
+                --cut: 12px;
+              }
+            }
+            &:nth-child(2) {
+              @container wc2-undead (width < 99.5px) {
+                --cut: 5px;
+              }
+            }
+          }
           @container wc2-undead (width >= 210px) {
             --cut: 11px;
           }
-          @container wc2-undead (width >= 227px) {
+          @container wc2-undead (width >= 226px) {
             &::before {
               inset: 0 calc(50% - 50px);
               content: "";
               background-repeat: repeat-x;
               background-position-x: calc(50% + 58px);
-              @container wc2-undead (276px <= width < 299px) {
+              @container wc2-undead (274px <= width < 298px) {
                 inset-inline: calc(50% - 44px);
               }
-              @container wc2-undead (width >= 299px) {
-                inset-inline: calc(50% - 55px);
+              @container wc2-undead (width >= 298px) {
+                inset-inline: calc(50% - 56px);
               }
             }
           }
@@ -255,7 +289,7 @@
           &::before {
             inset-inline: calc(50% - 61px);
             @container wc2-undead (width >= 299px) {
-              inset-inline: calc(50% - 57px);
+              inset-inline: calc(50% - 58px);
             }
           }
         }
@@ -270,6 +304,8 @@
         @media (min-resolution: 1.5dppx) {
           --cross: 48px;
         }
+        /* Short runs use a window of the same sheet ending at a mortar joint.
+           Bridge the 1.35–1.5 period gap with one more whole block. */
         @container wc2-human (height < 167px) or (224px < height < 240px) {
           --span: 82.5;
           background-repeat: repeat-y;
@@ -278,14 +314,16 @@
             --span: 112;
           }
         }
+        /* Where no mortar window matches both lips, register each end
+           at its original cut. Meet inside the stone or bone shaft. */
         @container wc2-night-elf (height < 224px) or (296px < height < 315px) {
           --split: "";
           background-repeat: no-repeat;
           @container wc2-night-elf (height >= 184px) {
-            --cut: 19px;
+            --cut: 18px;
           }
-          @container wc2-night-elf (height >= 201px) {
-            --cut: 1px;
+          @container wc2-night-elf (height >= 193px) {
+            --cut: -9px;
           }
         }
         @container wc2-undead (height < 217px) {
@@ -293,12 +331,17 @@
           --split: "";
           background-repeat: no-repeat;
           background-size: var(--cross) 86px;
+          /* Keep the contact shadows at the audited pitch and bridge the
+             middle with straight shaft before the knobs meet. */
           @container wc2-undead (height > 181px) {
             &::before {
               inset: calc(50% - 26px) 0;
               content: "";
               background-position-y: center;
-              @container wc2-undead (height >= 197px) {
+              @container wc2-undead (height < 184px) {
+                inset-block: calc(50% - 25px);
+              }
+              @container wc2-undead (height >= 196px) {
                 inset-block: calc(50% - 22px);
               }
             }
@@ -318,6 +361,7 @@
         right: 0;
         background-position-x: right;
       }
+      /* The previous Orc plate repeats at native pitch under the caps. */
       @container wc2-orc (height > 0px) {
         & > :nth-child(-n + 2) {
           background-repeat: repeat-x;

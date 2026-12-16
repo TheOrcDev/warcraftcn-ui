@@ -37,9 +37,11 @@ def measure(rgb, mask, d, cut, block=False):
         y = np.flatnonzero(alpha > .5)
         require(len(y) and y[0] and y[-1]<len(alpha)-1, "missing or clipped band")
         return np.array([y[0], y[-1]+1])/d
-    outer,inner = abs(boundaries(offset)-boundaries(1))
+
     centre,width,brightness = abs(lip(a[6*d:],d)-lip(b[6*d:],d))
-    result = dict(outer=outer, inner=inner, centre=centre, thickness=width, brightness=brightness)
+    result = dict(centre=centre, thickness=width, brightness=brightness)
+    if mask is not None:
+        result["outer"],result["inner"] = abs(boundaries(offset)-boundaries(1))
     if block:
         # The block occludes the stone. Only the exposed run and lip can be compared.
         return result
@@ -68,6 +70,59 @@ def allowance(bounds, natural, block, d, joint):
                 brightness=min(6.,max(bounds["brightness"],brightness)))
 
 
+def layer_delta(a, b):
+    # Compare corresponding pixels before averaging. A shifted crack must
+    # not disappear just because the two stones have the same mean colour.
+    return deltaE_ciede2000(rgb2lab(a), rgb2lab(b)).mean(axis=(-2,-1))
+
+
+def natural_blends(raw, d, ends):
+    # Adjacent full 20 × 20 patches, every CSS px along the complete runs.
+    # Exclude the cap shadow and never calibrate on a masked split.
+    band = raw[6*d:26*d,(ends[0]+10)*d:-(ends[1]+10)*d]
+    n = 20*d
+    lab = rgb2lab(band)
+    columns = deltaE_ciede2000(lab[:,:-n],lab[:,n:]).mean(0)
+    return np.convolve(columns,np.ones(n)/n,mode="valid")[::d]
+
+
+def sweep(directory, rows, d, limit, split_limits, failed):
+    # The atlas packs horizontal and vertical strips with a 6px gutter.
+    def chips(layer):
+        image = np.asarray(Image.open(directory/f"{layer}.png").convert("RGB"))
+        for row in rows:
+            k = row["side"]
+            x,y = row["x"]*d,row["y"]*d
+            for point in row["seams"]:
+                start = round((6+point)*d)-10*d
+                if k<2:
+                    chip = image[y:y+32*d,x+start:x+start+20*d]
+                else:
+                    chip = image[y+start:y+start+20*d,x:x+32*d].swapaxes(0,1)
+                require(chip.shape==(32*d,20*d,3), "clipped blend")
+                yield chip[::-1] if k%2 else chip
+
+    sides = ("top","bottom","left","right")
+    names = [f'{row["size"]}/{sides[row["side"]]}/split{i}'
+             for row in rows for i in range(len(row["seams"]))]
+    require(len(names)==len(set(names))>0, "missing or duplicate blends")
+    samples = {layer:np.stack(list(chips(layer))) for layer in ("paint","lower","upper")}
+    require(not np.array_equal(samples["lower"],samples["upper"]), "identical layer captures")
+    result = {}
+    for j in range(0,len(names),64):
+        diffs = layer_delta(*(samples[key][j:j+64,6*d:26*d] for key in ("lower","upper")))
+        for i,delta in enumerate(diffs,j):
+            name = names[i]
+            bounds = split_limits[name.split("/")[1]]
+            metrics = measure(samples["paint"][i]/255,None,d,10)
+            if not 0<=delta<=limit or any(not 0<=value<=bounds[key] for key,value in metrics.items()):
+                failed.append(name)
+            result[name] = dict(metrics,layers=delta)
+    print("blends",len(result),"failed",len(result.keys() & set(failed)),"layer limit",round(limit,3),"worst",
+          {k:round(float(max(r[k] for r in result.values())),3) for k in result[names[0]]})
+    return result
+
+
 def audit(directory, limits):
     info = json.loads((directory/"joins.json").read_text())
     d = info["dpr"]
@@ -79,7 +134,7 @@ def audit(directory, limits):
                 if r["race"]==info["race"] and r["id"].startswith("keep-run-")}
     cuts = json.loads(runs["top"]["cuts"])
     results, internal, reference = {}, [], []
-    natural, splits = {}, {}
+    natural, splits, patches = {}, {}, []
     for case in info["cards"]:
         tile, w, height = case["tile"], case["width"], case["height"]
         x, y = case["x"], case["y"]
@@ -123,6 +178,7 @@ def audit(directory, limits):
                 # Keep the original complete-run reference population. Short
                 # windows omit interior joints and must not set their own limits.
                 if height == 260 and w in (320,360,480,640,960):
+                    patches.extend(natural_blends(raw,d,ends))
                     natural.setdefault(side,[]).extend(natural_lip(pixels,d,ends))
                     count = round(span/period)
                     for joint in joints[1:-1]:
@@ -167,5 +223,14 @@ def audit(directory, limits):
     if splits:
         peaks = {k:round(float(max(r[k] for r in splits.values())),3) for k in next(iter(splits.values()))}
         print("splits",len(splits),"worst",peaks,"failed",len(splits.keys() & set(failed)))
-    (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, byRun=by_run, splits=splits, splitLimits=split_limits, results=results, failed=failed)))
+    layer_limit = float(np.percentile(patches,90)) if patches else None
+    blends = {}
+    if splits:
+        strips = info.get("strips",[])
+        required = {"human":220, "night-elf":568, "undead":1164}
+        require(len(strips)==required[info["race"]], "incomplete half-pixel sweep")
+        blends = sweep(directory,strips,d,layer_limit,split_limits,failed)
+        if failed:
+            print("failed joins",failed[:10])
+    (directory/"results.json").write_text(json.dumps(dict(layerLimit=layer_limit, blends=blends, bounds=bounds, byRun=by_run, splits=splits, splitLimits=split_limits, results=results, failed=failed)))
     return failed
