@@ -4,21 +4,18 @@
     --wc2-rim-time:120ms;
     --wc2-centre-time:120ms;
     --wc2-fade:initial;
-    --wc2-down:50ms;
-    --wc2-up:100ms;
+    --wc2-down:50ms; --wc2-up:100ms;
     --wc2-breathe:none;
   }
   [data-wc2-race=orc] {
     --wc2-rim-time:70ms;
     --wc2-centre-time:150ms;
-    --wc2-down:60ms;
-    --wc2-up:150ms;
+    --wc2-down:60ms; --wc2-up:150ms;
   }
   [data-wc2-race=night-elf],[data-wc2-race=elf] {
     --wc2-rim-time:200ms;
     --wc2-centre-time:260ms;
-    --wc2-down:70ms;
-    --wc2-up:180ms;
+    --wc2-down:70ms; --wc2-up:180ms;
     --wc2-breathe:wc2-breathe 1600ms ease-in-out 260ms;
     --wc2-trough:0.62;
   }

@@ -22,12 +22,10 @@ export default function Motion({ paint }: { paint: string }) {
   const [disabled, setDisabled] = useState(false);
   const [selected, setSelected] = useState("");
   const [replay, setReplay] = useState(false);
-  useEffect(() => {
-    // Activate native :active on iOS, without cancelling scrolling or click.
-    const touch = () => undefined;
-    document.addEventListener("touchstart", touch, { passive: true });
-    return () => document.removeEventListener("touchstart", touch);
-  }, []);
+  // Some touch browsers dispatch a tap without ever matching :active.
+  const [held, setHeld] = useState("");
+  const release = () => setHeld("");
+  const replayState = replay ? "hover" : undefined;
   useEffect(() => {
     if (!replay) {
       return;
@@ -57,6 +55,7 @@ export default function Motion({ paint }: { paint: string }) {
               className="min-h-11 cursor-pointer px-1 underline-offset-8 aria-pressed:font-bold aria-pressed:underline"
               key={id}
               onClick={() => {
+                release();
                 setRace(id);
                 setReplay(false);
                 setSelected("");
@@ -84,12 +83,16 @@ export default function Motion({ paint }: { paint: string }) {
                   aria-pressed={selected === action}
                   art="v2"
                   className="select-none"
-                  data-feedback={replay ? "hover" : undefined}
+                  data-feedback={held === action ? "press" : replayState}
                   disabled={disabled}
                   onClick={() => {
                     setReplay(false);
                     setSelected(selected === action ? "" : action);
                   }}
+                  onPointerCancel={release}
+                  onTouchCancel={release}
+                  onTouchEnd={release}
+                  onTouchStart={() => setHeld(action)}
                   type="button"
                   variant={i ? "frame" : "default"}
                 >
@@ -118,6 +121,7 @@ export default function Motion({ paint }: { paint: string }) {
               checked={disabled}
               onChange={() => {
                 setReplay(false);
+                release();
                 setDisabled(!disabled);
               }}
               type="checkbox"
