@@ -4,7 +4,14 @@
    All decorative children are empty, aria-hidden siblings before the label. */
 @layer components.wc2-recipes {
   .wc2-frame[data-art="v2"]:where(
-      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+      :not(
+          [data-wc2-race]:not(
+              [data-wc2-race="human"],
+              [data-wc2-race="night-elf"],
+              [data-wc2-race="elf"]
+            )
+            :not([data-wc2-race])
+        )
     ) {
     --band: 7px;
     --cap: 18px;
@@ -69,6 +76,8 @@
       border-image: var(--run) var(--slice) / var(--joint) round;
     }
     &[data-class="control"]::before {
+      --joint: calc(var(--cap) + var(--wc2-key-outset, 0px));
+      border-image-outset: var(--wc2-key-outset, 0px);
       border-image-repeat: round stretch;
     }
     & > .wc2-face {
@@ -106,7 +115,7 @@
       inset: var(--wc2-glow-inset, 0);
       border-image:
         var(--wc2-key-glow, none) var(--wc2-key-glow-slice, 25%) / var(--cap)
-        32px round stretch;
+        var(--wc2-key-glow-end, 32px) round stretch;
       mix-blend-mode: plus-lighter;
       opacity: var(--rim);
       transition: opacity var(--wc2-hover) var(--wc2-ease);
@@ -245,7 +254,14 @@
 
 @layer components {
   .wc2-frame[data-art="v2"]:where(
-      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+      :not(
+          [data-wc2-race]:not(
+              [data-wc2-race="human"],
+              [data-wc2-race="night-elf"],
+              [data-wc2-race="elf"]
+            )
+            :not([data-wc2-race])
+        )
     ) {
     &[aria-invalid="true"] {
       --rim: 0.8;
@@ -255,7 +271,7 @@
     &:has(> :focus-visible) {
       z-index: 1;
       outline: 2px solid light-dark(var(--wc2-focus-light), var(--wc2-focus));
-      outline-offset: 2px;
+      outline-offset: var(--wc2-focus-offset, 2px);
     }
     @media (hover: hover) and (pointer: fine) {
       &:where([data-rule="action"], [data-rule="choice"]):hover,
@@ -338,7 +354,14 @@
    can still shrink it to the shared 116px minimum in button.css. */
 @layer components {
   .wc2-frame.wc2-button[data-recipe][data-art="v2"]:where(
-      :not([data-wc2-race]:not([data-wc2-race="human"]) :not([data-wc2-race]))
+      :not(
+          [data-wc2-race]:not(
+              [data-wc2-race="human"],
+              [data-wc2-race="night-elf"],
+              [data-wc2-race="elf"]
+            )
+            :not([data-wc2-race])
+        )
     ) {
     --inline-padding: 32px;
     max-inline-size: min(100%, var(--wc2-key-face-limit, 100%));

@@ -112,6 +112,16 @@ def render(rows, races, local=False):
         base = groups[slug][scope, 1]
         if kind == "face":
             validate_centre(row, policy)
+        # Keep each race's native frame and rail dimensions at either DPR.
+        if name == "key-frame":
+            base.append(f'--wc2-key-outset:{row["bleed"] or 0}px;')
+        if name == "key-glow":
+            base.append(f'--wc2-key-glow-end:{row["inset"][0]}px;')
+        if name == "keep-cap-ul":
+            base.append(f'--wc2-keep-bleed:{round(row["bleed"])}px;--wc2-keep-cap:{row["size"][0]}px;')
+        if name in ("keep-run-h-top", "keep-run-v-left"):
+            axis = "v" if row["vertical"] else "h"
+            base.append(f'--wc2-keep-{axis}:{max(row["size"])}px;')
         if kind == "face" and name == "key-face-rest":
             base.append(face_settings(row["centre"]))
         if row.get("inset"):
@@ -125,6 +135,13 @@ def render(rows, races, local=False):
             # Tailwind parses the second density as a path without the space after the comma.
             base.append(f"{var}:image-set({urls[0]} 1x, {urls[1]} 2x);")
     for slug, group in groups.items():
+        extras = {r["id"] for r in rows if r["component"] == slug
+                  and r["kind"] in {"ornament", "rhythm", "plaque", "divider", "jewel", "cap"}}
+        for race in races:
+            if (race, 1) in group:
+                for part in sorted(extras):
+                    if (slug, race, part) not in seen:
+                        group[race, 1].append(f"--wc2-{part}:none;")
         chunks = []
         common = []
         for var, values in slices[slug].items():
