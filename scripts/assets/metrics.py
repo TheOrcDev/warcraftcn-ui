@@ -247,3 +247,24 @@ def cap_pass(values, policy):
             and min(sides) >= limits["side"]
             and (values["bevel"] >= policy["bounds"]["lighting"][0]
                  or max(sides) >= limits["strongSide"]))
+
+
+def centre_feature(strip, kind):
+    """Look for a repeating mark in the central 40% of the panel between the bevels."""
+    h = len(strip)
+    margin = round(h * .3)
+    level = rgb2lab(strip[margin:h-margin, :, :3])[..., 0]
+    if kind == "divider":
+        # A divider has no text panel. Check the shaft along its length so
+        # its continuous light and shadow stripes aren't counted as marks.
+        level = np.median(level, axis=0, keepdims=True)
+    return abs(level-ndi.gaussian_filter(level, 3, mode=("reflect", "wrap"))).max()
+
+
+def plaque_light(job, sources, file, policy):
+    waiver = policy["undeadP15"]
+    if ((job["race"], job["kind"], job["id"]) == ("undead", "plaque", "plaque")
+            and file["dpr"] == 2 and sources == [waiver["source"]]
+            and file["sha256"] == waiver["export2x"]):
+        return waiver["lighting"]
+    return policy["bounds"]["lighting"][0]

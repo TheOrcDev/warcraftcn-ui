@@ -69,6 +69,53 @@ def motif_settings(motif, n):
     return bounds
 
 
+def rail_settings(job, stock):
+    """Validate a measured pitch correction in source pixels, including its healed cut."""
+    motif = job["motif"]
+    require(job["kind"] in {"plaque", "divider", "run"} and isinstance(motif, dict)
+            and set(motif) == {"rail", "fromPitch", "pitch", "count", "start", "period"},
+            "invalid rail correction")
+    require(all(isinstance(pair, list) and len(pair) == 2 and all(type(v) is int for v in pair)
+                for pair in (stock, motif["rail"])), "invalid rail dimensions")
+    vertical = job.get("vertical")
+    require(not vertical or job["kind"] == "run", "vertical correction only on runs")
+    width, height = stock[::-1] if vertical else stock
+    if job["kind"] != "run":
+        cuts = job.get("cuts")
+        require(isinstance(cuts, list) and len(cuts) == 2 and all(type(v) is int for v in cuts),
+                "missing rail cuts")
+        a, b = cuts
+        require(0 < a < b < width and job.get("inset"), "invalid rail centre")
+        width = b-a
+    top, bottom = motif["rail"]
+    old, pitch, count, start, length = (motif[k] for k in ("fromPitch","pitch","count","start","period"))
+    require(all(type(x) is int for x in (old,pitch,count,start,length,top,bottom))
+            and 0 <= top < bottom <= height and bottom-top < height
+            and old > 0 and abs(pitch-old)*20 <= old, "invalid rail or pitch change over 5%")
+    adjusted = min(width+width//20, max(width-width//20, round(width*pitch/old)))
+    require(count > 0 and count*pitch == length and length > 32 and length%2 == 0
+            and 16 <= start and start+length+16 <= min(width, adjusted), "invalid whole-motif rail cut")
+    return top, bottom, adjusted
+
+
+def align_rail(image, job, stock):
+    vertical = job.get("vertical")
+    top, bottom, adjusted = rail_settings(job, stock)
+    if vertical:
+        image = image.transpose(Image.Transpose.TRANSPOSE)
+    # Anchor the pitch correction at the leading end. Retain the common stock only.
+    width = min(adjusted, image.width)
+    band = image.crop((0, top, image.width, bottom))
+    warped = band.resize((adjusted, band.height), Image.Resampling.LANCZOS)
+    out = image.crop((0, 0, width, image.height))
+    rows = np.arange(top, bottom)
+    fade = np.minimum(rows-top+1 if top else 4, bottom-rows if bottom < image.height else 4)
+    mask = Image.fromarray(np.broadcast_to(np.minimum(255, fade*64), (band.height,))[:,None]
+                           .astype("uint8")).resize((width,band.height))
+    out.paste(warped.crop((0,0,width,band.height)), (0,top), mask)
+    return out.transpose(Image.Transpose.TRANSPOSE) if vertical else out
+
+
 def validate_run(job, stock):
     """Recheck the recorded cut from the public crop dimensions, without private stock."""
     axis = 1 if job.get("vertical") else 0
@@ -81,6 +128,11 @@ def validate_run(job, stock):
         return
     require(isinstance(stock, list) and len(stock) == 2 and all(type(v) is int and v > 0 for v in stock),
             "missing motif stock")
+    require(isinstance(motif, dict), "invalid motif settings")
+    if "rail" in motif:
+        rail_settings(job, stock)
+        require(motif["period"]*size[1-axis] >= 128*stock[1-axis], "native motif period below 128 CSS px")
+        return
     n = stock[axis]
     lo, hi = motif_settings(motif, n)
     pitch, count, start, length = (motif.get(k) for k in ("pitch", "count", "start", "period"))
@@ -135,7 +187,11 @@ def period(image, vertical=False, motif=None, css_size=None):
     pairs = ((i, j) for i in range(16, min(64, n//4))
              for j in range(max(n - 64, 3*n//4), n - 15) if (j-i) % 2 == 0)
     if motif is not None:
-        pairs = motif_cuts(image, axis, motif)
+        if "rail" in motif:
+            start = motif["start"]
+            pairs = [(start, start+motif["period"])]
+        else:
+            pairs = motif_cuts(image, axis, motif)
         require("gapPeriod" not in motif or css_size is not None, "gap search requires CSS size")
 
     def healed(pair):
@@ -411,7 +467,10 @@ def glow_widths(image, size):
 
 def master(job, root, *, reference=None):
     kind = job["kind"]
-    require("motif" not in job or kind == "run", "motif is only valid on runs")
+    rail = isinstance(job.get("motif"), dict) and "rail" in job["motif"]
+    require("motif" not in job or kind == "run" or
+            (rail and kind in {"plaque","divider"} and job.get("inset") and job.get("cuts")),
+            "motif is only valid on runs and repeating 3-slice centres")
     if job.get("key"):
         job["key"] = job["key"].lower()
     flip = job.get("flipX", False)
@@ -473,6 +532,8 @@ def master(job, root, *, reference=None):
             job["anchor"] = [(ax-l)/image.width, (ay-t)/image.height]
     if kind == "run":
         stock = list(image.size)
+        if rail:
+            image = align_rail(image, job, stock)
         image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
         validate_run(job, stock)
     if kind == "fill":
@@ -524,7 +585,9 @@ def master(job, root, *, reference=None):
                     run = heal_axis(stock, bleed)
                     piece = straight(np.roll(run, len(run)//2, axis=0).swapaxes(0, 1))
                 else:
-                    piece = period(piece)
+                    if rail:
+                        piece = align_rail(piece, job, list(image.size))
+                    piece = period(piece, motif=job.get("motif"))
             out.paste(scaled(piece, (width,size[1]), "x" if repeat else ""), (x,0))
         return out
     out = scaled(image, size, wrap_axes(job))

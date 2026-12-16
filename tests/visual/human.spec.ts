@@ -1,4 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+
+const test = base.extend({
+  page: async ({ page }, use) => {
+    const failures: string[] = [];
+    page.on("requestfailed", (request) => {
+      if (request.resourceType() === "image") {
+        failures.push(request.url());
+      }
+    });
+    page.on("response", (response) => {
+      if (
+        response.request().resourceType() === "image" &&
+        response.status() >= 400
+      ) {
+        failures.push(`${response.status()} ${response.url()}`);
+      }
+    });
+    await use(page);
+    expect(failures).toEqual([]);
+  },
+});
 
 test("Human pilot art and proportions", async ({ page }) => {
   const images: string[] = [];
@@ -151,15 +172,15 @@ for (const [race, joint, bleed, glowEnd, cap, rail] of [
   });
 }
 
-test("Button and Card inherit the nearest of three race providers", async ({
-  page,
-}) => {
-  await page.goto("/preview/orc");
-  const button = page.locator(".wc2-button:not([data-wc2-race])").first();
-  const stone = page.locator('[data-material="stone"] > .wc2-face');
-  // Main stays Orc. Nest each new provider inside the previous one.
-  for (const race of ["orc", "night-elf", "undead"]) {
-    if (race !== "orc") {
+const order = ["human", "orc", "night-elf", "undead"];
+for (const races of [order, [...order].reverse()]) {
+  test(`Button and Card inherit the nearest provider: ${races.join(" / ")}`, async ({
+    page,
+  }) => {
+    await page.goto("/preview/orc");
+    const button = page.locator(".wc2-button:not([data-wc2-race])").first();
+    const stone = page.locator('[data-material="stone"] > .wc2-face');
+    for (const race of races) {
       await page.locator("main section").evaluateAll((sections, name) => {
         for (const section of sections) {
           const scope = document.createElement("div");
@@ -168,14 +189,15 @@ test("Button and Card inherit the nearest of three race providers", async ({
           scope.append(section);
         }
       }, race);
+      const source = await button.evaluate(
+        (el) => getComputedStyle(el, "::before").borderImageSource
+      );
+      expect(source).toContain(`/art/v2/${race}/key-frame@`);
+      await expect(stone).toHaveCSS(
+        "background-image",
+        new RegExp(`/art/v2/${race}/stone-fill@`)
+      );
+      await page.waitForLoadState("networkidle");
     }
-    const source = await button.evaluate(
-      (el) => getComputedStyle(el, "::before").borderImageSource
-    );
-    expect(source).toContain(`/art/v2/${race}/key-frame@`);
-    await expect(stone).toHaveCSS(
-      "background-image",
-      new RegExp(`/art/v2/${race}/stone-fill@`)
-    );
-  }
-});
+  });
+}
