@@ -1,4 +1,4 @@
-"""Measure eight oriented Card joins per rendered surface. Coordinates in CSS pixels."""
+"""Measure Card corners and exposed rail splits per rendered surface. Coordinates in CSS pixels."""
 import csv, json
 from pathlib import Path
 
@@ -79,7 +79,7 @@ def audit(directory, limits):
                 if r["race"]==info["race"] and r["id"].startswith("keep-run-")}
     cuts = json.loads(runs["top"]["cuts"])
     results, internal, reference = {}, [], []
-    natural = {}
+    natural, splits = {}, {}
     for case in info["cards"]:
         tile, w, height = case["tile"], case["width"], case["height"]
         x, y = case["x"], case["y"]
@@ -103,7 +103,7 @@ def audit(directory, limits):
                 joints = cuts["joints"][side]
                 length = pixels.shape[1]/d-12-sum(ends)
                 period = max(json.loads(row["size"]))
-                window, pitch, start = case["rails"][k]
+                window, pitch, start, seams = case["rails"][k]
                 span = window or period*max(1,int(length/period+.5))
                 scale = pitch/period if pitch else length/span
                 require(.75 <= scale <= 1.35, f"{w}x{height} {side} scale {scale}")
@@ -113,6 +113,13 @@ def audit(directory, limits):
                     mortar = (np.array(joints)-joints[0])*period/(joints[-1]-joints[0])
                     for point in (start, start+window):
                         require(min(abs(mortar-point%period))<=1, f"{side} cut outside mortar at {point}")
+                require(bool(seams)==bool(pitch), f"missing or unexpected {side} split")
+                for i, seam in enumerate(seams):
+                    # Only cap silhouettes occlude a rail. Internal joins expose
+                    # both sides, even on a plate with block-face corners.
+                    require(4 <= seam <= length-4, f"{side} split too close to cap")
+                    label = f"{tile}/{w}x{height}/{side}/split{i}"
+                    splits[label] = measure(raw,coverage[:32*d],d,6+ends[0]+seam)
                 # Keep the original complete-run reference population. Short
                 # windows omit interior joints and must not set their own limits.
                 if height == 260 and w in (320,360,480,640,960):
@@ -128,7 +135,7 @@ def audit(directory, limits):
                 step = -1 if end else 1
                 label = f"{tile}/{w}x{height}/{side}/{end}"
                 results[label] = measure(raw[:,::step],coverage[:32*d,::step],d,cut+6, bool(cuts and cuts["blockFace"]))
-    expected = 60 if cuts else 40
+    expected = {"human":60,"night-elf":62,"undead":64}.get(info["race"],40)
     require(len(results)==8*expected and internal and np.isfinite(internal).all(), "incomplete Card grid")
     median = float(np.median(internal))
     bounds = dict(limits, delta=min(median, limits["delta"]))
@@ -138,8 +145,9 @@ def audit(directory, limits):
         bounds["delta"] = min(bounds["delta"], limits["delta"])
     require(not cuts or reference, "no internal joints for P18")
     by_run = {}
+    split_limits = {}
     failed = []
-    for name,row in results.items():
+    for name,row in (results | splits).items():
         side = name.split("/")[-2]
         active = bounds
         if cuts:
@@ -148,9 +156,16 @@ def audit(directory, limits):
                 by_run[side] = allowance(bounds,natural[side],cuts["blockFace"],d,
                                          cuts["jointMargin"] <= 1)
             active = by_run[side]
+            if name in splits:
+                if side not in split_limits:
+                    split_limits[side] = allowance(bounds,natural[side],False,d,False)
+                active = split_limits[side]
         if any(not (0 <= row[k] <= active[k]) for k in row):
             failed.append(name)
     worst = {k:round(float(max(row[k] for row in results.values())),3) for k in next(iter(results.values()))}
     print(info["race"], d, "bounds", bounds, "worst", worst, "failed", len(failed))
-    (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, byRun=by_run, results=results, failed=failed)))
+    if splits:
+        peaks = {k:round(float(max(r[k] for r in splits.values())),3) for k in next(iter(splits.values()))}
+        print("splits",len(splits),"worst",peaks,"failed",len(splits.keys() & set(failed)))
+    (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, byRun=by_run, splits=splits, splitLimits=split_limits, results=results, failed=failed)))
     return failed

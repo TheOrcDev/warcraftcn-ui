@@ -304,7 +304,7 @@ for (const [race, oldCap] of Object.entries({
       "Audited in the three-engine planes matrix with uv"
     );
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 2960, height: 2760 });
+    await page.setViewportSize({ width: 3200, height: 2760 });
     await page.goto(`/preview/${race}`, { waitUntil: "networkidle" });
     await page.addStyleTag({
       content: `
@@ -321,13 +321,13 @@ for (const [race, oldCap] of Object.entries({
       document.body.append(grid);
       const widths = {
         human: [150, 164, 165, 223, 224, 232, 238, 239, 288, 301],
-        "night-elf": [194, 224, 229, 230, 287, 288, 295, 301, 302, 280],
-        undead: [130, 138, 139, 208, 209, 216, 225, 226, 288, 301],
+        "night-elf": [194, 224, 229, 230, 287, 288, 295, 301, 302, 280, 288],
+        undead: [130, 138, 139, 208, 209, 216, 225, 226, 288, 301, 240, 288],
       };
       const heights = {
         human: [165, 166, 167, 168, 224, 225, 230, 235, 239, 240],
-        "night-elf": [166, 167, 168, 192, 223, 296, 297, 305, 314, 315],
-        undead: Array.from({ length: 10 }, (_, i) => 207 + i),
+        "night-elf": [166, 167, 168, 192, 223, 296, 297, 305, 314, 315, 306],
+        undead: [...Array.from({ length: 10 }, (_, i) => 207 + i), 180, 196],
       };
       const cases: {
         tile: string;
@@ -423,6 +423,7 @@ for (const [race, oldCap] of Object.entries({
             ) {
               throw new Error("incorrect stone crop");
             }
+            const seams: number[] = [];
             if (split) {
               const other = getComputedStyle(rail, "::after");
               if (
@@ -434,19 +435,36 @@ for (const [race, oldCap] of Object.entries({
               ) {
                 throw new Error("missing second anchor");
               }
-              if (!horizontal && faction === "undead") {
-                const shaft = getComputedStyle(rail, "::before");
-                const bridge =
-                  shaft.content === "none"
-                    ? 0
-                    : Number.parseFloat(shaft.height);
-                // Only the middle 70% of the bone is straight.
+              // Read the rendered offsets, including subpixel starts. The
+              // centre insert hides the underlying split but has two joins.
+              const insert = getComputedStyle(rail, "::before");
+              const offset = horizontal ? "left" : "top";
+              function edges(layer: CSSStyleDeclaration) {
+                const start = Number.parseFloat(layer[offset]);
+                const extent = Number.parseFloat(layer[dim]);
+                const radius = layer.maskImage === "none" ? 0 : 10;
+                if (radius && !layer.maskImage.includes("20px")) {
+                  throw new Error("unexpected rail blend");
+                }
+                return [start + radius, start + extent - radius];
+              }
+              if (insert.content === "none") {
+                seams.push(edges(other)[0]);
+              } else {
+                seams.push(...edges(insert));
                 if (
-                  (length - bridge) / 2 > pitch * 0.85 ||
-                  bridge > pitch * 0.7 ||
-                  (bridge &&
-                    (shaft.backgroundPositionY !== "50%" ||
-                      shaft.backgroundSize !== css.backgroundSize))
+                  insert.backgroundSize !== css.backgroundSize ||
+                  (!horizontal && insert.backgroundPositionY !== "50%")
+                ) {
+                  throw new Error("misregistered bone insert");
+                }
+              }
+              if (!horizontal && faction === "undead") {
+                // Only the middle 70% of the bone is straight.
+                const last = seams.at(-1) ?? 0;
+                if (
+                  Math.max(seams[0], length - last) > pitch * 0.85 ||
+                  last - seams[0] > pitch * 0.7
                 ) {
                   throw new Error("exposed bone knob");
                 }
@@ -463,6 +481,7 @@ for (const [race, oldCap] of Object.entries({
               span,
               split ? pitch : 0,
               (Number.parseFloat(position) * (period - span)) / 100,
+              seams,
             ];
           }
         );
@@ -475,8 +494,9 @@ for (const [race, oldCap] of Object.entries({
       const probe = card.cloneNode(true) as HTMLElement;
       grid.append(probe);
       for (const size of [
-        139, 165, 166, 167, 169, 193, 196, 208, 217, 223, 224, 226, 230, 239,
-        240, 287, 296, 302, 315, 320,
+        139, 165, 166, 167, 169, 181, 184, 193, 196, 197, 201, 208, 210, 215,
+        217, 223, 224, 226, 227, 230, 239, 240, 276, 287, 296, 299, 302, 315,
+        319, 320,
       ]) {
         for (const offset of [-0.25, 0, 0.25]) {
           probe.style.width = `${size + offset}px`;
