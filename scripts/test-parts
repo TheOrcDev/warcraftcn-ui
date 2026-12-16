@@ -17,7 +17,7 @@ from assets.frames import resize
 from assets.metrics import seam, strips
 from assets.delivery import face_settings, validate_centre
 from assets.parts import (source, master, period, scaled, tile, balance_edges, linear,
-                          straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone)
+                          straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone, tone_policy, tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
                     frame=[51,52,1293,705])
@@ -166,7 +166,25 @@ with TemporaryDirectory() as tmp:
     policy = json.loads(Path("scripts/assets/gate.json").read_text())
     plank = dict(kind="face", id="key-face-rest", race="orc", size=[220,32],
                  inset=[44,8], centre="stretch")
-    for race in ("orc", "night-elf"):
+    rest = dict(plank, toneGain=.88)
+    assert tone_policy(rest, [], policy) is None
+    for bad in [dict(rest, toneGain=.79), dict(rest, toneGain=1.01),
+                dict(rest, id="key-face-pressed"), dict(rest, kind="frame")]:
+        with np.testing.assert_raises(ValueError):
+            tone_policy(bad, [], policy)
+    waiver = policy["undeadP14"]
+    paper = dict(kind="fill", race="undead", id="paper-fill", toneGain=1.46)
+    assert tone_policy(paper, [waiver["source"]], policy) == waiver
+    for bad in [dict(paper, id="stone-fill"), dict(paper, race="orc"), dict(paper, toneGain=1.45)]:
+        with np.testing.assert_raises(ValueError):
+            tone_policy(bad, [waiver["source"]], policy)
+    with np.testing.assert_raises(ValueError):
+        tone_policy(paper, ["another candidate"], policy)
+    with np.testing.assert_raises_regex(ValueError, "clips"):
+        tone(Image.new("RGBA", (2,2), "white"), 1.46)
+    for state in ("rest", "pressed", "disabled"):
+        assert policy["inks"][state]["gold"] == "ffcc00" and policy["bounds"]["gold"][0] == 4.5
+    for race in ("orc", "night-elf", "undead"):
         for state in ("rest", "pressed", "disabled"):
             validate_centre(dict(plank, race=race, id="key-face-"+state), policy)
     def settings(mode):
@@ -179,7 +197,7 @@ with TemporaryDirectory() as tmp:
     assert props["--wc2-key-face-container"] == "wc2-plank / inline-size"
     assert settings("repeat")["--wc2-key-face-preferred"] == "116px"
     assert settings("repeat")["--wc2-key-face-container"] == "none"
-    for bad in [dict(plank, race="human"), dict(plank, race="undead"), dict(plank, id="other"), dict(plank, kind="plaque"),
+    for bad in [dict(plank, race="human"), dict(plank, id="other"), dict(plank, kind="plaque"),
                 dict(plank, vertical=True), dict(plank, size=[110,32]), dict(plank, inset=[22,8])]:
         try:
             validate_centre(bad, policy)
@@ -251,13 +269,13 @@ with TemporaryDirectory() as tmp:
         jobs.append(job)
     face = next(j for j in jobs if j["kind"] == "face")
     jobs.insert(0, dict(face, id="key-face-pressed"))
-    face["id"] = "key-face-rest"
+    face.update(id="key-face-rest", toneGain=.88)
     recipe = root / "jobs.json"
     recipe.write_text(json.dumps(jobs))
     cmd = [Path("scripts/ingest-frames").resolve(), "--v2", recipe, root]
     run(cmd, check=True, cwd=root)
     receipt = json.loads((root/"private/orc/key-face-pressed/receipt.json").read_text())
-    assert np.isclose(receipt["gain"], .6) and receipt["reference"] == receipt["sources"]["face.png"]
+    assert np.isclose(receipt["gain"], .6*.88, atol=.01) and receipt["reference"] == receipt["sources"]["face.png"]
     jobs.pop(0)
     for row in csv.DictReader((root / "parts-v2.csv").read_text().splitlines()):
         for file in json.loads(row["files"]):

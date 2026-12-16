@@ -12,6 +12,7 @@ from PIL import Image
 from assets import metrics as m
 from assets.delivery import validate_centre
 from assets.frames import require
+from assets.parts import tone_policy
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--stage", type=Path)
@@ -26,12 +27,14 @@ runs = {}
 orientations = {}
 caps = {}
 
-def score(label, metrics):
+def score(label, metrics, *, waiver=None):
     misses = {}
     for key, value in metrics.items():
         if key == "blockP90":
             continue
         low, high = policy["bounds"][key]
+        if key == "ssim" and waiver:
+            low = waiver["ssim"]
         if key == "gradient" and "blockP90" in metrics:
             high = max(high, min(metrics["blockP90"], policy["decodedGradientCap"]))
         if not np.isfinite(value) or low is not None and value < low or high is not None and value > high:
@@ -92,12 +95,17 @@ def measure(row, file):
     else:
         require(row["plate"] == plate and pixels[...,3].min() == 1, f"wrong plate {label}")
         require(row["key"] == (key if plate == "interior" else "null"), f"wrong key {label}")
+    request = dict(row, toneGain=json.loads(row.get("toneGain", "null")))
+    waiver = tone_policy(request, json.loads(row.get("sources", "[]")), policy)
+    if waiver:
+        require("q95Bytes2x" in file and sha == waiver[f"export{dpr}x"],
+                "waiver only covers the gated Undead paper export")
     q = policy["quality"][kind]
     if kind == "fill" and "q95Bytes2x" in file:
         fallback = policy["fillFallback"]
         limit = fallback["maxKiB"] * 1024
         require(file["q95Bytes2x"] > limit and path.stat().st_size <= limit, "invalid fill fallback")
-        q = fallback["quality"]
+        q = (waiver or fallback)["quality"]
     require(file.get("quality") == q, f"wrong {kind} quality {label}")
     job = {"kind":kind, "size":size, "class":row["class"], "inset":json.loads(row["inset"]),
            "vertical":json.loads(row["vertical"])}
@@ -150,7 +158,7 @@ def measure(row, file):
         if kind in policy["bevels"] or name.endswith("-shoulder-left"):
             gem = policy["litGem"][race] if (kind, name) == ("jewel", "jewel-lit") else None
             values["lighting"] = m.bevels(pixels, dpr, gem=gem)
-    if not plate or kind == "face":
+    if not plate or kind == "face" or waiver:
         values.update(m.highlights(pixels))
     if kind in {"face","fill"}:
         mode = name.split("-")[-1] if kind == "face" else ("light" if name == "paper-fill" else "dark")
@@ -186,7 +194,7 @@ def measure(row, file):
         if name != "key-frame":
             for i, strip in enumerate(bands):
                 score(f"{label} edge {i}", dict(bump=m.silhouette(strip)/dpr))
-    score(label, values)
+    score(label, values, waiver=waiver if dpr == 2 else None)
 
 with manifest.open() as stream:
     for row in csv.DictReader(stream):

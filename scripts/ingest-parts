@@ -17,7 +17,7 @@ from subprocess import check_output
 from assets.delivery import validate_centre
 from assets.frames import require
 from assets.metrics import fill_retention, pre_seams
-from assets.parts import encode, master, export_part
+from assets.parts import encode, master, export_part, tone_policy
 import numpy as np
 from PIL import Image
 
@@ -59,12 +59,14 @@ for job in jobs:
     if kind == "face":
         job.setdefault("centre", "repeat")
     validate_centre(job, policy)
+    sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
+    waiver = tone_policy(job, sorted(set(sources.values())), policy)
     original = deepcopy(job)
     rest = re.sub("-(pressed|disabled)$", "-rest", name)
     image = master(job, root, reference=faces.get((race, rest)))
     image.save(private / "master.png")
     proof(image, private, "master")
-    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre flipX".split()
+    fields = "race component class kind id size inset anchor bleed key vertical hard outline centre flipX toneGain".split()
     row = {k: job.get(k) for k in fields}
     row.update(slice=None, plate={"glow":"black", "shade":"white"}.get(kind, job.get("key") or "opaque"))
     row.update(files=[], variance=None, master=list(image.size), crop=job["crops"].get("part", {}).get("box"))
@@ -87,7 +89,7 @@ for job in jobs:
         if len(full) > fallback["maxKiB"] * 1024:
             first_size = len(full)
             full = None
-            q = fallback["quality"]
+            q = (waiver or fallback)["quality"]
     for dpr in (1, 2):
         result = export_part(image, job, dpr)
         if dpr == 2 and kind not in {"face","fill","glow","shade"}:
@@ -97,6 +99,8 @@ for job in jobs:
                                      - y[1:-1,:-2] - y[1:-1,2:]).var())
         data = full if dpr == 2 and full is not None else encode(result, q)
         sha = hashlib.sha256(data).hexdigest()
+        if waiver:
+            require(sha == waiver[f"export{dpr}x"], "waiver only covers the gated Undead paper export")
         path = public / f"{name}@{dpr}x.{sha[:10]}.webp"
         require(not path.exists() or digest(path) == sha, "hash collision")
         if not path.exists():
@@ -110,7 +114,6 @@ for job in jobs:
         if dpr in policy["perceptualDpr"].get(kind, []):
             with Image.open(path) as decoded:
                 row["files"][-1]["retention"] = fill_retention(result, decoded)
-    sources = {c["file"]: digest(root / c["file"]) for c in job["crops"].values()}
     row["sources"] = sorted(set(sources.values()))
     row["stock"] = {name:[r-l, b-t] for name, spec in job["crops"].items()
                     for l,t,r,b in [spec["box"]]}

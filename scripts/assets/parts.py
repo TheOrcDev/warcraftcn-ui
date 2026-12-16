@@ -198,6 +198,31 @@ def black_floor(image):
     return Image.fromarray(clean).convert("RGBA"), floor
 
 
+def tone_policy(job, sources, policy):
+    """Return the one named paper waiver, otherwise enforce darken-only rest gain."""
+    gain = job.get("toneGain")
+    if gain is None:
+        return None
+    require(type(gain) in (float, int), "invalid tone gain")
+    if job["kind"] == "face" and job["id"] == "key-face-rest":
+        low, high = policy["restGain"]
+        require(low <= gain <= high, "rest gain outside bounds")
+        return None
+    paper = policy["undeadP14"]
+    require((job["race"], job["kind"], job["id"]) == ("undead", "fill", "paper-fill")
+            and sources == [paper["source"]] and gain == paper["gain"], "unapproved tone gain")
+    return paper
+
+
+def tone(image, gain):
+    if gain is None:
+        return image
+    data = linear(image)
+    data[..., :3] *= gain
+    require(data.max() <= 1, "tone gain clips paint")
+    return straight(data)
+
+
 def state_tone(image, reference, state):
     def mean_y(pixels):
         return float((zone(pixels,.6,.5)[...,:3] @ [.2126,.7152,.0722]).mean())
@@ -339,6 +364,7 @@ def master(job, root, *, reference=None):
         require(spec["box"] == job["crops"]["part"]["box"], "state and rest crops differ")
         with Image.open(root / spec["file"]) as ref:
             rest = ref.convert("RGBA").crop(spec["box"])
+        rest = tone(rest, reference.get("toneGain"))
         image, job["gain"] = state_tone(image, rest, job["id"].rsplit("-",1)[1])
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
@@ -356,6 +382,7 @@ def master(job, root, *, reference=None):
         image = period(image, job.get("vertical", False))
     if kind == "fill":
         image = tile(image)
+    image = tone(image, job.get("toneGain"))
     if kind == "rhythm" and job.get("gap"):
         # Transparent spacing contributes no paint to the density target.
         gap = job["gap"]
