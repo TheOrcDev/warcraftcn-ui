@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 import "./styles/card.css";
 
-const V2_RACES = new Set(["human", "night-elf", "elf"]);
+const V2_RACES = new Set(["human", "night-elf", "elf", "orc", "undead"]);
 
 function Card({
   art: requested,

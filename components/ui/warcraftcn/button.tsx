@@ -31,7 +31,7 @@ const buttonVariants = cva(
 
 type Faction = "default" | "human" | "orc" | "elf" | "night-elf" | "undead";
 
-const V2_RACES = new Set(["human", "night-elf", "elf"]);
+const V2_RACES = new Set(["human", "night-elf", "elf", "orc", "undead"]);
 
 type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
