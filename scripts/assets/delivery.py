@@ -251,6 +251,9 @@ def render(rows, races, local=False):
             legacy = {"human":3, "night-elf":7, "undead":5, "orc":11}
             anchor = cuts["anchor"] if cuts else legacy[race]
             base.append(f'--wc2-keep-anchor:{anchor}px;--wc2-keep-cap:{row["cell"][0]}px;')
+            # P17 sprites attach to the band independently of P18 cap padding.
+            hang = {"human":3, "night-elf":9, "undead":5, "orc":11}
+            base.append(f'--wc2-hang:{hang[race]}px;')
             for side in ("top","bottom","left","right"):
                 lengths = cuts["sides"][side] if cuts else [row["cell"][0]-anchor]
                 base.append(f'--wc2-j{side[0]}:'+" ".join(f"{n}px" for n in lengths)+";")

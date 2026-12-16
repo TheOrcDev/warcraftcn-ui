@@ -197,7 +197,12 @@ function cardFrames(els: Element[], t: number) {
       const m = new DOMMatrixReadOnly(
         css.transform === "none" ? undefined : css.transform
       );
+      const caps = orn.getBoundingClientRect();
       return {
+        bleed:
+          pseudo === "::before"
+            ? card.left - caps.left - Number.parseFloat(css.marginLeft)
+            : caps.right - card.right - Number.parseFloat(css.marginRight),
         angle: (Math.atan2(m.b, m.a) * 180) / Math.PI,
         origin: css.transformOrigin,
         opacity: css.opacity,
@@ -210,7 +215,6 @@ function cardFrames(els: Element[], t: number) {
       box: card.toJSON(),
       rect: text.getBoundingClientRect().toJSON(),
       ink: getComputedStyle(text).color,
-      bleed: card.x - orn.getBoundingClientRect().x,
       trim: getComputedStyle(orn).opacity,
       shade: Number(shade.opacity),
       sprays,
@@ -218,8 +222,15 @@ function cardFrames(els: Element[], t: number) {
   });
 }
 
+const hang: Record<string, number> = {
+  human: 3,
+  orc: 11,
+  "night-elf": 9,
+  undead: 5,
+};
+
 function checkSprite(
-  { race, bleed, trim, shade, sprays }: ReturnType<typeof cardFrames>[number],
+  { race, trim, shade, sprays }: ReturnType<typeof cardFrames>[number],
   step: number
 ) {
   const elf = race === "night-elf";
@@ -235,9 +246,10 @@ function checkSprite(
     expect(Math.abs(spray.angle)).toBeLessThanOrEqual(
       Math.abs(peak[i]) + 0.001
     );
+    expect(spray.bleed).toBeCloseTo(hang[String(race)]);
     // Even a full 40px lever at this angle stays inside the Surface bleed.
     expect(
-      bleed + (40 * Math.abs(spray.angle) * Math.PI) / 180
+      spray.bleed + (40 * Math.abs(spray.angle) * Math.PI) / 180
     ).toBeLessThanOrEqual(12);
     if (step === 5) {
       expect(spray.angle).toBeCloseTo(peak[i]);

@@ -143,6 +143,10 @@
       --wc2-card-heading: var(--wc2-dark-gold);
       color-scheme: light;
     }
+    & > .wc2-orn::before,
+    & > .wc2-orn::after {
+      margin-inline: calc(var(--wc2-bleed) - var(--wc2-hang, var(--wc2-bleed)));
+    }
     /* Round from the cut. Pin the cross axis to the packed sheet including its gutter. */
     &::before {
       display: none;
