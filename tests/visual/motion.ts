@@ -199,6 +199,7 @@ function cardFrames(els: Element[], t: number) {
       );
       return {
         angle: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+        origin: css.transformOrigin,
         opacity: css.opacity,
         delay: Number.parseFloat(css.animationDelay),
       };
@@ -222,6 +223,7 @@ function checkSprite(
   step: number
 ) {
   const elf = race === "night-elf";
+  const pivots = elf ? ["24px 10px", "16px 10px"] : ["", "30px 3px"];
   const peak = elf ? [2, -2] : [0, race === "undead" ? 1.5 : 0];
   expect(trim).toBe("1");
   expect(shade).toBeGreaterThanOrEqual(0.9);
@@ -239,6 +241,9 @@ function checkSprite(
     ).toBeLessThanOrEqual(12);
     if (step === 5) {
       expect(spray.angle).toBeCloseTo(peak[i]);
+      if (peak[i]) {
+        expect(spray.origin).toBe(pivots[i]);
+      }
       expect(spray.delay).toBeCloseTo(elf && i ? 0.06 : 0);
     }
   }
@@ -367,4 +372,140 @@ test("Card responds to enabled actions only and respects motion preferences", as
   ) {
     expect(await cue()).toBe("none");
   }
+});
+
+test("Only the nearest Card reacts to a nested action", async ({ page }) => {
+  await page.goto("/preview/motion", { waitUntil: "networkidle" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const cards = page.locator(".wc2-card");
+  await cards.evaluate((inner) => {
+    // Preserve the actual action wrappers at every level.
+    const outer = inner.cloneNode(true) as HTMLElement;
+    const middle = inner.cloneNode(true) as HTMLElement;
+    inner.before(outer);
+    outer.append(middle);
+    middle.append(inner);
+  });
+  const cues = () =>
+    cards.evaluateAll((els) =>
+      els.map(
+        (el) =>
+          getComputedStyle(
+            el.querySelectorAll(":scope > .wc2-face")[0],
+            "::before"
+          ).animationName
+      )
+    );
+  const key = cards.last().locator("button").first();
+  const innerOnly = ["none", "none", "wc2-lift"];
+  await key.hover();
+  expect(await cues()).toEqual(innerOnly);
+  await page.mouse.move(0, 0);
+  expect(await cues()).toEqual(["none", "none", "none"]);
+  for (const state of ["press", "hover"]) {
+    await key.evaluate(
+      (el, feedback) => el.setAttribute("data-feedback", feedback),
+      state
+    );
+    expect(await cues()).toEqual(innerOnly);
+  }
+  await key.evaluate((el) => el.removeAttribute("data-feedback"));
+  await page.keyboard.press("Tab");
+  await key.focus();
+  expect(await cues()).toEqual(innerOnly);
+  await cards.first().locator("button").first().hover();
+  expect(await cues()).toEqual(["wc2-lift", "none", "wc2-lift"]);
+});
+
+test("Card press starts once and reduced motion cancels every painted cue", async ({
+  page,
+}) => {
+  await page.goto("/preview/motion", { waitUntil: "networkidle" });
+  const card = page.locator(".wc2-card");
+  for (const [race, names] of [
+    ["human", ["wc2-lift"]],
+    ["orc", []],
+    ["night-elf", ["wc2-sway", "wc2-sway"]],
+    ["undead", ["wc2-sway"]],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const result = await card.evaluate((el, id) => {
+      el.setAttribute("data-wc2-race", id);
+      const key = el.querySelectorAll("button")[0];
+      const animations = () =>
+        document
+          .getAnimations()
+          .filter(
+            (a): a is CSSAnimation =>
+              a instanceof CSSAnimation &&
+              ["wc2-lift", "wc2-sway"].includes(a.animationName)
+          );
+      key.dataset.feedback = "press";
+      const press = animations().map((a) => a.animationName);
+      key.removeAttribute("data-feedback");
+      const rest = animations().length;
+      key.dataset.feedback = "hover";
+      const hover = animations();
+      for (const a of hover) {
+        a.pause();
+      }
+      key.dataset.feedback = "press";
+      const held = animations();
+      return {
+        press,
+        rest,
+        count: hover.length,
+        same:
+          held.length === hover.length && held.every((a) => hover.includes(a)),
+      };
+    }, race);
+    expect(result, race).toEqual({
+      press: names,
+      rest: 0,
+      count: names.length,
+      same: true,
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const cues = await card.evaluate((el) => {
+      const face = el.querySelectorAll(".wc2-face")[0];
+      const orn = el.querySelectorAll(".wc2-orn")[0];
+      const shade = getComputedStyle(face, "::before");
+      const sprites = ["::before", "::after"].map((pseudo) =>
+        getComputedStyle(orn, pseudo)
+      );
+      return [
+        shade.animationName,
+        shade.opacity,
+        ...sprites.flatMap((s) => [s.animationName, s.transform]),
+      ];
+    });
+    expect(cues, race).toEqual(["none", "1", "none", "none", "none", "none"]);
+    await card
+      .locator("button")
+      .first()
+      .evaluate((el) => el.removeAttribute("data-feedback"));
+  }
+});
+
+test("Only the Undead face keeps its native crop up to 220px", async ({
+  page,
+}) => {
+  await page.goto("/preview/motion", { waitUntil: "networkidle" });
+  const button = page.locator(".wc2-card .wc2-button").first();
+  const settings = await button.evaluate((el) => {
+    const face = el.querySelectorAll(".wc2-face")[0];
+    el.setAttribute("aria-pressed", "true");
+    return ["undead", "orc"].map((race) => {
+      el.setAttribute("data-wc2-race", race);
+      const crops = [153, 154, 219, 220].map((width) => {
+        (el as HTMLElement).style.width = `${width + 12}px`;
+        return getComputedStyle(face, "::before").content === '""';
+      });
+      return { crops, light: getComputedStyle(face, "::after").opacity };
+    });
+  });
+  expect(settings).toEqual([
+    { crops: [true, true, true, false], light: "0.24" },
+    { crops: [true, false, false, false], light: "0.28" },
+  ]);
 });

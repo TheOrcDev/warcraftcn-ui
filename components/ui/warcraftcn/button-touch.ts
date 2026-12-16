@@ -8,8 +8,8 @@ import {
   useState,
 } from "react";
 
-// Keep the action's touch state local. Slot composes the caller's handlers
-// without interfering with scrolling, links or the native click.
+// Slot runs the caller’s onTouchStart alongside our press handler.
+// Leave scrolling, links and the native click to the browser.
 export function TouchAction({
   children,
   disabled,
