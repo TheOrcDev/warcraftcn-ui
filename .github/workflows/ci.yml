@@ -78,6 +78,7 @@ jobs:
         run: pnpm exec playwright-core install-deps chromium firefox webkit
       - if: matrix.check == 'planes'
         run: |
+          python -m pip install uv==0.13.12
           node tests/quality/planes.mjs
           pnpm build
           pnpm exec playwright test --config playwright.planes.config.ts

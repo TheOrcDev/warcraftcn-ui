@@ -10,14 +10,17 @@ import json
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 from assets.frames import resize
+from assets.keep import calibrate, clean, expand, shade, rail_shift
+from assets.joins import measure, allowance
 from assets.tiles import heal_axis
 from assets.metrics import seam, strips, centre_feature, piece_light
 from assets.delivery import face_settings, validate_centre, record_source
-from assets.parts import (align_rail, source, master, period, scaled, tile, balance_edges, linear,
+from assets.parts import (validate_run, align_rail, source, master, period, scaled, tile, balance_edges, linear,
                           straight, export_part, glow_box, glow_widths, rematte_rose, black_floor, state_tone, tone_policy, tone)
 
 registration = dict(ridge=[177,175,1166,580], opening=[190,189,1154,568],
@@ -48,6 +51,99 @@ with np.testing.assert_raises_regex(ValueError, "FWHM"):
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
+    # Synthetic registration target with a continuous lip, dark joints and protruding corners.
+    # A five-pixel tuft and a four-pixel chip on different blocks are independent.
+    mask = np.zeros((120,500),dtype=bool)
+    mask[20:90] = True
+    mask[15:20,90:95] = True
+    mask[20:24,305:310] = False
+    assert clean(mask,50,450,70,3.5,False)
+    mask[10:20,201] = True
+    assert not clean(mask,50,450,70,3.5,False)
+    plate = Image.new("RGB",(1024,1024),"#ff00ff")
+    for x,c in [(50,120),(54,80),(102,162),(106,60),(110,0)]:
+        plate.paste((c,)*3 if c else "#ff00ff",(x,x,1024-x,1024-x))
+    for _ in range(4):
+        for x in range(240,784,90):
+            plate.paste("#202020",(x,53,x+4,100))
+        plate.paste("#cccccc",(34,38,92,92))
+        plate = plate.transpose(Image.Transpose.ROTATE_90)
+    plate.paste("#ff00ff",(63,63,76,76))
+    plate.save(root/"probe.png")
+    job = dict(kind="keep-frame",race="undead",key="#ff00ff",file="probe.png",
+               blocks={s:[165,165] for s in ("top","bottom","left","right")})
+    pieces = expand(job,root)
+    top,_,left,_,ul,*_ = [p["crops"]["part"]["box"] for p in pieces]
+    assert len(pieces)==8 and ul[2]==top[0]==242 and ul[3]==left[1]
+    assert len(pieces[4]["crops"]["part"]["holes"]) == 2
+    # A marginal 1x result must not end the search while 2x still misses.
+    probe = [(1.19,1.21),(1.22,1.219),(1.23,1.22),(1.3,1.3)]
+    with patch("assets.keep.lit_pair", side_effect=probe):
+        registered = calibrate(expand(job,root),root)
+        for part in registered:
+            ramps = part["cuts"]["ramps"]
+            assert ramps["bottom"][-1] == .98 and ramps["right"][-1] == 1
+    with patch("assets.keep.lit_pair",return_value=[1.15,1.19]):
+        with np.testing.assert_raises_regex(ValueError,"below 0.60"):
+            calibrate(expand(job,root),root)
+    with np.testing.assert_raises_regex(ValueError,"block silhouette"):
+        expand(dict(job,blockFace=True),root)
+    run90 = dict(kind="run",id="keep-run-h-top",size=[90,20],
+                 cuts={"sides":{"top":[20,20]},"joints":{"top":[40,220]}})
+    validate_run(run90,[180,40])
+    for invalid in [dict(run90,size=[89,20]),dict(run90,cuts=None)]:
+        with np.testing.assert_raises(ValueError):
+            validate_run(invalid,[180,40])
+    with np.testing.assert_raises_regex(ValueError,"span"):
+        validate_run(run90,[182,40])
+    assert pieces[4]["bleed"] < pieces[4]["cuts"]["anchor"]
+    for part in pieces:
+        prepared = master(part,root)
+        for d in (1,2):
+            assert export_part(prepared,part,d).size == tuple(v*d for v in part["size"])
+    with np.testing.assert_raises_regex(ValueError,"short run"):
+        expand(dict(job,blocks={"top":[320,320]}),root)
+    for d in (1,2):
+        alpha = np.zeros((32*d,40*d))
+        alpha[6*d:26*d] = 1
+        color = np.repeat(alpha[...,None],3,axis=2)*.3
+        color[23*d:25*d] = .8
+        assert max(measure(color,alpha,d,20).values()) == 0
+        alpha[:8*d,20*d:] = 0
+        color[:,20*d:] *= .5
+        bad = measure(color,alpha,d,20)
+        assert max(measure(color,alpha,d,20,block=True).values()) == 0
+        alpha[8*d:10*d,20*d:24*d] = 0
+        assert measure(color,alpha,d,20,block=True)["outer"] == 2
+        assert bad["outer"]==2 and bad["delta"]>6 and bad["brightness"]>4
+
+    # The contact trench affects the band silhouette, never the exposed lip comparison.
+    color[:] = .4
+    color[23*d:25*d] = .8
+    color[:,20*d:23*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] == 0
+    color[:,24*d:26*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] > 10
+    limits = dict(centre=.5, brightness=3., outer=.5, inner=.5)
+    high = [[0,2,12]]*10
+    low = [[0,.25,2]]*10
+    assert allowance(limits,high,False,1,True) == dict(limits,outer=1,inner=1,thickness=1,brightness=6)
+    assert allowance(limits,high,False,1,False)["outer"] == .5
+    assert allowance(limits,high,False,2,True)["inner"] == .5
+    assert allowance(limits,low,False,1,True)["thickness"] == .5
+    assert allowance(limits,low,True,1,False)["brightness"] == 2
+    assert allowance(limits,high,True,1,False) == dict(limits,thickness=1,brightness=10)
+    white = Image.new("RGBA",(1024,1024),"white")
+    ramp = linear(shade(white, {"bottom":[900,1001,.6],"right":[900,1001,.8]}))
+    np.testing.assert_allclose(ramp[[880,900,950,1000,880,1000],[880,0,0,0,1000,1000],0],
+                               [1,1,.8,.6,.8,.48],atol=.005)
+    for gain in (.59,1.01):
+        with np.testing.assert_raises_regex(ValueError,"light ramp"):
+            shade(white,{"bottom":[900,1001,gain]})
+    for block, delta in [(False,1),(True,16)]:
+        with np.testing.assert_raises_regex(ValueError,"rail pitch"):
+            rail_shift(dict(blockFace=block,rail={"left":delta}),"left",622)
+
     rose = Image.new("RGB", (20, 20), "#ff0080")
     rose.paste("#6A4A2E", (4, 4, 16, 16))
     rose.putpixel((3, 8), (181, 37, 87))  # 50% bark on hot rose

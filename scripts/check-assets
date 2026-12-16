@@ -185,6 +185,12 @@ def check_source(path, component):
 
 parts = inventory()
 audit(parts)
+# Pinned historical URLs still serve installed registries. New unreferenced files fail.
+retired = set(map(Path, Path("scripts/assets/retired-v2.txt").read_text().splitlines()))
+live = {Path("public/art/v2") / location(row, f) for row in parts for f in row["files"]}
+art = {p for p in Path("public/art").rglob("*") if p.is_file()}
+require(retired <= art, f"missing historical art: {sorted(retired-art)}")
+require(art <= live | retired, f"orphan art: {sorted(art-live-retired)}")
 art_urls = {ORIGIN + location(row, f) for row in parts for f in row["files"]}
 references()
 if parts or (library / "styles/art.css").exists():

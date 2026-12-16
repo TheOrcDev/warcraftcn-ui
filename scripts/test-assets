@@ -6,6 +6,7 @@
 """Exercise the sample on existing art without changing the shipped image."""
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 from shutil import copytree, ignore_patterns
@@ -180,6 +181,12 @@ with TemporaryDirectory() as tmp:
     copytree("scripts", root / "scripts", ignore=ignore_patterns("parts-v2.csv"))
     tables = root / "scripts/assets"
     (tables / "legacy.csv").write_text("path,bytes,sha256\n")
+    (tables / "retired-v2.txt").write_text("")
+    orphan = root / "public/art/v2/human" / f"unused@1x.{hashlib.sha256(b'garbage').hexdigest()[:10]}.webp"
+    orphan.parent.mkdir(parents=True)
+    orphan.write_bytes(b"garbage")
+    rejected(root, "orphan art")
+    orphan.unlink()
     for filename, text, reason in [
         ("app/test.css", "a{background:url(https://example.org/bg.png)}", "nonlocal"),
         ("app/test.tsx", '<img src="/warcraftcn/old.webp" />', "nonlocal"),

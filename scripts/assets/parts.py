@@ -120,6 +120,16 @@ def validate_run(job, stock):
     """Recheck the recorded cut from the public crop dimensions, without private stock."""
     axis = 1 if job.get("vertical") else 0
     size = job["size"]
+    if isinstance(job.get("cuts"), dict) and "sides" in job["cuts"]:
+        side = job["id"].split("-")[-1]
+        from .keep import rail_shift
+        rail_shift(job["cuts"],side,stock[axis])
+        joints = job["cuts"]["joints"][side]
+        require(job["id"] == "keep-run-"+("v-" if axis else "h-")+side
+                and len(joints)>=2 and sorted(set(joints))==joints
+                and joints[-1]-joints[0]==stock[axis], "invalid P18 joint span")
+        require(size[axis]>=90 and stock[axis] >= 90*stock[1-axis]/20, "short plate run")
+        return
     require(size[axis] >= 128, "run period below 128 CSS px")
     motif = job.get("motif")
     if motif is None:
@@ -491,7 +501,15 @@ def master(job, root, *, reference=None):
             spec["box"] = glow_box(kind, spec["registration"], job["size"])
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
-        crops[name] = image.crop((l, t, r, b))
+        if isinstance(job.get("cuts"),dict) and "ramps" in job["cuts"]:
+            from .keep import shade
+            image = shade(image,job["cuts"]["ramps"])
+        plate = image
+        if kind == "run" and isinstance(job.get("cuts"), dict):
+            from .keep import run_stock
+            crops[name] = run_stock(image, job)
+        else:
+            crops[name] = image.crop((l, t, r, b))
         if interior and key:
             rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
             screen = np.array(ImageColor.getrgb(key))
@@ -518,6 +536,9 @@ def master(job, root, *, reference=None):
             rest = ref.convert("RGBA").crop(spec["box"])
         rest = tone(rest, reference.get("toneGain"))
         image, job["gain"] = state_tone(image, rest, job["id"].rsplit("-",1)[1])
+    if kind == "cap" and isinstance(job.get("cuts"), dict):
+        from .keep import cap_master
+        return cap_master(image, job, plate)
     if kind in {"cap", "ornament", "rhythm", "jewel"}:
         bounds = image.getbbox()
         require(bounds, "empty sprite")
@@ -534,7 +555,8 @@ def master(job, root, *, reference=None):
         stock = list(image.size)
         if rail:
             image = align_rail(image, job, stock)
-        image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
+        if not isinstance(job.get("cuts"), dict):
+            image = period(image, job.get("vertical", False), job.get("motif"), job["size"])
         validate_run(job, stock)
     if kind == "fill":
         image = tile(image)
