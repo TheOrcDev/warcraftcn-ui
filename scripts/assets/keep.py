@@ -1,4 +1,5 @@
 """P18. Measure once on the native plate, then split at shared source boundaries."""
+from io import BytesIO
 from itertools import combinations, product
 import numpy as np
 from PIL import Image, ImageColor
@@ -7,7 +8,9 @@ from scipy.signal import find_peaks
 from skimage.color import rgb2lab
 
 from .frames import require
-from .parts import source, linear, straight, scaled
+from .parts import source, linear, straight, scaled, master_size, export_part, encode, POLICY
+from .metrics import run_lighting
+from .delivery import geometry
 from .tiles import heal_axis
 
 
@@ -76,6 +79,7 @@ def expand(job, root):
         valid = joints[(joints >= starts[0]+4*scale) & (joints <= r-l-starts[1]-4*scale)]
         margin = job.get("jointMargin",0)
         require(type(margin) is int and 0 <= margin < scale, "outside mortar")
+        cuts["jointMargin"] = float(margin/scale)
         pairs = [(starts[0],r-l-starts[1])] if face else combinations(map(int,valid),2)
         candidates = []
         mask = p[:256,l:r,3]>127
@@ -85,9 +89,14 @@ def expand(job, root):
             if end-start < 90*scale or not clean(mask,start,end,w,scale,face):
                 continue
             y = 1024-a-w if i%2 else a
-            row = [l+start,y,l+end,y+w]
+            # At a block, a chipped outer edge can need one source pixel of trim.
+            trim = job.get("outerTrim",{}).get(side,0)
+            require(trim == 0 or (face and trim == 1), "invalid block edge trim")
+            row = [l+start,y+trim*(1-i%2),l+end,y+w-trim*(i%2)]
             span = [start,*map(int,joints[(joints>start+5*scale)&(joints<end-5*scale)]),end]
-            candidates.append((end-start,row,side,lip,span,[round(start/scale),round((r-l-end)/scale)]))
+            # Keep the entire silhouette in the cap on a whole CSS pixel.
+            ends = [int(np.ceil(z/scale)) if face else round(z/scale) for z in (start,r-l-end)]
+            candidates.append((end-start,row,side,lip,span,ends))
         require(candidates, f"{side}: short run or no clean joint pair")
         runs.append(candidates)
 
@@ -112,6 +121,11 @@ def expand(job, root):
             box = [box[1],box[0],box[3],box[2]]
         length = box[int(v)+2]-box[int(v)]
         period = round(np.mean([b[2]-b[0] for b,axis,*_ in selected if axis==v])/scale)
+        if face:
+            settings = job.get("blockRuns", {}).get("v" if v else "h", {})
+            period = settings.get("period",period)
+            require(type(period) is int and period>=90, "invalid block period")
+            cuts.setdefault("rail",{})[side] = settings.get("rail",0)
         require(abs(length/(period*scale)-1) <= .05, "paired periods differ")
         jobs.append(dict(base, kind="run", id="keep-run-"+("v-" if v else "h-")+side,
                          vertical=v, size=[20,period] if v else [period,20],
@@ -139,6 +153,97 @@ def expand(job, root):
         jobs.append(dict(base, kind="cap", **extra, id="keep-cap-"+corner, size=[cell,cell],
                          bleed=round(bleed/scale,2), trim=False, anchor=[ax-l,ay-t],
                          crops={"part":dict(spec, holes=holes, box=[l,t,r,b])}))
+    return jobs
+
+
+def shade(plate, ramps):
+    """Use one field across each band, including the corner blocks, before cropping."""
+    for side, (start, end, gain) in ramps.items():
+        require(side in ("bottom","right") and 0 <= start < end-1 <= 1024 and .6 <= gain <= 1,
+                "invalid Keep light ramp")
+        if gain == 1:
+            continue
+        plate = plate.copy()
+        vertical = side == "right"
+        box = (start,0,1024,1024) if vertical else (0,start,1024,1024)
+        strip = linear(plate.crop(box))
+        field = np.maximum(gain,1-(1-gain)*np.arange(1024-start)/(end-start-1))
+        strip[...,:3] *= field[None,:,None] if vertical else field[:,None,None]
+        plate.paste(straight(strip),box)
+    return plate
+
+
+def rail_shift(cuts, side, length):
+    delta = cuts.get("rail",{}).get(side,0)
+    require(isinstance(delta,int) and 0 <= 2*delta <= .05*length and
+            (not delta or cuts["blockFace"]), "invalid inner rail pitch")
+    return delta
+
+
+def run_stock(plate, job):
+    box = job["crops"]["part"]["box"]
+    v = job["vertical"]
+    cuts = job["cuts"]
+    side = job["id"].split("-")[-1]
+    delta = rail_shift(cuts,side,box[2+v]-box[v])
+    if delta:
+        # Match the inner metal rail to the bone pitch, centred at the midpoint.
+        image = plate.crop(box)
+        if v:
+            image = image.transpose(Image.Transpose.TRANSPOSE)
+        reverse = side in ("bottom","right")
+        data = np.array(image)
+        a = data[::-1] if reverse else data
+        h,w = a.shape[:2]
+        rail = a[round(.78*h):]
+        resized = Image.fromarray(rail).resize((w+2*delta,len(rail)),Image.Resampling.LANCZOS)
+        weight = np.minimum((np.arange(len(rail))[:,None,None]+1)/4,1)
+        rail[:] = np.rint(rail + weight*(np.asarray(resized)[:,delta:delta+w].astype(float)-rail))
+        image = Image.fromarray(data)
+        plate = plate.copy()
+        plate.paste(image.transpose(Image.Transpose.TRANSPOSE) if v else image,box)
+    return wrap(plate,box,v,cuts["wrapSigma"])
+
+
+def lit_pair(plate, pair):
+    """Calibrate against the same packed WebPs and two densities as audit-parts."""
+    masters = []
+    for job in pair:
+        vertical = job["vertical"]
+        run = run_stock(plate, job)
+        masters.append(scaled(run,master_size(run,job["size"]),"y" if vertical else "x"))
+    for d in (1,2):
+        boxes = []
+        for job, image in zip(pair,masters):
+            size, box = geometry(job["id"],job["size"],d)
+            if not boxes:
+                sheet = Image.new("RGBA",size)
+            boxes.append(box)
+            sheet.paste(export_part(image,job,d),box)
+        decoded = Image.open(BytesIO(encode(sheet,POLICY["quality"]["run"]))).convert("RGBA")
+        strips = [np.asarray(decoded.crop(box))/255 for box in boxes]
+        if vertical:
+            strips = [s.swapaxes(0,1) for s in strips]
+        yield float(run_lighting(*strips,d))
+
+
+def calibrate(jobs, root):
+    if len(jobs) == 1:
+        return jobs
+    plate = source(root/jobs[0]["crops"]["part"]["file"],jobs[0]["key"],96,((512,512),),True)
+    ramps = jobs[0]["cuts"]["ramps"] = {}
+    for axis, side in enumerate(("bottom","right")):
+        pair = jobs[2*axis:2*axis+2]
+        box = pair[1]["crops"]["part"]["box"]
+        # The inner 20% carries the lip. Ramp from its outer boundary to the outside edge.
+        lo,hi = box[1-axis],box[3-axis]
+        start = lo+round(.2*(hi-lo))
+        for pct in range(100,59,-1):
+            ramps[side] = [start,hi,pct/100]
+            if min(lit_pair(shade(plate,ramps),pair)) >= (1.20 if pct==100 else 1.22):
+                break
+        else:
+            raise ValueError(f"{side} band requires gain below 0.60")
     return jobs
 
 

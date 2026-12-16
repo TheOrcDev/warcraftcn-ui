@@ -29,8 +29,8 @@ def measure(rgb, mask, d, cut, block=False):
     def profile(start, end):
         return rgb2lab(smooth[:,x+start*d:x+end*d].mean(1))
     smooth = uniform_filter1d(rgb,3,axis=1)
-    offset = 9 if block else -3
-    a,b = profile(offset,offset+2),profile(1,3)
+    offset = 10 if block else -3
+    a,b = profile(offset,offset+2),profile(4,6) if block else profile(1,3)
     band = slice(6*d,26*d)
     def boundaries(offset):
         alpha = mask[:,x+offset*d:x+(offset+2)*d].mean(1)
@@ -49,6 +49,25 @@ def measure(rgb, mask, d, cut, block=False):
                 light=abs((a[band,0]-b[band,0]).mean()), face=face)
 
 
+def natural_lip(pixels, d, ends):
+    # Stay inside this run, clear of the cap and its painted contact shadow.
+    x = np.arange((6+ends[0]+4)*d, pixels.shape[1]-(6+ends[1]+4+12)*d, d)
+    require(len(x), "short run for lip reference")
+    def profiles(start):
+        windows = pixels[6*d:26*d, start[:,None]+np.arange(2*d)]
+        return np.array([lip(p,d) for p in rgb2lab(windows.mean(2)).swapaxes(0,1)])
+    return abs(profiles(x) - profiles(x+10*d))
+
+
+def allowance(bounds, natural, block, d, joint):
+    _, thickness, brightness = np.percentile(natural,90,axis=0)
+    if block:
+        return dict(bounds, thickness=1., brightness=min(10.,brightness))
+    edge = max(.5,1/d) if joint else .5
+    return dict(bounds, outer=edge, inner=edge, thickness=min(1.,max(.5,thickness)),
+                brightness=min(6.,max(bounds["brightness"],brightness)))
+
+
 def audit(directory, limits):
     info = json.loads((directory/"joins.json").read_text())
     d = info["dpr"]
@@ -59,6 +78,7 @@ def audit(directory, limits):
         runs = {r["id"].split("-")[-1]:r for r in csv.DictReader(stream)
                 if r["race"]==info["race"] and r["id"].startswith("keep-run-")}
     results, internal, reference = {}, [], []
+    natural = {}
     for i,w in enumerate((320,360,480,640,960)):
         for j,tile in enumerate(("stone","paper")):
             region = np.s_[(300*i+14)*d:(300*i+286)*d, (1000*j+14)*d:(1000*j+26+w)*d]
@@ -79,6 +99,7 @@ def audit(directory, limits):
                 cuts = json.loads(row["cuts"])
                 if cuts:
                     require(cuts["sides"][side]==ends, "rendered cuts differ from registration")
+                    natural.setdefault(side,[]).extend(natural_lip(pixels,d,ends))
                     joints = cuts["joints"][side]
                     length = pixels.shape[1]/d-12-sum(ends)
                     count = max(1,int(length/max(json.loads(row["size"]))+.5))
@@ -102,9 +123,20 @@ def audit(directory, limits):
             bounds[key] = float(np.percentile([r[key] for r in reference],90))
         bounds["delta"] = min(bounds["delta"], limits["delta"])
     require(not cuts or reference, "no internal joints for P18")
-    failed = [name for name,row in results.items()
-              if any(not (0 <= row[k] <= v) for k,v in bounds.items() if k in row)]
+    by_run = {}
+    failed = []
+    for name,row in results.items():
+        side = name.split("/")[-2]
+        active = bounds
+        if cuts:
+            # Joint cuts are registered within one CSS px of the mortar at ingest.
+            if side not in by_run:
+                by_run[side] = allowance(bounds,natural[side],cuts["blockFace"],d,
+                                         cuts["jointMargin"] <= 1)
+            active = by_run[side]
+        if any(not (0 <= row[k] <= active[k]) for k in row):
+            failed.append(name)
     worst = {k:round(float(max(row[k] for row in results.values())),3) for k in next(iter(results.values()))}
     print(info["race"], d, "bounds", bounds, "worst", worst, "failed", len(failed))
-    (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, results=results, failed=failed)))
+    (directory/"results.json").write_text(json.dumps(dict(bounds=bounds, byRun=by_run, results=results, failed=failed)))
     return failed

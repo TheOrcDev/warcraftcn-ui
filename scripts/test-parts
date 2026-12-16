@@ -10,12 +10,13 @@ import json
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 from assets.frames import resize
-from assets.keep import clean, expand
-from assets.joins import measure
+from assets.keep import calibrate, clean, expand, shade, rail_shift
+from assets.joins import measure, allowance
 from assets.tiles import heal_axis
 from assets.metrics import seam, strips, centre_feature, piece_light
 from assets.delivery import face_settings, validate_centre, record_source
@@ -75,6 +76,16 @@ with TemporaryDirectory() as tmp:
     top,_,left,_,ul,*_ = [p["crops"]["part"]["box"] for p in pieces]
     assert len(pieces)==8 and ul[2]==top[0]==242 and ul[3]==left[1]
     assert len(pieces[4]["crops"]["part"]["holes"]) == 2
+    # A marginal 1x result must not end the search while 2x still misses.
+    probe = [(1.19,1.21),(1.22,1.219),(1.23,1.22),(1.3,1.3)]
+    with patch("assets.keep.lit_pair", side_effect=probe):
+        registered = calibrate(expand(job,root),root)
+        for part in registered:
+            ramps = part["cuts"]["ramps"]
+            assert ramps["bottom"][-1] == .98 and ramps["right"][-1] == 1
+    with patch("assets.keep.lit_pair",return_value=[1.15,1.19]):
+        with np.testing.assert_raises_regex(ValueError,"below 0.60"):
+            calibrate(expand(job,root),root)
     with np.testing.assert_raises_regex(ValueError,"block silhouette"):
         expand(dict(job,blockFace=True),root)
     run90 = dict(kind="run",id="keep-run-h-top",size=[90,20],
@@ -105,6 +116,33 @@ with TemporaryDirectory() as tmp:
         alpha[8*d:10*d,20*d:24*d] = 0
         assert measure(color,alpha,d,20,block=True)["outer"] == 2
         assert bad["outer"]==2 and bad["delta"]>6 and bad["brightness"]>4
+
+    # The contact trench affects the band silhouette, never the exposed lip comparison.
+    color[:] = .4
+    color[23*d:25*d] = .8
+    color[:,20*d:23*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] == 0
+    color[:,24*d:26*d] *= .3
+    assert measure(color,alpha,d,20,block=True)["brightness"] > 10
+    limits = dict(centre=.5, brightness=3., outer=.5, inner=.5)
+    high = [[0,2,12]]*10
+    low = [[0,.25,2]]*10
+    assert allowance(limits,high,False,1,True) == dict(limits,outer=1,inner=1,thickness=1,brightness=6)
+    assert allowance(limits,high,False,1,False)["outer"] == .5
+    assert allowance(limits,high,False,2,True)["inner"] == .5
+    assert allowance(limits,low,False,1,True)["thickness"] == .5
+    assert allowance(limits,low,True,1,False)["brightness"] == 2
+    assert allowance(limits,high,True,1,False) == dict(limits,thickness=1,brightness=10)
+    white = Image.new("RGBA",(1024,1024),"white")
+    ramp = linear(shade(white, {"bottom":[900,1001,.6],"right":[900,1001,.8]}))
+    np.testing.assert_allclose(ramp[[880,900,950,1000,880,1000],[880,0,0,0,1000,1000],0],
+                               [1,1,.8,.6,.8,.48],atol=.005)
+    for gain in (.59,1.01):
+        with np.testing.assert_raises_regex(ValueError,"light ramp"):
+            shade(white,{"bottom":[900,1001,gain]})
+    for block, delta in [(False,1),(True,16)]:
+        with np.testing.assert_raises_regex(ValueError,"rail pitch"):
+            rail_shift(dict(blockFace=block,rail={"left":delta}),"left",622)
 
     rose = Image.new("RGB", (20, 20), "#ff0080")
     rose.paste("#6A4A2E", (4, 4, 16, 16))

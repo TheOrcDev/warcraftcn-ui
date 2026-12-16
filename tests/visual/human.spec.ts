@@ -71,7 +71,7 @@ test("Human pilot art and proportions", async ({ page }) => {
 for (const [race, joint, bleed, glowEnd, cap, rail] of [
   ["night-elf", 22, 4, 38, 91, 121],
   ["orc", 24, 6, 38, 59, 168],
-  ["undead", 20, 2, 36, 37, 115],
+  ["undead", 20, 2, 36, 37, 110],
 ] as const) {
   test(`${race} uses its own paint and the shared shade`, async ({
     page,

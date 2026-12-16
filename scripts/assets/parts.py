@@ -122,6 +122,8 @@ def validate_run(job, stock):
     size = job["size"]
     if isinstance(job.get("cuts"), dict) and "sides" in job["cuts"]:
         side = job["id"].split("-")[-1]
+        from .keep import rail_shift
+        rail_shift(job["cuts"],side,stock[axis])
         joints = job["cuts"]["joints"][side]
         require(job["id"] == "keep-run-"+("v-" if axis else "h-")+side
                 and len(joints)>=2 and sorted(set(joints))==joints
@@ -499,10 +501,13 @@ def master(job, root, *, reference=None):
             spec["box"] = glow_box(kind, spec["registration"], job["size"])
         l, t, r, b = spec["box"]
         require(0 <= l < r <= image.width and 0 <= t < b <= image.height, "bad crop")
+        if isinstance(job.get("cuts"),dict) and "ramps" in job["cuts"]:
+            from .keep import shade
+            image = shade(image,job["cuts"]["ramps"])
         plate = image
         if kind == "run" and isinstance(job.get("cuts"), dict):
-            from .keep import wrap
-            crops[name] = wrap(image, spec["box"], job["vertical"], job["cuts"]["wrapSigma"])
+            from .keep import run_stock
+            crops[name] = run_stock(image, job)
         else:
             crops[name] = image.crop((l, t, r, b))
         if interior and key:
