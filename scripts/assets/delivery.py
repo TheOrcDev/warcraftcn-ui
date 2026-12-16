@@ -107,7 +107,8 @@ def render(rows, races, local=False):
             url = ORIGIN + path
             if local:
                 url = "data:image/webp;base64," + base64.b64encode(data).decode()
-            urls.append(f'url("{url}")')
+            # Remote paths have a restricted alphabet. Keep data URLs quoted.
+            urls.append(f'url("{url}")' if local else f"url({url})")
         var = "--wc2-" + name
         base = groups[slug][scope, 1]
         if kind == "face":
@@ -132,11 +133,20 @@ def render(rows, races, local=False):
             slices[slug][var][scope] = row["slice"]
             groups[slug][scope, 2].append(f"{var}:{urls[1]};")
         else:
-            # Tailwind parses the second density as a path without the space after the comma.
-            base.append(f"{var}:image-set({urls[0]} 1x, {urls[1]} 2x);")
+            # The first candidate defaults to 1x. Keep the space after the
+            # comma so Tailwind treats the second URL as a separate path.
+            base.append(f"{var}:image-set({urls[0]}, {urls[1]} 2x);")
     for slug, group in groups.items():
         extras = {r["id"] for r in rows if r["component"] == slug
                   and r["kind"] in {"ornament", "rhythm", "plaque", "divider", "jewel", "cap"}}
+        # Reuse the P12 selector for absent ornaments shared by all three
+        # races. A part owned by any of them still needs per-race resets.
+        if (SHADE_RACES, 1) in group:
+            shared_missing = {part for part in extras
+                              if all((slug, race, part) not in seen for race in SHADE_RACES)}
+            for part in sorted(shared_missing):
+                group[SHADE_RACES, 1].append(f"--wc2-{part}:none;")
+            extras -= shared_missing
         for race in races:
             if (race, 1) in group:
                 for part in sorted(extras):

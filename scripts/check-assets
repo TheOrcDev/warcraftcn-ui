@@ -139,7 +139,7 @@ def check_source(path, component):
         # Restrict the exception to the exact generated URL tokens. The index
         # check below also verifies selectors, part ownership and CSS bytes.
         for url in art_urls:
-            text = text.replace(f'url("{url}")', 'url("data:image/webp;base64,")')
+            text = text.replace(f'url({url})', 'url("data:image/webp;base64,")')
     # Docs can link to the registry and other websites. Asset references
     # and font CSS must still work without contacting another origin.
     forbidden = r"""wc3-refs|/archive/|(?<![\w.-])/warcraftcn/|(?:https?:)?//(?:www\.)?warcraftcn\.com/(?!r/)"""
