@@ -13,7 +13,7 @@ test("the guide lists every component and marks the active page", async ({
   const nav = page.getByRole("navigation", { name: "Documentation" });
   const paths = await nav
     .locator("a")
-    .evaluateAll((links) => links.map((a) => a.pathname));
+    .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
   expect(paths.sort()).toEqual(
     [
       "/docs",
