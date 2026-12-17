@@ -1,14 +1,124 @@
 ---
-title: Introduction
-description: A UI component library inspired by classic Warcraft III aesthetics
+title: Getting started
+description: Install your first component, choose a race and update copied files safely.
 ---
 
-# Welcome to warcraftcn-ui
+Warcraftcn gives you React components with hand-painted frames and controls. Try [Button](/docs/components/button) for an action or [Card](/docs/components/card) for a quest panel. The registry copies the source into your project so you can change it.
 
-**warcraftcn-ui** is an open-source UI component library that brings the iconic visual style of classic Warcraft III to modern web applications. Whether you're building a fan project, a gaming community site, or just want that nostalgic RTS aesthetic, this library has you covered.
+## Prerequisites
 
-## What is warcraftcn-ui?
+Use a React project with TypeScript, Tailwind CSS and a configured shadcn CLI. The examples use Next.js, Tailwind v4 and the `@/` alias. Run the following in your app directory if you have no `components.json` yet. Review the proposed changes before accepting them.
 
-This project provides a collection of beautifully crafted UI components inspired by the timeless design language of Warcraft III
+```bash
+pnpm dlx shadcn@latest init
+```
 
-All components are designed to be **copy-paste ready** and work seamlessly with modern frameworks like React, Next.js, and more.
+Check the `aliases.ui` setting. The default examples expect `@/components/ui`. Adjust the imports if you chose another directory.
+
+## Install by URL
+
+Start with one component or pass several URLs together. The CLI installs dependencies and copies the styles, font references and art files each component needs.
+
+```bash
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/button.json https://www.warcraftcn.com/r/card.json
+```
+
+Use a client component for event handlers and hooks. This example keeps the pressed state in React and exposes it to screen readers.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/warcraftcn/button";
+
+export default function TrackQuest() {
+  const [tracked, setTracked] = useState(false);
+  return (
+    <Button
+      aria-pressed={tracked}
+      art="v2"
+      onClick={() => setTracked(!tracked)}
+      type="button"
+    >
+      Track quest
+    </Button>
+  );
+}
+```
+
+## Install by namespace
+
+Add this entry to the `registries` object in your existing `components.json`. Preserve the other keys. The CLI substitutes the component slug for the name.
+
+```json
+{
+  "registries": {
+    "@warcraftcn": "https://www.warcraftcn.com/r/{name}.json"
+  }
+}
+```
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/button @warcraftcn/card
+```
+
+Choose either install method. Both use the same registry files.
+
+## Race and theme
+
+On this site, choose a race in the header to change the guide and the painted examples. In your app, set `data-wc2-race` on a parent. The nearest supported provider wins. Choose `human`, `night-elf`, `undead` or `orc`. Button and Card opt into the new kit with `art="v2"`. Orc retains its original art. Older components may use a `faction` prop with `elf` for Night Elf.
+
+```tsx
+import { Card, CardTitle } from "@/components/ui/warcraftcn/card";
+
+export default function Briefing() {
+  return (
+    <section data-wc2-race="night-elf" data-wc2-theme="light">
+      <Card art="v2" tile="paper">
+        <CardTitle>Northwatch</CardTitle>
+        Report to the lookout at dusk.
+      </Card>
+    </section>
+  );
+}
+```
+
+Set `data-wc2-theme` to `light` or `dark` for the surrounding surface. Choose the Card tile separately. Keep focus rings visible. Override typography locally with `--wc2-command` and `--wc2-prose` on the same provider. Keep Tailwind utilities enabled for spacing overrides.
+
+Keyboard users can press Tab to reach controls and Space or Enter to activate buttons. Give every field a label and keep an accessible name on icon-only actions. The painted Button and Card respect reduced motion. Enable the system preference to check the static states. Review any motion you add to the host app separately.
+
+## Fonts and content security policy
+
+The kit imports local Fontsource packages. Serve their built font files from your app and permit that origin in `font-src`. Keep the copied CSS imports intact. No external font provider is required.
+
+The default v2 art uses immutable URLs under `https://www.warcraftcn.com/art/v2/`. For a restricted host, review the image requests against your `img-src` policy. If your policy permits embedded images, choose the local registry variant at install time.
+
+```bash
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/local/button.json https://www.warcraftcn.com/r/local/card.json
+```
+
+This embeds the paint in the copied styles and requires `data:` for images. Installation still requires network access. If embedded images are also forbidden, serve approved assets from an allowed origin and update the copied URLs. Check your browser console for blocked requests before changing policy.
+
+## Upgrade safely
+
+1. Commit or back up your edited files. Record the component URLs and your current theme overrides.
+2. Install the same components in a clean, matching project. Compare the new component, shared styles, assets and dependency versions with your copies.
+3. Bring across changes selectively. Preserve application logic and local edits. Keep the matching art and styles together.
+4. Build and check narrow screens, keyboard navigation, disabled states and both themes. Revert your upgrade commit if a check fails.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The CLI returns 404 | Use a lowercase slug such as `radio-group` and the full `/r/radio-group.json` path. Check the [component list](/docs/components). |
+| The namespace is unknown | Check the spelling and placeholder in `components.json` or use the direct URL. |
+| A dependency or CSS import is missing | Compare the package manifest and copied files with a clean CLI install. Restart the dev server after installing dependencies. |
+| An example renders unstyled | Confirm the global Tailwind import, source scanning and the component’s CSS imports. Check the Network panel for missing or blocked art. |
+| A toast never appears | Mount one Sonner host in the app layout and call the trigger from a client event. See [Toast](/docs/components/toast). |
+| A field cannot receive input | Pair a controlled value with an update handler, or use an initial default value. |
+
+## Contributing
+
+Read the [contribution guide](https://github.com/TheOrcDev/warcraftcn-ui/blob/main/contributing.md) before opening a PR. Include an isolated example, usage code, keyboard behavior and phone and desktop evidence. Use the approved painted assets. Keep new artwork in the Nano Banana 3 review process and preserve the original source and attribution. Do not draw replacement kit art with CSS or SVG.
+
+[Browse all components](/docs/components)
