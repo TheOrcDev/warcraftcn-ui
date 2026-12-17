@@ -1,6 +1,6 @@
 ---
 title: Tooltip
-description: A popup that displays Warcraft-styled information when the element receives keyboard focus or the mouse hovers over it.
+description: Reveal a brief, optional hint on hover or keyboard focus.
 ---
 
 import { Button } from "@/components/ui/warcraftcn/button";
@@ -187,7 +187,13 @@ Use the `side` prop to change the position of the tooltip.
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/tooltip.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/tooltip.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/tooltip
 ```
 
 ## Usage
@@ -211,3 +217,11 @@ import {
   </TooltipContent>
 </Tooltip>
 ```
+
+## API
+
+The root includes its provider. Choose `defaultOpen` or controlled `open` and `onOpenChange`. The trigger renders a button, or use `asChild` with a single link that forwards props and its ref. Content renders in a portal. Set its `variant` to `default`, `uncommon`, `rare`, `epic` or `legendary`.
+
+## Keyboard and touch
+
+Tab focuses the trigger and opens the hint. Escape dismisses it without moving focus. Keep instructions available on touch screens and avoid interactive children in the hint. For a list of actions use [Dropdown Menu](/docs/components/dropdown-menu).
