@@ -1,0 +1,834 @@
+/*
+ * CSS/SVG feasibility proof of concept (branch poc/css-wc3ui, not for merge).
+ * Every pixel here is drawn by code: gradients, box-shadows, masks,
+ * clip-path and SVG feTurbulence noise tiles. No raster images.
+ *
+ * Races are driven by ~22 custom properties set on [data-race]. A fifth race is
+ * one more block of tokens plus (optionally) a corner shape.
+ */
+
+/* ---------- shared procedural textures (data-URI SVG, rasterised once per tile) ---------- */
+.page {
+  /* low-frequency mottling: reads as stone */
+  --tex-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.8 .8 .8 0 -.45 .8 .8 .8 0 -.45 .8 .8 .8 0 -.45 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* fine grain: reads as grit / chipped paint */
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* stretched turbulence: reads as wood grain */
+  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .32' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='256' height='64' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* leaf litter for the Night Elf frame */
+  --tex-leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M2 14C6 4 14 2 14 2s-1 9-12 12z' fill='%236fae2c'/%3E%3Cpath d='M14 26c2-9 12-12 12-12s-3 9-12 12z' fill='%2387c63a'/%3E%3Cpath d='M15 13c4-6 11-6 11-6s-4 6-11 6z' fill='%234d861c'/%3E%3Cpath d='M1 27c3-7 10-8 10-8s-4 7-10 8z' fill='%235e9a25'/%3E%3Cpath d='M2 14 14 2M14 26l12-12' stroke='%23264d0b' stroke-width='.8'/%3E%3C/svg%3E");
+
+  --gold: #fc0;
+  --gold-trim: #e2b33c;
+  --gold-trim-lo: #6b4a10;
+  --ink: #d9dbe4;
+  --bg: #0b0d12;
+  --surface: #12141b;
+  --surface-ink: #c9cbd6;
+  --muted: #8b90a3;
+
+  min-height: 100vh;
+  padding: 24px 16px 64px;
+  font-family: var(--poc-prose), system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+.page[data-theme="light"] {
+  --bg: #e7e1d3;
+  --surface: #efe6cf;
+  --surface-ink: #3a2a14;
+  --ink: #2a2117;
+  --muted: #6c5f4a;
+}
+
+/* ---------- race tokens ---------- */
+.row[data-race="human"] {
+  --face-hi: #1a3aa8;
+  --face-lo: #030a38;
+  --face-disabled: #2b2c30;
+  --glow: #5d9bff;
+  --accent: #4a7abf;
+  --metal-hi: #c4c9d1;
+  --metal: #6f757e;
+  --metal-lo: #262a31;
+  --frame-tex: var(--tex-grain);
+  --frame-tex-size: 128px;
+  --frame-line: var(--gold-trim);
+  --bw: 14px;
+  --gem: radial-gradient(
+    circle at 35% 30%,
+    #cfe2ff 0 12%,
+    #2f6fe0 30%,
+    #0a1c58 70%
+  );
+}
+.row[data-race="orc"] {
+  --face-hi: #8a3412;
+  --face-lo: #2a0a02;
+  --face-disabled: #2e2b29;
+  --glow: #ff7a3a;
+  --accent: #bf4a4a;
+  --metal-hi: #9a6a3a;
+  --metal: #5c3518;
+  --metal-lo: #241208;
+  --frame-tex: var(--tex-wood);
+  --frame-tex-size: 256px 64px;
+  --frame-line: #2a1a0e;
+  --bw: 16px;
+  --gem: radial-gradient(
+    circle at 35% 30%,
+    #ffd2c0 0 12%,
+    #d8401c 30%,
+    #4d0d03 70%
+  );
+}
+.row[data-race="night-elf"] {
+  --face-hi: #17752c;
+  --face-lo: #03250b;
+  --face-disabled: #2a2d2a;
+  --glow: #59ffb2;
+  --accent: #4abfaa;
+  --metal-hi: #a8d65a;
+  --metal: #4b7d1f;
+  --metal-lo: #1b330a;
+  --frame-tex: var(--tex-leaf);
+  --frame-tex-size: 28px 28px;
+  --frame-line: #3d2c14;
+  --bw: 16px;
+  --gem: radial-gradient(
+    circle at 35% 30%,
+    #e0ffd0 0 12%,
+    #3fc62a 30%,
+    #0b3a06 70%
+  );
+}
+.row[data-race="undead"] {
+  --face-hi: #3a3650;
+  --face-lo: #0a0910;
+  --face-disabled: #2d2a22;
+  --glow: #a07bff;
+  --accent: #6a4abf;
+  --metal-hi: #d1c49c;
+  --metal: #7c6d4a;
+  --metal-lo: #2c2416;
+  --frame-tex: var(--tex-mottle);
+  --frame-tex-size: 256px;
+  --frame-line: #1a140b;
+  --bw: 15px;
+  --gem: radial-gradient(
+    circle at 35% 30%,
+    #eadcff 0 12%,
+    #8a4cf0 30%,
+    #24083f 70%
+  );
+}
+
+/* ---------- page chrome ---------- */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+  max-width: 1360px;
+  margin: 0 auto 20px;
+}
+.head h1 {
+  margin: 0;
+  font-family: var(--poc-command), serif;
+  font-size: 28px;
+  color: var(--gold);
+}
+.page[data-theme="light"] .head h1 {
+  color: #7a4f00;
+}
+.head p {
+  max-width: 70ch;
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toggles button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+.toggles button[aria-pressed="true"] {
+  color: var(--gold-trim);
+  border-color: var(--gold-trim);
+}
+
+.grid {
+  display: grid;
+  gap: 28px;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+.row {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  border: 1px solid color-mix(in oklab, var(--muted) 30%, transparent);
+  border-radius: 6px;
+}
+.rowTitle {
+  margin: 0;
+  font-family: var(--poc-command), serif;
+  font-size: 20px;
+  color: var(--accent);
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.cell {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.label {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.states {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 14px 16px;
+  justify-items: center;
+}
+
+/* =====================================================================
+ * BUTTON: stone face + gold trim + bevel. Pure CSS (+ shared noise tiles)
+ * ===================================================================== */
+.btn {
+  position: relative;
+  min-width: min(150px, 36vw);
+  height: 34px;
+  padding: 0 18px;
+  font-family: var(--poc-command), serif;
+  font-size: 16px;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 3px #000;
+  cursor: pointer;
+  background:
+    var(--tex-mottle) 0 0 / 256px,
+    var(--tex-grain) 0 0 / 128px,
+    radial-gradient(120% 140% at 50% 0%, var(--face-hi), var(--face-lo));
+  border: 0;
+  border-radius: 2px;
+  /* bevel */
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.18),
+    inset -1px -1px 0 rgb(0 0 0 / 0.7),
+    inset 0 0 14px rgb(0 0 0 / 0.85),
+    /* gold trim: dark - bright - dark rings */
+    0 0 0 1px #1b1204,
+    0 0 0 2px var(--gold-trim),
+    0 0 0 3px var(--gold-trim-lo),
+    0 0 0 4px #050403,
+    0 3px 6px 3px rgb(0 0 0 / 0.55);
+  background-blend-mode: multiply, soft-light, normal;
+  isolation: isolate;
+  transition:
+    transform 60ms,
+    box-shadow 120ms;
+}
+/* hover glow layer: a light pool inside the face */
+.btn::after {
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    45% 80% at 50% 50%,
+    color-mix(in oklab, var(--glow) 70%, #fff) 0,
+    var(--glow) 30%,
+    transparent 75%
+  );
+  border-radius: inherit;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.btn:hover::after,
+.btn[data-state="hover"]::after {
+  opacity: 0.7;
+}
+.btn:active,
+.btn[data-state="pressed"] {
+  color: #e6b800;
+  box-shadow:
+    inset 2px 2px 3px rgb(0 0 0 / 0.85),
+    inset -1px -1px 0 rgb(255 255 255 / 0.08),
+    inset 0 0 14px rgb(0 0 0 / 0.9),
+    0 0 0 1px #1b1204,
+    0 0 0 2px #b8902c,
+    0 0 0 3px var(--gold-trim-lo),
+    0 0 0 4px #050403,
+    0 1px 3px 2px rgb(0 0 0 / 0.55);
+  transform: translateY(1px);
+}
+.btn:active::after,
+.btn[data-state="pressed"]::after {
+  opacity: 0.2;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 5px;
+}
+.btn:disabled {
+  color: #8d8d8d;
+  cursor: not-allowed;
+  background:
+    var(--tex-mottle) 0 0 / 256px,
+    var(--tex-grain) 0 0 / 128px,
+    radial-gradient(120% 140% at 50% 0%, #5a5a5c, var(--face-disabled));
+  background-blend-mode: multiply, soft-light, normal;
+}
+.btn:disabled::after {
+  opacity: 0;
+}
+.hotkey {
+  color: #fff;
+}
+.btn:disabled .hotkey {
+  color: inherit;
+}
+
+/* Framed (main-menu) variant: flared metal ends drawn with clip-path */
+.framed {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 7px 26px;
+}
+.framed::before,
+.framed::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  background:
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(180deg, var(--metal-hi), var(--metal) 45%, var(--metal-lo));
+  background-blend-mode: overlay, normal;
+}
+/* body plate with notched corners and spiked side flanges */
+.framed::before {
+  filter: drop-shadow(0 2px 3px #000);
+  clip-path: polygon(
+    0 50%,
+    14px 30%,
+    18px 0,
+    calc(100% - 18px) 0,
+    calc(100% - 14px) 30%,
+    100% 50%,
+    calc(100% - 14px) 70%,
+    calc(100% - 18px) 100%,
+    18px 100%,
+    14px 70%
+  );
+}
+/* darker inner recess the button sits in */
+.framed::after {
+  inset: 4px 20px;
+  background: linear-gradient(180deg, #07080a, #1a1b1f);
+  box-shadow: inset 0 1px 2px #000;
+}
+.framed > .btn {
+  z-index: 1;
+}
+
+/* =====================================================================
+ * PANEL FRAME: masked band (material) + corner pieces (clip-path) + bevel rings
+ * ===================================================================== */
+.panel {
+  position: relative;
+  width: min(100%, 300px);
+  min-height: 180px;
+  padding: calc(var(--bw) + 16px);
+  color: var(--surface-ink);
+  background:
+    var(--tex-mottle) 0 0 / 256px,
+    linear-gradient(180deg, #15161c, #0c0d11);
+  background-blend-mode: soft-light, normal;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+}
+.page[data-theme="light"] .panel {
+  background:
+    var(--tex-mottle) 0 0 / 256px,
+    linear-gradient(180deg, #f3ead2, #e2d4b0);
+  background-blend-mode: soft-light, normal;
+}
+/* the frame band: everything outside the content box */
+.panel::before {
+  position: absolute;
+  inset: 0;
+  padding: var(--bw);
+  pointer-events: none;
+  content: "";
+  /* outer bevel: light top/left edge, dark bottom/right edge */
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.35) 0 1px,
+      transparent 1px calc(100% - 2px),
+      rgb(0 0 0 / 0.8) calc(100% - 2px)
+    ),
+    linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.25) 0 1px,
+      transparent 1px calc(100% - 2px),
+      rgb(0 0 0 / 0.8) calc(100% - 2px)
+    ),
+    var(--frame-tex) 0 0 / var(--frame-tex-size),
+    linear-gradient(180deg, var(--metal-hi), var(--metal) 40%, var(--metal-lo));
+  background-blend-mode: normal, normal, overlay, normal;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+}
+/* inner bevel + trim line on the content edge */
+.panel::after {
+  position: absolute;
+  inset: var(--bw);
+  pointer-events: none;
+  content: "";
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.85),
+    inset 0 0 0 1px var(--frame-line),
+    inset 0 0 0 2px rgb(0 0 0 / 0.6),
+    inset 0 6px 12px rgb(0 0 0 / 0.5);
+}
+.page[data-theme="light"] .panel::after {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.85),
+    inset 0 0 0 1px var(--frame-line),
+    inset 0 4px 10px rgb(60 40 10 / 0.35);
+}
+[data-race="night-elf"] .panel::before {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.25) 0 1px,
+      transparent 1px calc(100% - 2px),
+      rgb(0 0 0 / 0.8) calc(100% - 2px)
+    ),
+    var(--tex-leaf) 3px 5px / 34px 34px,
+    var(--tex-leaf) 19px 0 / 30px 30px,
+    var(--tex-leaf) 9px 15px / 26px 26px,
+    linear-gradient(180deg, #23300f, #101806);
+  background-blend-mode: normal;
+}
+.corner {
+  position: absolute;
+  width: calc(var(--bw) * 2.2);
+  height: calc(var(--bw) * 2.2);
+  pointer-events: none;
+  background:
+    var(--gem) center / 38% 38% no-repeat,
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(135deg, var(--metal-hi), var(--metal) 50%, var(--metal-lo));
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.4),
+    inset -1px -1px 0 rgb(0 0 0 / 0.7);
+  background-blend-mode: normal, overlay, normal;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.corner[data-c="tl"] {
+  top: calc(var(--bw) * -0.35);
+  left: calc(var(--bw) * -0.35);
+}
+.corner[data-c="tr"] {
+  top: calc(var(--bw) * -0.35);
+  right: calc(var(--bw) * -0.35);
+  transform: scaleX(-1);
+}
+.corner[data-c="bl"] {
+  bottom: calc(var(--bw) * -0.35);
+  left: calc(var(--bw) * -0.35);
+  transform: scaleY(-1);
+}
+.corner[data-c="br"] {
+  right: calc(var(--bw) * -0.35);
+  bottom: calc(var(--bw) * -0.35);
+  transform: scale(-1);
+}
+/* per-race corner silhouettes */
+[data-race="human"] .corner {
+  background-size:
+    0 0,
+    128px,
+    auto;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 30% 30%, 30% 100%, 0 100%);
+}
+[data-race="human"] .corner::after {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  width: 18%;
+  height: 18%;
+  content: "";
+  background: radial-gradient(circle at 35% 35%, #f4f4f4, #6d737c 60%, #1d1f23);
+  border-radius: 50%;
+}
+[data-race="orc"] .corner {
+  /* iron bracket with rivets */
+  background:
+    radial-gradient(circle at 17% 17%, #ddd 0 4%, #555 7%, transparent 9%),
+    radial-gradient(circle at 70% 17%, #ddd 0 4%, #555 7%, transparent 9%),
+    radial-gradient(circle at 17% 70%, #ddd 0 4%, #555 7%, transparent 9%),
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(135deg, #77777c, #3b3b40 55%, #141416);
+  background-blend-mode: normal, normal, normal, overlay, normal;
+  /* iron bracket with rivets */
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 34% 34%, 34% 100%, 0 100%);
+}
+[data-race="night-elf"] .corner {
+  /* moon-stone knot */
+  background:
+    var(--gem) 42% 42% / 50% 50% no-repeat,
+    var(--tex-grain) 0 0 / 128px,
+    radial-gradient(circle at 40% 40%, #8a6a3a, #3d2c14 70%);
+  background-blend-mode: normal, overlay, normal;
+  /* moon-stone knot */
+  clip-path: circle(42% at 42% 42%);
+}
+[data-race="undead"] .corner {
+  /* bone claw */
+  width: calc(var(--bw) * 1.8);
+  height: calc(var(--bw) * 1.8);
+  background:
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(
+      135deg,
+      #efe4c2,
+      var(--metal-hi) 30%,
+      var(--metal) 65%,
+      var(--metal-lo)
+    );
+  background-blend-mode: overlay, normal;
+  /* bone claw */
+  clip-path: polygon(0 0, 92% 10%, 58% 24%, 38% 38%, 24% 58%, 10% 92%);
+}
+/* mid-edge iron straps for the orc wood frame */
+[data-race="orc"] .panel {
+  --strap: linear-gradient(180deg, #6c6c70, #2c2c30);
+}
+.strap {
+  display: none;
+}
+[data-race="orc"] .strap {
+  position: absolute;
+  left: 50%;
+  display: block;
+  width: 18px;
+  height: var(--bw);
+  background:
+    radial-gradient(circle at 50% 50%, #ddd 0 2px, #444 3px, transparent 4px),
+    var(--strap);
+  box-shadow:
+    inset 1px 0 0 rgb(255 255 255 / 0.3),
+    inset -1px 0 0 #000;
+  translate: -50% 0;
+}
+[data-race="orc"] .strap[data-s="t"] {
+  top: 0;
+}
+[data-race="orc"] .strap[data-s="b"] {
+  bottom: 0;
+}
+/* undead spine ridges on the band */
+[data-race="undead"] .panel::before {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.3) 0 1px,
+      transparent 1px calc(100% - 2px),
+      rgb(0 0 0 / 0.8) calc(100% - 2px)
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      #b9ab84 0 1.5px,
+      #5c4f34 2.5px,
+      rgb(0 0 0 / 0.55) 3.5px,
+      transparent 4.5px
+    )
+    3px 3px / 10px 10px,
+    var(--tex-mottle) 0 0 / 256px,
+    linear-gradient(180deg, #6a5a3c, #3a301e 45%, #15110a);
+  background-blend-mode: normal, normal, overlay, normal;
+}
+.panelTitle {
+  position: relative;
+  margin: 0 0 8px;
+  font-family: var(--poc-command), serif;
+  font-size: 18px;
+  color: var(--gold);
+  text-align: center;
+}
+.page[data-theme="light"] .panelTitle {
+  color: #6a4300;
+}
+.panel p {
+  position: relative;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* =====================================================================
+ * CARD: tooltip-style. Dark glass (dark) or parchment (light), gold trim,
+ * code-drawn divider and resource glyphs.
+ * ===================================================================== */
+.card {
+  width: min(100%, 300px);
+  padding: 12px 14px 12px;
+  color: var(--surface-ink);
+  background:
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(180deg, rgb(10 12 22 / 0.94), rgb(4 5 10 / 0.96));
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 0 0 2px color-mix(in oklab, var(--accent) 35%, #000),
+    0 0 0 1px var(--gold-trim-lo),
+    0 0 0 2px var(--gold-trim),
+    0 0 0 3px #000,
+    0 6px 16px rgb(0 0 0 / 0.6);
+  background-blend-mode: soft-light, normal;
+}
+.page[data-theme="light"] .card {
+  background:
+    var(--tex-mottle) 0 0 / 256px,
+    var(--tex-grain) 0 0 / 128px,
+    linear-gradient(180deg, #f6edd4, #e4d3a8);
+  box-shadow:
+    inset 0 0 0 1px #fff8,
+    inset 0 0 18px rgb(120 80 20 / 0.25),
+    0 0 0 1px var(--gold-trim-lo),
+    0 0 0 2px var(--gold-trim),
+    0 0 0 3px #3a2a10,
+    0 6px 16px rgb(60 40 10 / 0.35);
+  background-blend-mode: soft-light, soft-light, normal;
+}
+.cardHead {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(
+    70% 70% at 40% 35%,
+    color-mix(in oklab, var(--glow) 55%, #fff) 0,
+    var(--accent) 45%,
+    color-mix(in oklab, var(--accent) 35%, #000) 100%
+  );
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.45),
+    inset -2px -2px 0 rgb(0 0 0 / 0.55),
+    0 0 0 1px #000,
+    0 0 0 2px var(--gold-trim),
+    0 0 0 3px #000;
+}
+.icon svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.cardTitle {
+  margin: 0;
+  font-family: var(--poc-command), serif;
+  font-size: 16px;
+  color: var(--gold);
+}
+.page[data-theme="light"] .cardTitle {
+  color: #6a4300;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  background: linear-gradient(180deg, #2a2a30, #0d0d10);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 0 0 1px var(--gold-trim-lo);
+}
+.divider {
+  position: relative;
+  height: 9px;
+  margin: 10px 0 8px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--gold-trim) 20%,
+      var(--gold-trim) 80%,
+      transparent
+    )
+    center / 100% 1px no-repeat;
+}
+.divider::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: var(--gem);
+  box-shadow:
+    0 0 0 1px var(--gold-trim),
+    0 0 0 2px #000;
+  rotate: 45deg;
+  translate: -50% -50%;
+}
+.card p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.costs {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cost {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.coin,
+.wood,
+.food {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  box-shadow: 0 0 0 1px #000;
+}
+.coin {
+  background: radial-gradient(circle at 35% 30%, #fff6c0, #f0c030 45%, #7a5208);
+  border-radius: 50%;
+}
+.wood {
+  background:
+    repeating-linear-gradient(90deg, #6b8a2a 0 3px, #4a6a18 3px 5px), #4a6a18;
+  border-radius: 2px;
+}
+.food {
+  background: radial-gradient(circle at 40% 30%, #ffe0c0, #c06a3a 55%, #5a2a10);
+  border-radius: 2px 2px 6px 6px;
+}
+
+/* =====================================================================
+ * BAR (bonus): health / mana with glass highlight. Pure CSS.
+ * ===================================================================== */
+.bar {
+  --v: 60%;
+  position: relative;
+  width: min(100%, 260px);
+  height: 16px;
+  background: linear-gradient(180deg, #050505, #1a1a1a);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 2px var(--gold-trim-lo),
+    0 0 0 3px #000,
+    inset 0 1px 2px #000;
+}
+.bar::before {
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  width: calc(var(--v) - 2px);
+  content: "";
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.55) 0,
+      rgb(255 255 255 / 0.1) 40%,
+      transparent 41%,
+      rgb(0 0 0 / 0.25)
+    ),
+    var(--tex-grain) 0 0 / 128px,
+    var(--fill, linear-gradient(180deg, #4fe04a, #138a10));
+  background-blend-mode: normal, soft-light, normal;
+  transition: width 400ms ease-out;
+}
+.bar[data-kind="mana"] {
+  --fill: linear-gradient(180deg, #5a7cff, #1428a8);
+}
+.bar[data-kind="xp"] {
+  --fill: linear-gradient(180deg, #c07aff, #5a1aa8);
+}
+.bar span {
+  position: relative;
+  display: block;
+  font-size: 11px;
+  line-height: 16px;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 1px #000;
+}
+
+/* ?tex=off: drop every SVG noise tile, to measure what the noise costs */
+.page[data-tex="off"] {
+  --tex-mottle: none;
+  --tex-grain: none;
+  --tex-wood: none;
+  --tex-leaf: none;
+}
+
+/* static screenshots */
+.page[data-still] *,
+.page[data-still] *::before,
+.page[data-still] *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn::after,
+  .bar::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .btn {
+    border: 2px solid ButtonText;
+  }
+  .panel,
+  .card {
+    border: 2px solid CanvasText;
+  }
+}
