@@ -59,9 +59,13 @@ html[data-wc2-race="orc"] .campaign-actions [data-recipe="crest"] {
   display: none;
 }
 .campaign-settings {
+  --wc2-card-focus: var(--wc2-focus);
   width: min(100%, 36rem);
   margin-inline: auto;
   text-align: center;
+}
+.campaign-settings[data-tile="paper"] {
+  --wc2-card-focus: var(--wc2-focus-light);
 }
 .campaign-settings label {
   display: flex;

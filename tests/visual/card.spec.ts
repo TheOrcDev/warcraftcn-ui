@@ -273,6 +273,25 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
 
 test.describe("home stone preload", () => {
   test.use({ deviceScaleFactor: 2 });
+
+  test("starts the saved kit's tile before CSS finishes", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("wc-race", "undead"));
+    const css = Promise.withResolvers<void>();
+    await page.route("**/*.css*", async (route) => {
+      await css.promise;
+      await route.fallback();
+    });
+    try {
+      await Promise.all([
+        page.waitForRequest("**/undead/stone-fill@2x.*", { timeout: 5000 }),
+        page.goto("/", { waitUntil: "commit" }),
+      ]);
+    } finally {
+      css.resolve();
+    }
+    await page.waitForLoadState("load");
+  });
+
   for (const race of ["human", "night-elf", "undead", "orc"]) {
     test(`preloads only the active 2x tile for ${race}`, async ({ page }) => {
       if (race !== "human") {
@@ -299,6 +318,9 @@ test.describe("home stone preload", () => {
       expect(preloads).toHaveLength(race === "orc" ? 0 : 1);
       if (race !== "orc") {
         expect(preloads[0]).toContain(`/art/v2/${race}/stone-fill@2x.`);
+        await expect(
+          page.locator('link[rel="preload"][href*="stone-fill@"]')
+        ).toHaveAttribute("fetchpriority", "high");
       }
       expect(tiles).toEqual(preloads);
     });
