@@ -374,6 +374,13 @@ try {
  import {Toaster} from "sonner";
  export default function Page(){return <Tabs defaultValue="one"><TabsList><TabsTrigger value="one">One</TabsTrigger></TabsList><TabsContent value="one"><Button onClick={()=>triggerScrollToast({message:"Ready"})}>Test</Button></TabsContent><Toaster/><div data-probe="human"/></Tabs>}`
   );
+  // Type-check the exact files offered by the docs against a fresh install.
+  for (const name of names) {
+    const demo = join(root, "example", name, "demo.tsx");
+    if (existsSync(demo)) {
+      cpSync(demo, join(app, "app", `example-${name}.tsx`));
+    }
+  }
   await command(app, "node_modules/.bin/next", "build");
   assert.deepEqual(
     await checkConsumer(app, origin, expected, false),
