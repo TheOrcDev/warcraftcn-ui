@@ -1,6 +1,6 @@
 ---
 title: Avatar
-description: Hero or unit portrait component in Warcraft style
+description: Frame a portrait or show initials beside a character name.
 ---
 
 import { Avatar } from "@/components/ui/warcraftcn/avatar";
@@ -129,7 +129,13 @@ import { Avatar } from "@/components/ui/warcraftcn/avatar";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/avatar.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/avatar.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/avatar
 ```
 
 ## Usage
@@ -137,16 +143,18 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/avatar.json
 ```tsx
 import { Avatar } from "@/components/ui/warcraftcn/avatar";
 
-export default function AvatarExample () {
-  return (
-    <div className="flex flex-row gap-2">
-      <Avatar alt="Human Peasant" faction="default" size="sm" src="/site/human-peasant.webp" />
-      <Avatar alt="Orc Hero" faction="orc" size="md" src="/site/orc-hero.webp" />
-      <Avatar alt="Elf Hero" faction="elf" size="lg" src="/site/elf-hero.webp" />
-      <Avatar alt="Human Hero" faction="human" size="lg" src="/site/human-hero.webp" />
-      <Avatar alt="Undead Hero" faction="undead" size="lg" src="/site/undead-hero.webp" />
-    </div>
-  );
-}
-      
-      ```
+<Avatar fallback="NV" size="sm" aria-label="Nessa Vale" role="img" />
+```
+
+## API
+
+| Prop | Behaviour |
+| --- | --- |
+| `src`, `alt` | The image fills a square crop. Alt text defaults to empty. |
+| `fallback` | A React node shown when no source is supplied. Clear the source yourself on load failure. |
+| `size` | Responsive `sm`, `md` (default) or `lg`. |
+| `faction` | `default`, `human`, `orc`, `elf` or `undead`. |
+
+## Keyboard and composition
+
+The wrapper is a static div and accepts HTML attributes and a ref. If a name appears next to the portrait, avoid repeating it in alt text. To open a profile wrap the portrait and name in a link. Use a [Badge](/docs/components/badge) to display rank.
