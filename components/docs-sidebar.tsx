@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Card } from "@/components/ui/warcraftcn/card";
+import catalog from "@/config/catalog.json";
 import "./docs-navigation.css";
 
 const groups = {
   Library: ["Docs", "Components"],
-  Controls: ["button", "checkbox", "input", "radio-group", "textarea"],
-  Navigation: ["accordion", "dropdown-menu", "pagination", "tabs"],
-  Display: ["avatar", "badge", "card", "cursor", "label"],
-  Feedback: ["skeleton", "spinner", "toast", "tooltip"],
+  ...catalog,
 };
 
 function destination(item: string) {
@@ -20,7 +18,7 @@ function destination(item: string) {
   if (item === "Components") {
     return "/docs/components";
   }
-  return `/docs/components/${item}`;
+  return `/docs/components/${item.toLowerCase().replaceAll(" ", "-")}`;
 }
 
 export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -59,10 +57,7 @@ export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
                       : undefined
                   }
                 >
-                  {item
-                    .split("-")
-                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                    .join(" ")}
+                  {item}
                 </Link>
               );
             })}
