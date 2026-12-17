@@ -2,20 +2,32 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="border-border border-t px-4 md:py-0">
-      <div className="container flex flex-col items-center justify-between gap-4 md:h-16 md:flex-row">
-        <p className="text-center text-muted-foreground text-sm leading-loose md:text-left">
-          Built by{" "}
-          <Link className="underline" href="https://orcdev.com" target="_blank">
-            OrcDev
-          </Link>{" "}
-          and{" "}
-          <Link className="underline" href="/contributors">
-            contributors
-          </Link>{" "}
-          with 🪓
-        </p>
-      </div>
+    <footer className="flex flex-wrap items-center justify-center gap-x-6 px-6 py-6 text-center">
+      <p>Independent fan project. Unaffiliated with Blizzard Entertainment.</p>
+      <p>
+        Built by{" "}
+        <a
+          className="inline-flex min-h-11 items-center underline"
+          href="https://orcdev.com"
+        >
+          OrcDev
+        </a>
+      </p>
+      <Link className="py-3 underline" href="/contributors">
+        Contributors
+      </Link>
+      <a
+        className="py-3 underline"
+        href="https://github.com/TheOrcDev/warcraftcn-ui/blob/main/contributing.md"
+      >
+        Contribute
+      </a>
+      <a
+        className="py-3 underline"
+        href="https://github.com/TheOrcDev/warcraftcn-ui/blob/main/license.md"
+      >
+        MIT license
+      </a>
     </footer>
   );
 }

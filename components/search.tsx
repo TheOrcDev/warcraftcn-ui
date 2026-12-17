@@ -12,7 +12,8 @@ import {
   type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
 import { useI18n } from "fumadocs-ui/contexts/i18n";
-import { SearchIcon } from "lucide-react";
+
+import { useRef } from "react";
 import { Kbd } from "@/components/ui/kbd";
 
 const searchDialogItems = [
@@ -23,7 +24,8 @@ const searchDialogItems = [
 ];
 
 export default function DefaultSearchDialog(props: SharedProps) {
-  const { locale } = useI18n(); // (optional) for i18n
+  const origin = useRef<HTMLElement | null>(null);
+  const { locale } = useI18n();
   const { search, setSearch, query } = useDocsSearch({
     type: "fetch",
     locale,
@@ -37,11 +39,27 @@ export default function DefaultSearchDialog(props: SharedProps) {
       {...props}
     >
       <SearchDialogOverlay />
-      <SearchDialogContent className="fixed top-20 left-1/2 -translate-x-1/2 bg-background md:top-[15%]">
-        <SearchDialogHeader>
-          <SearchIcon />
-          <SearchDialogInput />
-          <SearchDialogClose>
+      <SearchDialogContent
+        className="wc2 guide-search fixed top-20 left-1/2 -translate-x-1/2 bg-background md:top-[15%]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          origin.current?.focus({ preventScroll: true });
+        }}
+        onOpenAutoFocus={() => {
+          const el = document.activeElement;
+          origin.current = el instanceof HTMLElement ? el : null;
+        }}
+      >
+        <SearchDialogHeader className="guide-query">
+          <div aria-hidden="true" className="wc2-divider hidden md:block" />
+          <SearchDialogInput
+            aria-label="Search documentation"
+            placeholder="Search components and guides"
+          />
+          <SearchDialogClose
+            aria-label="Close search"
+            className="min-h-11 min-w-11"
+          >
             <Kbd>ESC</Kbd>
           </SearchDialogClose>
         </SearchDialogHeader>
