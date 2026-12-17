@@ -1,6 +1,6 @@
 ---
 title: Checkbox
-description: Custom Warcraft-style checkbox component with faction themes.
+description: Toggle a preference independently of other choices.
 ---
 
 import { Checkbox } from "@/components/ui/warcraftcn/checkbox";
@@ -44,7 +44,13 @@ import { Checkbox } from "@/components/ui/warcraftcn/checkbox";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/checkbox.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/checkbox.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/checkbox
 ```
 
 ## Usage
@@ -75,3 +81,11 @@ import { Checkbox } from "@/components/ui/warcraftcn/checkbox";
   Locked setting
 </Checkbox>
 ```
+
+## API
+
+Checkbox wraps a Radix checkbox in a label. Give the button a unique `id` and supply the label as children. The ref and root handlers go to `button[data-slot=checkbox]`. Use `defaultChecked` for the initial value or `checked` and `onCheckedChange` to control it. The callback can receive `"indeterminate"` as well as a boolean. Supply `name` and `value` to submit with a form.
+
+## Keyboard and state
+
+Tab focuses the control. Space toggles it. A disabled control leaves the tab order. Use the [Radio Group](/docs/components/radio-group) when selecting one option should clear another.
