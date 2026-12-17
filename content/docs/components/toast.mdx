@@ -21,9 +21,12 @@ pnpm dlx shadcn@latest add @warcraftcn/toast
 
 ## Usage
 
+For the styled trigger below, install [Button](/docs/components/button) too. A native button also works.
+
 ```tsx
 "use client";
 
+import { Button } from "@/components/ui/warcraftcn/button";
 import { triggerScrollToast } from "@/components/ui/warcraftcn/toast";
 
 import { Toaster } from "sonner";
@@ -32,9 +35,9 @@ export default function Dispatch() {
   return (
     <>
       <Toaster />
-      <button type="button" onClick={() => triggerScrollToast({ message: "Sent" })}>
+      <Button type="button" onClick={() => triggerScrollToast({ message: "Sent" })}>
         Send
-      </button>
+      </Button>
     </>
   );
 }
