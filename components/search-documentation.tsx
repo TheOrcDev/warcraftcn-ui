@@ -2,26 +2,17 @@
 
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 
-import { cn } from "@/lib/utils";
-
-import { Button } from "./ui/button";
-
 export function SearchDocumentation() {
   const { setOpenSearch } = useSearchContext();
-
   return (
-    <Button
-      className={cn(
-        "relative h-8 w-full max-w-[70%] justify-start rounded-md bg-muted/50 font-normal text-muted-foreground shadow-none sm:max-w-[75%] sm:pr-12 md:w-40 lg:w-56 xl:w-64"
-      )}
+    <button
+      aria-label="Search documentation"
+      className="flex min-h-11 cursor-pointer items-center gap-3 md:ms-auto"
       onClick={() => setOpenSearch(true)}
-      variant="outline"
+      type="button"
     >
-      <span className="hidden lg:inline-flex">Search documentation...</span>
-      <span className="inline-flex lg:hidden">Search...</span>
-      <kbd className="pointer-events-none absolute top-[0.3rem] right-[0.3rem] hidden h-5 select-none items-center gap-1 border bg-muted px-1.5 font-medium font-mono opacity-100 sm:flex">
-        <span className="text-xs">⌘</span>K
-      </kbd>
-    </Button>
+      Search
+      <kbd className="hidden text-sm md:inline">Ctrl/⌘ K</kbd>
+    </button>
   );
 }

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
+const embeddedArt = /data:image\/webp/;
+const undeadStone = /undead\/stone-fill@1x/;
 const pendingBadge = /Art pending/;
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -174,9 +176,26 @@ test("painted kits on the home page and in the docs", async ({ page }) => {
   ).toHaveAttribute("href", "/docs");
   for (const slug of ["button", "card"]) {
     await page.goto(`/docs/components/${slug}`);
+    const preload = page.locator('link[rel="preload"][href*="stone-fill@"]');
+    if (slug === "card") {
+      // The last kit selected on the Button page survives navigation.
+      await expect(preload).toHaveAttribute("href", undeadStone);
+    } else {
+      await expect(preload).toHaveCount(0);
+    }
     const host = page.locator(`article .wc2-${slug}[data-art="v2"]`).first();
     const part = slug === "card" ? "keep-caps" : "key-frame";
-    await expect(page.getByRole("option", { name: "Orc" })).toHaveCount(0);
+    const race = page.getByRole("combobox", { name: "Race" });
+    await race.selectOption("orc");
+    await expect(host).toHaveCSS("border-image-source", embeddedArt, {
+      pseudo: "before",
+    });
+    await page.reload();
+    await expect(race).toHaveValue("orc");
+    await expect(preload).toHaveCount(0);
+    await expect(host).toHaveCSS("border-image-source", embeddedArt, {
+      pseudo: "before",
+    });
     for (const kit of ["human", "night-elf", "undead"]) {
       await page.getByRole("combobox", { name: "Race" }).selectOption(kit);
       const path = `/art/v2/${kit}/${part}@`;
@@ -215,6 +234,14 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   for (const width of [360, 768, 820, 900, 1024, 1180, 1440]) {
     await page.setViewportSize({ width, height: 962 });
+    const header = page.locator("header.site-bar");
+    await expect(header.getByRole("link", { name: "GitHub" })).toBeVisible();
+    await expect(
+      width < 1024
+        ? header.getByRole("button", { name: "Open navigation" })
+        : header.getByRole("link", { name: "Docs", exact: true })
+    ).toBeVisible();
+    await expect(header).toHaveCSS("height", "56px");
     const result = await page.evaluate(() => {
       const main = document.querySelector("main");
       const blocks = [
@@ -241,5 +268,39 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
     if (width === 1024) {
       expect(result.count).toBeGreaterThan(0);
     }
+  }
+});
+
+test.describe("home stone preload", () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const race of ["human", "night-elf", "undead", "orc"]) {
+    test(`preloads only the active 2x tile for ${race}`, async ({ page }) => {
+      if (race !== "human") {
+        await page.addInitScript(
+          (kit) => localStorage.setItem("wc-race", kit),
+          race
+        );
+      }
+      const tiles: string[] = [];
+      page.on("request", (req) => {
+        if (req.url().includes("/stone-fill@")) {
+          tiles.push(req.url());
+        }
+      });
+      await page.goto("/");
+      const preloads = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll<HTMLLinkElement>(
+            'link[rel="preload"][as="image"][href*="stone-fill@"]'
+          ),
+          (link) => link.href
+        )
+      );
+      expect(preloads).toHaveLength(race === "orc" ? 0 : 1);
+      if (race !== "orc") {
+        expect(preloads[0]).toContain(`/art/v2/${race}/stone-fill@2x.`);
+      }
+      expect(tiles).toEqual(preloads);
+    });
   }
 });

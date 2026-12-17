@@ -1,26 +1,52 @@
 "use client";
 
-import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { races } from "@/config/races";
 
 export function ModeSwitcher() {
-  const { setTheme, resolvedTheme } = useTheme();
-
-  const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === "dark" ? "light" : "dark");
-  }, [resolvedTheme, setTheme]);
+  const { theme, setTheme } = useTheme();
+  const [race, setRace] = useState("human");
+  useEffect(() => {
+    setRace(document.documentElement.dataset.wc2Race ?? "human");
+  }, []);
 
   return (
-    <Button
-      className="group/toggle size-8 px-0"
-      onClick={toggleTheme}
-      variant="ghost"
-    >
-      <SunIcon className="hidden [html.dark_&]:block" />
-      <MoonIcon className="hidden [html.light_&]:block" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
+    <div className="flex items-center gap-2 md:gap-4">
+      <label>
+        <span className="sr-only xl:not-sr-only">Race </span>
+        <select
+          aria-label="Race"
+          onChange={(event) => {
+            const value = event.target.value;
+            document.documentElement.dataset.wc2Race = value;
+            setRace(value);
+            try {
+              localStorage.setItem("wc-race", value);
+            } catch {
+              // Keep the current selection when storage is disabled.
+            }
+          }}
+          value={race}
+        >
+          {Object.entries(races).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <select
+          aria-label="Theme"
+          onChange={(event) => setTheme(event.target.value)}
+          value={theme ?? "system"}
+        >
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
   );
 }
