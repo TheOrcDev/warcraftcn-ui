@@ -5,8 +5,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LLMCopyButton, ViewOptions } from "@/components/ai/page-actions";
+import { ExamplePanel } from "@/components/example-panel";
 import { StonePreload } from "@/components/site-art";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { getExample } from "@/lib/example";
 import { getPageImage, source } from "@/lib/source";
 import { getMDXComponents } from "@/mdx-components";
 
@@ -17,6 +19,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
     notFound();
   }
 
+  const example = getExample(page.url);
   const MDX = page.data.body;
   const neighbours = findNeighbour(source.pageTree, page.url);
   const gitConfig = {
@@ -49,6 +52,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
           />
         </div>
 
+        {example && <ExamplePanel {...example} title={page.data.title} />}
         <div className="prose prose-neutral dark:prose-invert max-w-none">
           <MDX
             components={getMDXComponents({

@@ -1,6 +1,6 @@
 ---
 title: Tabs
-description: Epic tabbed navigation with classic Warcraft themes
+description: Switch between related panels while keeping the tab list visible.
 ---
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcraftcn/tabs"
@@ -441,7 +441,13 @@ Tabs inherit the nearest `data-wc2-race` and fall back to Human. Set `faction` t
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/tabs.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/tabs.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/tabs
 ```
 
 ## Usage
@@ -463,3 +469,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
   </TabsContent>
 </Tabs>
 ```
+
+## API
+
+| Part | Key props | Ref and state |
+| --- | --- | --- |
+| Tabs | String `defaultValue` or `value` | Div with `data-orientation` |
+| TabsList | Accessible name, optional `loop` (defaults to true) | Div with role `tablist` |
+| TabsTrigger | String `value`, boolean `disabled` (false) | Button with `data-state` |
+| TabsContent | Matching `value`, optional `forceMount` | Panel div with `data-state` |
+
+Pair each trigger and panel with the same string `value`. The root accepts `defaultValue` or controlled `value` and `onValueChange`. Choose `horizontal` (default) or `vertical` orientation. `faction="default"` follows the nearest race scope. The four named factions and the `elf` alias override it.
+
+## Keyboard and state
+
+Tab enters at the active trigger. Use Left and Right in a row or Up and Down in a column. Home and End move to the first and last enabled triggers. Activation follows focus by default. Choose `activationMode="manual"` for expensive panels so Enter or Space opens them. Each trigger forwards a ref to its button and exposes `aria-selected`. Use [Accordion](/docs/components/accordion) when readers can expand several sections.

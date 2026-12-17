@@ -1,6 +1,6 @@
 ---
 title: Toast
-description: Warcraft-themed toast notification 
+description: Announce a short update without interrupting the current action.
 ---
 
 import { ToastExample } from "@/components/ui/warcraftcn/example/ToastExample"
@@ -10,24 +10,65 @@ import { ToastExample } from "@/components/ui/warcraftcn/example/ToastExample"
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/toast.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/toast.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/toast
 ```
 
 ## Usage
 
-```tsx
-import { triggerScrollToast } from "@/components/ui/warcraftcn/toast";
-import { Button } from "@/components/ui/warcraftcn/button";
+Mount one Sonner `Toaster` in your app’s root layout. If your app already has one, keep it and skip this step.
 
-export default function ToastExample() {
+```tsx
+// app/layout.tsx
+import type { ReactNode } from "react";
+import { Toaster } from "sonner";
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <Button
-        variant="frame"
-        onClick={() => triggerScrollToast({ message: "This is test" })}
-        className="w-[200px] md:min-w-xs py-3 px-6"
-    >
-      Show Toast
+    <html lang="en">
+      <body>
+        {children}
+        <Toaster />
+      </body>
+    </html>
+  );
+}
+```
+
+Install [Button](/docs/components/button) for the styled trigger below, or use a native button. You can render this trigger anywhere under the layout.
+
+```tsx
+"use client";
+
+import { Button } from "@/components/ui/warcraftcn/button";
+import { triggerScrollToast } from "@/components/ui/warcraftcn/toast";
+
+export default function Dispatch() {
+  return (
+    <Button type="button" onClick={() => triggerScrollToast({ message: "Sent" })}>
+      Send
     </Button>
   );
 }
 ```
+
+## API
+
+Trigger the toast from a client event handler. `triggerScrollToast` returns no element or ref.
+
+| Option | Default | Use |
+| --- | --- | --- |
+| `message` | Empty string | Short update in plain text |
+| `durationMs` | 5000 | Time in milliseconds |
+| `position` | `top-center` | Top or bottom with left, center or right alignment |
+| `variant` | `default` | Also `success`, `info`, `warning` and `error` |
+| `faction` | `default` | Also `human`, `orc`, `elf` and `undead` |
+
+## Keyboard and feedback
+
+Keep focus on the initiating [Button](/docs/components/button). Give failures a persistent message next to the affected field so a timed notification is never the only way to recover.

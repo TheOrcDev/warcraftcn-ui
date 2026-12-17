@@ -1,6 +1,6 @@
 ---
 title: Accordion
-description: A Warcraft styled accordion component.
+description: Open and close briefing sections.
 ---
 
 import {
@@ -50,7 +50,13 @@ import {
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/accordion.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/accordion.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/accordion
 ```
 
 ## Usage
@@ -73,3 +79,18 @@ import {
   </AccordionItem>
 </Accordion>;
 ```
+
+## API
+
+| Part | Key props | Ref and state |
+| --- | --- | --- |
+| Accordion | Required `type`, optional `defaultValue` | Div with `data-orientation` |
+| AccordionItem | String `value`, boolean `disabled` | Div with `data-state` |
+| AccordionTrigger | Optional `icon` | Button with `aria-expanded` |
+| AccordionContent | Optional `forceMount` | Panel div with `data-state` |
+
+Choose `type="single"` for a string value or `type="multiple"` for a string array. In single mode, set `collapsible` to let users close the open item and leave all sections closed. Give each item a stable `value`. Supply `defaultValue` once or use `value` with `onValueChange`. The trigger accepts `icon` values `sword` (default), `shield` and `rune-stone`.
+
+## Keyboard and composition
+
+The trigger is a button with `aria-expanded`. Use its ref to restore focus. Enter or Space toggles a section. In a vertical list Up and Down move between triggers and Home and End reach the boundaries. Put links inside the content. Use [Tabs](/docs/components/tabs) for one visible panel at a time.

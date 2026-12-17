@@ -1,18 +1,24 @@
 ---
 title: Input
-description: A Warcraft III styled input component.
+description: Collect a single line of text with a native input.
 ---
 
 import { Input } from "@/components/ui/warcraftcn/input";
 
 ## Standard
 
-<Input className="w-full max-w-96" placeholder="Enter your name..." />
+<Input aria-label="Name" className="w-full max-w-96" placeholder="Enter your name..." />
 
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/input.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/input.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/input
 ```
 
 ## Usage
@@ -20,5 +26,13 @@ pnpm dlx shadcn@latest add https://warcraftcn.com/r/input.json
 ```tsx
 import { Input } from "@/components/ui/warcraftcn/input";
 
-<Input placeholder="Enter your name..." />;
+<Input aria-label="Name" placeholder="Enter your name..." />;
 ```
+
+## API
+
+Input forwards native input props and the ref to `input[data-slot=input]`. The browser defaults to text. Use `type="email"` for email validation and a matching phone keyboard. Supply `defaultValue` for an initial value or pair `value` with `onChange` for a controlled field.
+
+## Keyboard and validation
+
+Tab moves focus to the field. Enter can submit its form. Give the input a [Label](/docs/components/label), keep the focus outline visible and link errors with `aria-describedby` and `aria-invalid`. A disabled field is skipped during submission. For multiple lines use [Textarea](/docs/components/textarea).

@@ -1,0 +1,6 @@
+{
+  "Controls": ["Button", "Checkbox", "Input", "Radio Group", "Textarea"],
+  "Navigation": ["Accordion", "Dropdown Menu", "Pagination", "Tabs"],
+  "Display": ["Avatar", "Badge", "Card", "Cursor", "Label"],
+  "Feedback": ["Skeleton", "Spinner", "Toast", "Tooltip"]
+}

@@ -1,6 +1,6 @@
 ---
 title: Skeleton
-description: A Warcraft-themed skeleton/loading placeholder with faction themes and shimmer animation.
+description: Reserve space for incoming content with a shaped placeholder.
 ---
 
 import { Skeleton } from "@/components/ui/warcraftcn/skeleton";
@@ -58,7 +58,13 @@ import { Skeleton } from "@/components/ui/warcraftcn/skeleton";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/skeleton.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/skeleton.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/skeleton
 ```
 
 ## Usage
@@ -94,3 +100,11 @@ import { Skeleton } from "@/components/ui/warcraftcn/skeleton";
 // Undead - purple with skull icons
 <Skeleton faction="undead" className="h-12 w-full" />
 ```
+
+## API
+
+Skeleton is a div with `data-slot="skeleton"`. It forwards native props and the ref. Set the dimensions with `className` to match the loaded content. Choose `default` or `circular` for `variant` and `default`, `human`, `orc`, `elf` or `undead` for `faction`.
+
+## Keyboard and loading
+
+Keep placeholders out of the tab order. Hide decorative rows with `aria-hidden`, announce loading once with a status message and replace the placeholders on success or error. For a single action use [Spinner](/docs/components/spinner).

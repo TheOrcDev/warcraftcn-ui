@@ -1,6 +1,6 @@
 ---
 title: Badge
-description: Displays a badge with fantasy styling
+description: Mark a rank, status or allegiance with a short text label.
 ---
 
 import { Badge } from "@/components/ui/warcraftcn/badge";
@@ -15,7 +15,13 @@ import { Badge } from "@/components/ui/warcraftcn/badge";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/badge.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/badge.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/badge
 ```
 
 ## Usage
@@ -25,3 +31,16 @@ import { Badge } from "@/components/ui/warcraftcn/badge";
 
 <Badge>Badge</Badge>;
 ```
+
+## API
+
+| Prop | Choices | Default |
+| --- | --- | --- |
+| `variant` | `default`, `secondary`, `destructive`, `outline` | `default` |
+| `size` | `sm`, `default`, `lg` | `default` |
+| `faction` | `none`, `alliance`, `horde` | `none` |
+| `shape` | `default`, `shield`, `banner` | `default` |
+
+## Keyboard and composition
+
+A badge renders a static div with HTML attributes and events. Keep the meaning in the text so readers can distinguish ranks without colour. For navigation set `asChild` and pass a single anchor with an href. Tab focuses the link and Enter follows it. Use [Button](/docs/components/button) for an action.

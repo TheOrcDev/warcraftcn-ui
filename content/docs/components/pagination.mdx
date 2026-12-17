@@ -1,6 +1,6 @@
 ---
 title: Pagination
-description: A Warcraft III styled pagination component with embossed plates and magical runes.
+description: Navigate a sequence of pages and identify the current result set.
 ---
 
 import {
@@ -111,7 +111,13 @@ import {
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/pagination.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/pagination.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/pagination
 ```
 
 ## Usage
@@ -146,3 +152,11 @@ import {
   </PaginationContent>
 </Pagination>
 ```
+
+## API
+
+Pagination wraps a list in a navigation landmark. Label each landmark when there are several. Provide a real `href` per page. The current link gets `aria-current="page"` from `isActive`. Set `disabled` on boundary links and omit their href. The link still forwards anchor attributes and a ref.
+
+## Keyboard and navigation
+
+Tab moves between available links and Enter follows them. The component does not fetch results. Derive the active page from your router and announce the updated results. For a short list of in-page views try [Tabs](/docs/components/tabs).

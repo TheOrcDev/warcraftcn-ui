@@ -1,6 +1,6 @@
 ---
 title: Label
-description: A Warcraft III styled label component for form inputs.
+description: Give a form field a visible name and an optional required marker.
 ---
 
 import { Label } from "@/components/ui/warcraftcn/label";
@@ -37,7 +37,13 @@ import { Input } from "@/components/ui/warcraftcn/input";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/label.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/label.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/label
 ```
 
 ## Usage
@@ -59,3 +65,11 @@ import { Label } from "@/components/ui/warcraftcn/label";
 ```tsx
 <Label htmlFor="locked" disabled>Locked Field</Label>
 ```
+
+## API
+
+The Radix label forwards its ref and native props to `label[data-slot=label]`. Use `variant="muted"` for secondary text or omit it for the default. Check contrast on light backgrounds with `className="text-inherit"`.
+
+## Keyboard and validation
+
+Match `htmlFor` to the [Input](/docs/components/input) id so selecting the label focuses the field. The field receives Tab focus. `required` adds a visible mark and screen-reader text. `disabled` dims the label. Both default to false. Set these props on the field as well to enforce validation and keyboard behaviour.

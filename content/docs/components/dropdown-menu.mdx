@@ -1,6 +1,6 @@
 ---
 title: Dropdown Menu
-description: A Warcraft III styled dropdown menu with fantasy frames.
+description: Choose an action from a menu attached to a button.
 ---
 
 import { Button } from "@/components/ui/warcraftcn/button";
@@ -44,32 +44,32 @@ import { ChevronDown, Sword, Shield, Wand2, Heart } from "lucide-react";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/dropdown-menu.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/dropdown-menu.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/dropdown-menu
 ```
 
 ## Usage
 
 ```tsx
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/warcraftcn/dropdown-menu";
-import { Button } from "@/components/ui/warcraftcn/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/warcraftcn/dropdown-menu";
 
 <DropdownMenu>
-  <DropdownMenuTrigger asChild>
-    <Button>Open Menu</Button>
-  </DropdownMenuTrigger>
+  <DropdownMenuTrigger>Commands</DropdownMenuTrigger>
   <DropdownMenuContent>
-    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem>Profile</DropdownMenuItem>
-    <DropdownMenuItem>Settings</DropdownMenuItem>
-    <DropdownMenuItem>Logout</DropdownMenuItem>
+    <DropdownMenuItem asChild><a href="#orders">Orders</a></DropdownMenuItem>
   </DropdownMenuContent>
-</DropdownMenu>;
+</DropdownMenu>
 ```
+
+## API
+
+Use `defaultOpen` for an initial state or `open` with `onOpenChange` to control it. The trigger forwards its ref to the button. With `asChild` pass a single focusable element that accepts props and a ref. Content opens in a portal. Handle `onSelect` on menu items for both pointer and keyboard activation.
+
+## Keyboard
+
+Enter or Space opens the menu. Use arrows to move, Enter to choose and Escape to dismiss and return to the trigger. Put unavailable actions in the `disabled` state. Use [Tabs](/docs/components/tabs) to switch panels.
