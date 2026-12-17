@@ -288,7 +288,7 @@ import { Cursor } from "@/components/ui/warcraftcn/cursor";
 | `children` | React node | Empty |
 | `onPointerMove` | Pointer event handler | Unset |
 
-Cursor renders a div with the `wc-cursor` class. It accepts a ref, pointer events and children. Choose `default` (the fallback), `human`, `orc`, `elf` or `undead` with `faction`. A descendant that sets its own cursor can override the inherited pointer.
+Cursor renders a div with the `wc-cursor` class. It accepts a ref, pointer events and children. With `faction="default"`, the browser keeps its usual cursors. Choose `human`, `orc`, `elf` or `undead` to apply the faction cursor to every element in the region, including links and text fields. Tailwind cursor utilities alone won't override it. To opt out on a child, give it an inline style such as `style={{ cursor: "text" }}`.
 
 ## Keyboard and touch
 
