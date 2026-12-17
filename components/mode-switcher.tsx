@@ -1,11 +1,10 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { ThemeSelect } from "@/components/theme-provider";
 import { races } from "@/config/races";
 
 export function ModeSwitcher() {
-  const { theme, setTheme } = useTheme();
   const [race, setRace] = useState("human");
   useEffect(() => {
     setRace(document.documentElement.dataset.wc2Race ?? "human");
@@ -36,17 +35,7 @@ export function ModeSwitcher() {
           ))}
         </select>
       </label>
-      <label>
-        <select
-          aria-label="Theme"
-          onChange={(event) => setTheme(event.target.value)}
-          value={theme ?? "system"}
-        >
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <ThemeSelect hideLabel label="Theme" />
     </div>
   );
 }

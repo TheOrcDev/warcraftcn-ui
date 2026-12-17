@@ -96,3 +96,53 @@ test("settings use ink on parchment and Orc gets two original Keys", async ({
   const link = page.getByRole("link", { name: "OrcDev", exact: true });
   expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
+
+test("settings show keyboard focus on both surfaces in every race", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const controls = page.locator(".campaign-settings :is(select,input)");
+  await expect(controls).toHaveCount(3);
+  for (const race of ["human", "night-elf", "undead", "orc"]) {
+    await page
+      .getByRole("combobox", { name: "Race", exact: true })
+      .selectOption(race);
+    for (const tile of ["stone", "paper"]) {
+      await page.getByLabel("Card surface").selectOption(tile);
+      await page.getByRole("link", { name: "Browse components" }).focus();
+      const color = tile === "stone" ? "rgb(135, 222, 255)" : "rgb(0, 89, 131)";
+      for (const field of await controls.all()) {
+        await page.keyboard.press("Tab");
+        await expect(field).toBeFocused();
+        await expect(field).toHaveCSS("outline-style", "solid");
+        await expect(field).toHaveCSS("outline-width", "2px");
+        await expect(field).toHaveCSS("outline-color", color);
+      }
+    }
+  }
+});
+
+test("Human shows the saved theme after reload even when it matches the OS", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const header = page.getByRole("combobox", { name: "Theme", exact: true });
+  const settings = page.getByRole("combobox", {
+    name: "Site theme",
+  });
+  const os = await page.evaluate(() =>
+    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  );
+  await settings.selectOption(os);
+  await expect(header).toHaveValue(os);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(header).toHaveValue(os);
+  await expect(settings).toHaveValue(os);
+  await page.emulateMedia({ colorScheme: os === "dark" ? "light" : "dark" });
+  await expect(page.locator("html")).toContainClass(os);
+  await header.selectOption("system");
+  await expect(settings).toHaveValue("system");
+  await expect(page.locator("html")).toContainClass(
+    os === "dark" ? "light" : "dark"
+  );
+});
