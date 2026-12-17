@@ -91,7 +91,7 @@ Keyboard users can press Tab to reach controls and Space or Enter to activate bu
 
 The kit imports local Fontsource packages. Serve their built font files from your app and permit that origin in `font-src`. Keep the copied CSS imports intact. No external font provider is required.
 
-The default v2 art uses immutable URLs under `https://www.warcraftcn.com/art/v2/`. For a restricted host, review the image requests against your `img-src` policy. If your policy permits embedded images, choose the local registry variant at install time.
+The default v2 art uses immutable URLs on `www.warcraftcn.com` under `/art/v2/`. For a restricted host, review the image requests against your `img-src` policy. If your policy permits embedded images, choose the local registry variant at install time.
 
 ```bash
 pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/local/button.json https://www.warcraftcn.com/r/local/card.json
