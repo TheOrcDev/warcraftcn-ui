@@ -21,7 +21,26 @@ pnpm dlx shadcn@latest add @warcraftcn/toast
 
 ## Usage
 
-For the styled trigger below, install [Button](/docs/components/button) too. A native button also works.
+Mount one Sonner `Toaster` in your app’s root layout. If your app already has one, keep it and skip this step.
+
+```tsx
+// app/layout.tsx
+import type { ReactNode } from "react";
+import { Toaster } from "sonner";
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <Toaster />
+      </body>
+    </html>
+  );
+}
+```
+
+Install [Button](/docs/components/button) for the styled trigger below, or use a native button. You can render this trigger anywhere under the layout.
 
 ```tsx
 "use client";
@@ -29,23 +48,18 @@ For the styled trigger below, install [Button](/docs/components/button) too. A n
 import { Button } from "@/components/ui/warcraftcn/button";
 import { triggerScrollToast } from "@/components/ui/warcraftcn/toast";
 
-import { Toaster } from "sonner";
-
 export default function Dispatch() {
   return (
-    <>
-      <Toaster />
-      <Button type="button" onClick={() => triggerScrollToast({ message: "Sent" })}>
-        Send
-      </Button>
-    </>
+    <Button type="button" onClick={() => triggerScrollToast({ message: "Sent" })}>
+      Send
+    </Button>
   );
 }
 ```
 
 ## API
 
-Mount one Sonner `Toaster` in your app. Trigger the toast from a client event handler. `triggerScrollToast` returns no element or ref.
+Trigger the toast from a client event handler. `triggerScrollToast` returns no element or ref.
 
 | Option | Default | Use |
 | --- | --- | --- |

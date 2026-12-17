@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Tooltip,
   TooltipBody,
@@ -10,11 +10,13 @@ import {
 } from "@/components/ui/warcraftcn/tooltip";
 
 export default function Example() {
+  const inventoryId = useId();
   const [open, setOpen] = useState(false);
   return (
     <div className="grid justify-items-center gap-3">
       <Tooltip>
         <TooltipTrigger
+          aria-controls={inventoryId}
           aria-expanded={open}
           className="min-h-11 underline"
           onClick={() => setOpen(!open)}
@@ -26,7 +28,9 @@ export default function Example() {
           <TooltipBody>Six slots available</TooltipBody>
         </TooltipContent>
       </Tooltip>
-      {open && <p>Pack, rope and torch</p>}
+      <p hidden={!open} id={inventoryId}>
+        Pack, rope and torch
+      </p>
     </div>
   );
 }
