@@ -1,0 +1,125 @@
+.campaign {
+  max-width: 76rem;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1.5rem, 5vw, 4rem) 2rem;
+  margin: auto;
+  font: 1.125rem / 1.5 var(--wc2-prose);
+}
+.campaign-intro {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  margin-bottom: clamp(2rem, 5vw, 5rem);
+}
+@media (width < 60rem) {
+  .campaign-column {
+    display: contents;
+  }
+  .campaign-install {
+    grid-row: 3;
+  }
+}
+@media (width >= 60rem) {
+  .campaign-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+  .campaign-actions {
+    margin-bottom: 2.25rem;
+  }
+}
+.campaign h1,
+.campaign h2 {
+  font: 400 1.5rem / 1.2 var(--wc2-command);
+  color: var(--site-link, #245281);
+}
+.dark .campaign :is(h1, h2) {
+  color: var(--site-ink, #e4c083);
+}
+.campaign h1 {
+  margin-block: 0.3rem 1rem;
+  font-size: clamp(2.4rem, 12vw, 5rem);
+  letter-spacing: -0.04em;
+}
+.campaign code {
+  font:
+    clamp(0.7rem, 3.35vw, 0.875rem) / 1.7 ui-monospace,
+    monospace;
+}
+.campaign-kicker {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.campaign-actions .wc2-button {
+  flex: 1 1 auto;
+}
+html:not([data-wc2-race="orc"]) .orc-browse,
+html[data-wc2-race="orc"] .campaign-actions [data-recipe="crest"] {
+  display: none;
+}
+.campaign-settings {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  text-align: center;
+}
+.campaign-settings label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.campaign-settings label:has(select) {
+  position: relative;
+}
+.campaign-settings label:has(select)::after {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 8px;
+  color: var(--wc2-ink);
+  pointer-events: none;
+  content: "▾";
+}
+.campaign-settings select {
+  min-height: 44px;
+  padding-inline: 0.5rem 1.6rem;
+  margin-left: auto;
+  appearance: none;
+  border: 1px solid currentColor;
+}
+.campaign-settings :is(select, option) {
+  color: var(--wc2-ink);
+  color-scheme: light;
+  background: var(--wc2-parchment);
+}
+.campaign-settings input {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.campaign-settings :is(input, select):focus-visible {
+  outline: 2px solid var(--wc2-card-focus);
+  outline-offset: 3px;
+}
+.campaign nav .wc2-divider {
+  margin: 0.65rem 0;
+}
+html[data-wc2-race="orc"] .campaign .wc2-divider {
+  display: none;
+}
+.campaign nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.campaign nav a:hover {
+  text-decoration: underline;
+}
+.campaign [data-still="true"] *,
+.campaign [data-still="true"] *::after,
+.campaign [data-still="true"] *::before {
+  translate: none;
+  transition: none;
+  animation: none;
+}
