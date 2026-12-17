@@ -8,3 +8,10 @@
   --color-muted-foreground: #777;
   --color-destructive: #dc2626;
 }
+
+html[data-still] *,
+html[data-still] *::before,
+html[data-still] *::after {
+  transition: none !important;
+  animation: none !important;
+}

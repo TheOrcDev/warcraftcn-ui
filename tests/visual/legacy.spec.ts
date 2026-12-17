@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
@@ -182,10 +182,13 @@ for (const slug of slugs) {
   }
   test(`${slug} docs`, async ({ page }) => {
     await page.goto(`/docs/components/${slug}`);
+    // Keep the original viewport position for the legacy pixel comparisons.
+    // The standalone panel has its own interaction tests below.
     // Freeze both sticky navigation layers to avoid Chromium compositing changes during capture.
     // Avoid Chromium switching text antialiasing while promoting the open panel.
     await page.addStyleTag({
       content:
+        "article > section:has(#example-content) {display: none !important;}" +
         "aside.sticky,body > header.sticky {position: static !important;}" +
         "[data-slot=accordion-content] {will-change: auto !important;}",
     });
@@ -197,3 +200,58 @@ for (const slug of slugs) {
     await expect(example).toHaveScreenshot([slug, `${slug}-docs.png`]);
   });
 }
+
+test("the isolated example and copied code share a fixture", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (value: string) => sessionStorage.setItem("copy", value),
+      },
+    });
+  });
+  await page.goto("/docs/components/button");
+  const frame = page.frameLocator("#example-frame");
+  const rally = frame.getByRole("button", { name: "Rally troops" });
+  await rally.click();
+  await expect(rally).toHaveAttribute("aria-pressed", "true");
+  await rally.focus();
+  await page.keyboard.press("Escape");
+  const toggle = page.getByRole("button", { name: "Show code", exact: true });
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  const panel = page.getByRole("region", { name: "Button example" });
+  const demo = readFileSync(
+    "components/ui/warcraftcn/example/button/demo.tsx",
+    "utf8"
+  );
+  expect(await panel.locator("code").textContent()).toBe(demo);
+  await panel.getByRole("button", { name: "Copy code" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Example copied.");
+  expect(await page.evaluate(() => sessionStorage.getItem("copy"))).toBe(demo);
+  await panel.getByRole("button", { name: "Show preview" }).click();
+  await expect(rally).toHaveAttribute("aria-pressed", "true");
+});
+
+test("examples follow the host race and offer a narrow, still preview", async ({
+  page,
+}) => {
+  await page.goto("/docs/components/card");
+  await page
+    .getByRole("combobox", { name: "Race", exact: true })
+    .selectOption("undead");
+  const panel = page.getByRole("region", { name: "Card example" });
+  await panel.getByLabel("Reduce motion").check();
+  await panel.getByRole("button", { name: "Narrow" }).click();
+  const frame = page.frameLocator("#example-frame");
+  await expect(frame.locator("html")).toHaveAttribute(
+    "data-wc2-race",
+    "undead"
+  );
+  await expect(frame.locator("html")).toHaveAttribute("data-still", "");
+  await expect(frame.getByText("Supply ledger")).toBeVisible();
+  expect(
+    (await panel.locator("iframe").boundingBox())?.width
+  ).toBeLessThanOrEqual(320);
+});
