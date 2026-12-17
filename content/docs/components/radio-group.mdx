@@ -1,6 +1,6 @@
 ---
 title: Radio Group
-description: A Warcraft-themed radio group component with gem socket styling.
+description: Select one option from a named set.
 ---
 
 import {
@@ -63,54 +63,32 @@ import { Label } from "@/components/ui/warcraftcn/label";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/radio-group.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/radio-group.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/radio-group
 ```
 
 ## Usage
 
 ```tsx
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@/components/ui/warcraftcn/radio-group";
-import { Label } from "@/components/ui/warcraftcn/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/warcraftcn/radio-group";
 
-<RadioGroup defaultValue="option-one">
-  <div className="flex items-center gap-3">
-    <RadioGroupItem value="option-one" id="option-one" />
-    <Label htmlFor="option-one">Option One</Label>
-  </div>
-  <div className="flex items-center gap-3">
-    <RadioGroupItem value="option-two" id="option-two" />
-    <Label htmlFor="option-two">Option Two</Label>
-  </div>
-</RadioGroup>;
-```
-
-### Horizontal Orientation
-
-```tsx
-<RadioGroup defaultValue="a" orientation="horizontal">
-  <div className="flex items-center gap-3">
-    <RadioGroupItem value="a" id="a" />
-    <Label htmlFor="a">Option A</Label>
-  </div>
-  <div className="flex items-center gap-3">
-    <RadioGroupItem value="b" id="b" />
-    <Label htmlFor="b">Option B</Label>
-  </div>
+<RadioGroup aria-label="Route" defaultValue="road">
+  <label><RadioGroupItem value="road" /> Road</label>
+  <label><RadioGroupItem value="river" /> River</label>
 </RadioGroup>
 ```
 
-### Disabled State
+## API
 
-```tsx
-<RadioGroup defaultValue="locked" disabled>
-  <div className="flex items-center gap-3">
-    <RadioGroupItem value="locked" id="locked" />
-    <Label htmlFor="locked" disabled>
-      Locked Option
-    </Label>
-  </div>
-</RadioGroup>
-```
+Give the root a name with `aria-label` or `aria-labelledby`. Set `orientation` to `vertical` (default) or `horizontal`. Each item needs a distinct string `value` and a visible label. Put `disabled` on an item or the whole group.
+
+Use `defaultValue` once or pair `value` with `onValueChange`. The callback receives the chosen string. The root and item forward refs to the group and radio button respectively.
+
+## Keyboard
+
+Tab enters at the checked item. Use Up and Down in a column or Left and Right in a row to change the selection. Space checks the focused radio. Use [Checkbox](/docs/components/checkbox) for independent choices.
