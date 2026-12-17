@@ -2,89 +2,73 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Card } from "@/components/ui/warcraftcn/card";
+import "./docs-navigation.css";
 
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import { TOP_LEVEL_SECTIONS } from "@/config/nav-items";
-import type { source } from "@/lib/source";
+const groups = {
+  Library: ["Docs", "Components"],
+  Controls: ["button", "checkbox", "input", "radio-group", "textarea"],
+  Navigation: ["accordion", "dropdown-menu", "pagination", "tabs"],
+  Display: ["avatar", "badge", "card", "cursor", "label"],
+  Feedback: ["skeleton", "spinner", "toast", "tooltip"],
+};
 
-import { ScrollArea } from "./ui/scroll-area";
+function destination(item: string) {
+  if (item === "Docs") {
+    return "/docs";
+  }
+  if (item === "Components") {
+    return "/docs/components";
+  }
+  return `/docs/components/${item}`;
+}
 
-export function DocsSidebar({
-  tree,
-  ...props
-}: React.ComponentProps<typeof Sidebar> & { tree: typeof source.pageTree }) {
-  const pathname = usePathname();
-
+export function DocsSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const path = usePathname();
   return (
-    <Sidebar {...props}>
-      <SidebarContent>
-        <ScrollArea className="mt-14 h-full">
-          <SidebarGroup>
-            <SidebarGroupLabel className="px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-              Sections
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {TOP_LEVEL_SECTIONS.map(({ name, href }) => (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild isActive={pathname === href}>
-                      <Link href={href}>
-                        <span>{name}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-          {tree.children.map((item, index) => {
-            if (item.$id === "root:index.mdx") {
-              return null;
-            }
-
-            return (
-              <SidebarGroup key={item.$id}>
-                <SidebarGroupLabel className="px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-                  {item.name}
-                </SidebarGroupLabel>
-                <SidebarGroupContent
-                  className={index === tree.children.length - 1 ? "pb-10" : ""}
+    <Card art="v2" className="guide-book" data-wc2-theme="dark">
+      <nav aria-label="Documentation" className="guide-index">
+        {Object.entries(groups).map(([name, items]) => (
+          <section key={name}>
+            <h2>{name}</h2>
+            <div aria-hidden="true" className="wc2-divider" />
+            {items.map((item) => {
+              const href = destination(item);
+              return (
+                <Link
+                  aria-current={path === href ? "page" : undefined}
+                  href={href}
+                  key={item}
+                  onClick={onNavigate}
+                  ref={
+                    path === href
+                      ? (link) => {
+                          const list = link?.closest("nav");
+                          if (list && link) {
+                            const offset =
+                              link.getBoundingClientRect().top -
+                              list.getBoundingClientRect().top;
+                            if (
+                              offset < 0 ||
+                              offset + link.offsetHeight > list.clientHeight
+                            ) {
+                              list.scrollTop += offset - list.clientHeight / 2;
+                            }
+                          }
+                        }
+                      : undefined
+                  }
                 >
-                  {item.type === "folder" && (
-                    <SidebarMenu>
-                      {item.children.map((childItem) => {
-                        return (
-                          childItem.type === "page" && (
-                            <SidebarMenuItem key={childItem.$id}>
-                              <SidebarMenuButton
-                                asChild
-                                isActive={pathname === childItem.url}
-                              >
-                                <Link href={childItem.url}>
-                                  <span>{childItem.name}</span>
-                                </Link>
-                              </SidebarMenuButton>
-                            </SidebarMenuItem>
-                          )
-                        );
-                      })}
-                    </SidebarMenu>
-                  )}
-                </SidebarGroupContent>
-              </SidebarGroup>
-            );
-          })}
-        </ScrollArea>
-      </SidebarContent>
-    </Sidebar>
+                  {item
+                    .split("-")
+                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(" ")}
+                </Link>
+              );
+            })}
+          </section>
+        ))}
+      </nav>
+    </Card>
   );
 }

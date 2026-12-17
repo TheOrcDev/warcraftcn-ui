@@ -182,11 +182,11 @@ for (const slug of slugs) {
   }
   test(`${slug} docs`, async ({ page }) => {
     await page.goto(`/docs/components/${slug}`);
-    // Keep sticky navigation out of tall examples when Playwright scrolls.
+    // Freeze both sticky navigation layers to avoid Chromium compositing changes during capture.
     // Avoid Chromium switching text antialiasing while promoting the open panel.
     await page.addStyleTag({
       content:
-        "body > header.sticky {position: static !important;}" +
+        "aside.sticky,body > header.sticky {position: static !important;}" +
         "[data-slot=accordion-content] {will-change: auto !important;}",
     });
     const example = page
