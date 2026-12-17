@@ -1,6 +1,6 @@
 ---
 title: Cursor
-description: Set the mouse pointer inside a region without changing the rest of the page.
+description: Scope a pointer to a region.
 ---
 
 import { Cursor } from "@/components/ui/warcraftcn/cursor";
@@ -280,6 +280,13 @@ import { Cursor } from "@/components/ui/warcraftcn/cursor";
 ```
 
 ## API
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `faction` | Faction name | `default` |
+| `className` | String | Unset |
+| `children` | React node | Empty |
+| `onPointerMove` | Pointer event handler | Unset |
 
 Cursor renders a div with the `wc-cursor` class. It accepts a ref, pointer events and children. Choose `default` (the fallback), `human`, `orc`, `elf` or `undead` with `faction`. A descendant that sets its own cursor can override the inherited pointer.
 
