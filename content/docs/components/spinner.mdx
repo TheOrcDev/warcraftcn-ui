@@ -1,6 +1,6 @@
 ---
 title: Spinner
-description: A Warcraft III inspired summoning glyph spinner.
+description: Show that a command or request is still in progress.
 ---
 
 import { Badge } from "@/components/ui/warcraftcn/badge";
@@ -28,7 +28,13 @@ import { Spinner } from "@/components/ui/warcraftcn/spinner";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/spinner.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/spinner.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/spinner
 ```
 
 ## Usage
@@ -102,3 +108,11 @@ import { Spinner } from "@/components/ui/warcraftcn/spinner";
     <Spinner className="size-8" />
   </CardContent>
 </Card>
+
+## API
+
+Spinner takes SVG props and a ref. It defaults to `size-10`, `role="status"` and the accessible name “Loading”. Pass a descriptive `aria-label` when the icon stands alone. If a parent already announces the text, hide the duplicate icon with `aria-hidden`.
+
+## Keyboard and loading
+
+Leave focus on the initiating control. Keep the loading message available when motion is reduced. Replace it with success or recovery instructions when the request settles. Use [Skeleton](/docs/components/skeleton) for a list whose layout is known.
