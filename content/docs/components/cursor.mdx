@@ -1,6 +1,6 @@
 ---
 title: Cursor
-description: A Warcraft-themed cursor component
+description: Set the mouse pointer inside a region without changing the rest of the page.
 ---
 
 import { Cursor } from "@/components/ui/warcraftcn/cursor";
@@ -262,18 +262,27 @@ import { Button } from "@/components/ui/warcraftcn/button";
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/cursor.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/cursor.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/cursor
 ```
 
 ## Usage
 
 ```tsx
 import { Cursor } from "@/components/ui/warcraftcn/cursor";
-export default function CursorExample () {
-  return (
-    <Cursor faction="undead">  
-      ....
-    </Cursor>
-  );
-}
+
+<Cursor faction="undead">Explore the map</Cursor>
 ```
+
+## API
+
+Cursor renders a div with the `wc-cursor` class. It accepts a ref, pointer events and children. Choose `default` (the fallback), `human`, `orc`, `elf` or `undead` with `faction`. A descendant that sets its own cursor can override the inherited pointer.
+
+## Keyboard and touch
+
+Keep a visible instruction or [Button](/docs/components/button) for touch and keyboard users. The wrapper receives no Tab stop. Preserve text selection and resize cursors by scoping the region to the game board.
