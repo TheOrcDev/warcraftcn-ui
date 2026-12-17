@@ -23,7 +23,10 @@ export const docs = defineDocs({
 export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
-      themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
+      themes: {
+        light: "github-light-high-contrast",
+        dark: "github-dark-high-contrast",
+      },
     },
   },
 });
