@@ -31,12 +31,18 @@ Both surfaces use the Keep frame. Stone keeps a dark inset on light pages. Paper
 
 Padding utilities such as `px-2` adjust the space inside the frame.
 
-The card itself is a static container. Put controls in `CardAction` or `CardFooter` so they keep their native keyboard and disabled behavior.
+Card passes HTML attributes, event handlers and its ref to the outer div. The card itself is a static container. Put controls in `CardAction` or `CardFooter` so they keep their native keyboard and disabled behavior.
 
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://warcraftcn.com/r/card.json
+pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/card.json
+```
+
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
+
+```bash
+pnpm dlx shadcn@latest add @warcraftcn/card
 ```
 
 ## Usage
@@ -66,3 +72,5 @@ import {
   </CardFooter>
 </Card>;
 ```
+
+Use a real heading inside `CardTitle` for the document outline. Put the primary [Button](/docs/components/button) in the footer and keep its action separate from any links in the content.
