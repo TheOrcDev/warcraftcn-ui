@@ -1,6 +1,6 @@
 ---
 title: Accordion
-description: Expand individual sections of a briefing without leaving the page.
+description: Open and close briefing sections.
 ---
 
 import {
@@ -81,6 +81,13 @@ import {
 ```
 
 ## API
+
+| Part | Key props | Ref and state |
+| --- | --- | --- |
+| Accordion | Required `type`, optional `defaultValue` | Div with `data-orientation` |
+| AccordionItem | String `value`, boolean `disabled` | Div with `data-state` |
+| AccordionTrigger | Optional `icon` | Button with `aria-expanded` |
+| AccordionContent | Optional `forceMount` | Panel div with `data-state` |
 
 Choose `type="single"` for a string value or `type="multiple"` for a string array. Single mode accepts `collapsible` to close the last item. Give each item a stable `value`. Supply `defaultValue` once or use `value` with `onValueChange`. The trigger accepts `icon` values `sword` (default), `shield` and `rune-stone`.
 

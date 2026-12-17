@@ -472,6 +472,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/warcra
 
 ## API
 
+| Part | Key props | Ref and state |
+| --- | --- | --- |
+| Tabs | String `defaultValue` or `value` | Div with `data-orientation` |
+| TabsList | Accessible name, optional `loop` (defaults to true) | Div with role `tablist` |
+| TabsTrigger | String `value`, boolean `disabled` (false) | Button with `data-state` |
+| TabsContent | Matching `value`, optional `forceMount` | Panel div with `data-state` |
+
 Pair each trigger and panel with the same string `value`. The root accepts `defaultValue` or controlled `value` and `onValueChange`. Choose `horizontal` (default) or `vertical` orientation. `faction="default"` follows the nearest race scope. The four named factions and the `elf` alias override it.
 
 ## Keyboard and state
