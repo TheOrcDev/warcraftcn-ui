@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { useState } from "react";
+import { ThemeSelect } from "@/components/theme-provider";
 import { Button } from "@/components/ui/warcraftcn/button";
 import { Card, CardTitle } from "@/components/ui/warcraftcn/card";
 
@@ -9,7 +9,6 @@ const command =
   "pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/button.json https://www.warcraftcn.com/r/card.json";
 
 export function Campaign() {
-  const { theme, setTheme } = useTheme();
   const [paper, setPaper] = useState(false);
   const [still, setStill] = useState(false);
   const [notice, setNotice] = useState("");
@@ -70,17 +69,7 @@ export function Campaign() {
         >
           <CardTitle>Interface settings</CardTitle>
           <div aria-hidden="true" className="wc2-divider" />
-          <label>
-            Site theme
-            <select
-              onChange={(event) => setTheme(event.target.value)}
-              value={theme ?? "system"}
-            >
-              <option value="system">System</option>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-            </select>
-          </label>
+          <ThemeSelect label="Site theme" />
           <label>
             Card surface
             <select
