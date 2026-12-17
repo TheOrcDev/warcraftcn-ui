@@ -79,7 +79,7 @@ test("textarea preserves each Well during resize", async ({ page }) => {
 });
 
 test("textarea grows and shrinks with controlled orders", async ({ page }) => {
-  await page.goto("/docs/components/textarea");
+  await page.goto("/docs/components/textarea", { waitUntil: "networkidle" });
   const field = page.getByLabel("Orders", { exact: true });
   await expect(field).toHaveValue("Hold the eastern pass.");
   await page.evaluate(() => document.fonts.ready);
