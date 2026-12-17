@@ -270,3 +270,37 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
     }
   }
 });
+
+test.describe("home stone preload", () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const race of ["human", "night-elf", "undead", "orc"]) {
+    test(`preloads only the active 2x tile for ${race}`, async ({ page }) => {
+      if (race !== "human") {
+        await page.addInitScript(
+          (kit) => localStorage.setItem("wc-race", kit),
+          race
+        );
+      }
+      const tiles: string[] = [];
+      page.on("request", (req) => {
+        if (req.url().includes("/stone-fill@")) {
+          tiles.push(req.url());
+        }
+      });
+      await page.goto("/");
+      const preloads = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll<HTMLLinkElement>(
+            'link[rel="preload"][as="image"][href*="stone-fill@"]'
+          ),
+          (link) => link.href
+        )
+      );
+      expect(preloads).toHaveLength(race === "orc" ? 0 : 1);
+      if (race !== "orc") {
+        expect(preloads[0]).toContain(`/art/v2/${race}/stone-fill@2x.`);
+      }
+      expect(tiles).toEqual(preloads);
+    });
+  }
+});

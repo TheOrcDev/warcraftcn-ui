@@ -10,6 +10,8 @@ import { restoreRace } from "@/config/races";
 
 import { artURL, rewriteUrls } from "@/registry/art.mjs";
 import "./global.css";
+// Share the Card module with the drawer instead of inlining its artwork twice.
+import "@/components/ui/warcraftcn/styles/card.css";
 import "./site.css";
 import type { Metadata } from "next";
 
@@ -61,10 +63,10 @@ const previewCss = rewriteUrls(
   }
 );
 
-// The example's CSS background is the mobile Card page's largest paint.
+// The settings and example Cards can be the largest mobile paint.
 // Start it before layout, after restoring the race, using the same hashes as CSS.
 const preloadStone = `
-if (location.pathname === "/docs/components/card") {
+if (["/", "/docs/components/card"].includes(location.pathname)) {
   const tiles = ${JSON.stringify(stone)};
   const race = document.documentElement.dataset.wc2Race;
   const href = tiles[race + (window.devicePixelRatio > 1 ? 2 : 1)];

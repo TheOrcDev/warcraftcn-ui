@@ -1,5 +1,3 @@
-@import "../components/ui/warcraftcn/styles/card.css";
-
 html[data-wc2-race],
 html[data-wc2-race] :where(.wc2, [data-wc2-race]) {
   --wc2-command: var(--site-command), Georgia, serif;
