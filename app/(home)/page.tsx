@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StonePreload } from "@/components/site-art";
 import { Campaign } from "./campaign";
 import "./campaign.css";
 
@@ -12,6 +13,7 @@ const paths = [
 export default function Home() {
   return (
     <main className="wc2 campaign">
+      <StonePreload />
       <Campaign />
       <nav
         aria-label="Component categories"

@@ -4,8 +4,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
 import { LLMCopyButton, ViewOptions } from "@/components/ai/page-actions";
+import { StonePreload } from "@/components/site-art";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getPageImage, source } from "@/lib/source";
 import { getMDXComponents } from "@/mdx-components";
@@ -27,6 +27,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
   return (
     <div className="flex gap-8">
+      {page.url === "/docs/components/card" && <StonePreload />}
       {/* Main Content */}
       <article className="min-w-0 flex-1">
         <div className="space-y-2">
