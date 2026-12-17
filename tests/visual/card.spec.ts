@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { artURL } from "../../registry/art.mjs";
 
@@ -273,6 +274,20 @@ test("wide snippets scroll inside the docs column", async ({ page }) => {
 
 test.describe("home stone preload", () => {
   test.use({ deviceScaleFactor: 2 });
+
+  test("the immutable preload URL matches the script bytes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const script = page.locator('script[src^="/preload-stone."]');
+    const src = await script.getAttribute("src");
+    const response = await page.request.get(src ?? "");
+    expect(response.ok()).toBe(true);
+    const hash = createHash("sha256")
+      .update(await response.body())
+      .digest("hex");
+    expect(src).toBe(`/preload-stone.${hash.slice(0, 12)}.js`);
+  });
 
   test("starts the saved kit's tile before CSS finishes", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("wc-race", "undead"));

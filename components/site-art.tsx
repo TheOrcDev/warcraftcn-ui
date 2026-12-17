@@ -36,7 +36,7 @@ export function StonePreload() {
       async
       data-tiles={JSON.stringify(stone)}
       fetchPriority="high"
-      src="/preload-stone.js"
+      src="/preload-stone.7c62359654c1.js"
     />
   );
 }
