@@ -1,6 +1,6 @@
 ---
 title: Textarea
-description: A multiline field with a resizable painted frame.
+description: Write a multiline order in a resizable painted frame.
 ---
 
 import { Textarea } from "@/components/ui/warcraftcn/textarea";
@@ -43,7 +43,7 @@ props, including `ref`, `readOnly`, `disabled` and `aria-describedby`.
 pnpm dlx shadcn@latest add https://www.warcraftcn.com/r/textarea.json
 ```
 
-If `components.json` already defines the `@warcraftcn` registry, you can also use its namespace.
+With the [registry namespace](/docs#install-by-namespace) configured, use this shorter command instead.
 
 ```bash
 pnpm dlx shadcn@latest add @warcraftcn/textarea
@@ -63,3 +63,11 @@ The nearest `data-wc2-race` sets the frame. Choose `human` (default), `orc`,
 `night-elf` (also `elf`) or `undead`. The inset stays dark on light pages.
 
 Thanks to @jcubic for reporting stretched corners on resize in issue #58.
+
+## API
+
+The native `textarea[data-slot=textarea]` receives your ref, attributes and handlers. Choose `defaultValue` or controlled `value`, never both. Set `maxLength` on the field as well as displaying the count.
+
+## Keyboard and validation
+
+Enter inserts a newline. Tab leaves the field. Use `readOnly` to allow selecting a submitted value and `disabled` to skip it entirely. `aria-disabled` changes the frame and announces the state but leaves editing to the browser. Link errors with `aria-describedby`. For one line use [Input](/docs/components/input).
